@@ -4,7 +4,7 @@ const userSchema = new mongoose.Schema(
     {
         name: {
             type: String,
-            required: true,
+            required: true,  
             trim: true
         },
 
@@ -16,7 +16,7 @@ const userSchema = new mongoose.Schema(
             trim: true
         },
 
-        password: {
+        password: {       
             type: String,
             required: true,
             minlength: 8
