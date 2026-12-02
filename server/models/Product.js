@@ -47,20 +47,21 @@ const productSchema = new mongoose.Schema(
         },
 
         images: [
-            {
-                url: {
-                    type: String,
-                    required: true
-                },
-                publicId: {
-                    type: String
-                },
-                altText: {
-                    type: String,
-                    trim: true
-                }
-            }
-        ],
+    {
+        url: {
+            type: String,
+            required: true
+        },
+        publicId: {
+            type: String,
+            required: true
+        },
+        altText: {
+            type: String,
+            trim: true
+        }
+    }
+],
 
         specifications: {
             type: Map,

@@ -5,7 +5,6 @@ const User = require("../models/User");
 const protect = async (req, res, next) => {
     try {
         let token;
-
         // Check authorization header
         if (
             req.headers.authorization &&
@@ -47,7 +46,7 @@ const protect = async (req, res, next) => {
     }
 };
 
-// Check user role permissions
+// Check user role permissions 
 const authorizeRoles = (...allowedRoles) => {
     return (req, res, next) => {
 
