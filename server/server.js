@@ -17,9 +17,6 @@ const orderRoutes = require("./routes/orderRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const webhookRoutes = require("./routes/webhookRoutes");
 
-console.log("Razorpay Key ID loaded:", Boolean(process.env.RAZORPAY_KEY_ID));
-console.log("Razorpay Key Secret loaded:", Boolean(process.env.RAZORPAY_KEY_SECRET));
-
 const app = express();
 
 // Middleware

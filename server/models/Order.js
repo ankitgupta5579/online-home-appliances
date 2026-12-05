@@ -139,10 +139,41 @@ const orderSchema = new mongoose.Schema(
       type: String,
       default: null
     },
-    razorpayOrderId: {
+
+        refundId: {
+      type: String,
+      default: null
+    },
+
+    refundAmount: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+
+    refundStatus: {
+      type: String,
+      enum: ["NONE", "PENDING", "PROCESSED", "FAILED"],
+      default: "NONE"
+    },
+
+    refundReason: {
+      type: String,
+      default: ""
+    },
+        razorpayOrderId: {
     type: String,
     default: null
     },
+    stockDeducted: {
+    type: Boolean,
+    default: false
+    },
+
+  stockRestored: {
+  type: Boolean,
+  default: false
+  },
     notes: {
       type: String,
       default: ""

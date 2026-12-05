@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-
+const { finalizePayment } = require("../services/paymentService");
 const razorpay = require("../config/razorpay");
 const Order = require("../models/Order");
 const Cart = require("../models/Cart");
@@ -78,9 +78,10 @@ const verifyPayment = async (req, res) => {
       orderId,
       razorpay_order_id,
       razorpay_payment_id,
-      razorpay_signature
+      razorpay_signature,
     } = req.body;
 
+    // 1. Validate required fields
     if (
       !orderId ||
       !razorpay_order_id ||
@@ -88,62 +89,52 @@ const verifyPayment = async (req, res) => {
       !razorpay_signature
     ) {
       return res.status(400).json({
-        message: "All payment verification fields are required"
+        success: false,
+        message: "All payment verification fields are required",
       });
     }
 
+    // 2. Find the local order
     const order = await Order.findOne({
       _id: orderId,
-      user: req.user._id
+      user: req.user._id,
+      paymentMethod: "RAZORPAY",
+      razorpayOrderId: razorpay_order_id,
     });
 
     if (!order) {
       return res.status(404).json({
-        message: "Order not found"
+        success: false,
+        message: "Order not found",
       });
     }
 
-    if (
-      order.paymentMethod !== "RAZORPAY" ||
-      order.razorpayOrderId !== razorpay_order_id
-    ) {
-      return res.status(400).json({
-        message: "Payment order does not match"
-      });
-    }
-
-    if (order.paymentStatus === "PAID") {
-      return res.status(200).json({
-        message: "Payment already verified",
-        order
-      });
-    }
-
-    // Generate expected signature using the server secret
-    const expectedSignature = crypto
+    // 3. Generate the expected Razorpay signature
+    const generatedSignature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest("hex");
 
-    // Compare signatures safely
-    const expectedBuffer = Buffer.from(expectedSignature, "hex");
+    // 4. Compare signatures safely
+    const signatureBuffer = Buffer.from(generatedSignature, "hex");
     const receivedBuffer = Buffer.from(razorpay_signature, "hex");
 
-    const signatureIsValid =
-      expectedBuffer.length === receivedBuffer.length &&
-      crypto.timingSafeEqual(expectedBuffer, receivedBuffer);
-
-    if (!signatureIsValid) {
+    if (
+      signatureBuffer.length !== receivedBuffer.length ||
+      !crypto.timingSafeEqual(signatureBuffer, receivedBuffer)
+    ) {
       return res.status(400).json({
-        message: "Payment signature verification failed"
+        success: false,
+        message: "Invalid payment signature",
       });
     }
 
-    // Confirm the payment with Razorpay's API as well
+    // 5. Fetch payment details directly from Razorpay
     const payment = await razorpay.payments.fetch(
       razorpay_payment_id
     );
 
+    // 6. Verify payment details
     if (
       payment.order_id !== razorpay_order_id ||
       payment.status !== "captured" ||
@@ -151,51 +142,40 @@ const verifyPayment = async (req, res) => {
       payment.currency !== "INR"
     ) {
       return res.status(400).json({
-        message: "Payment has not been successfully captured"
+        success: false,
+        message: "Payment details could not be verified",
       });
     }
 
-    order.paymentId = razorpay_payment_id;
-    order.paymentStatus = "PAID";
-    order.orderStatus = "CONFIRMED";
-
-    await order.save();
-
-    // Remove only unchanged cart items that were included in this order.
-    // This avoids deleting cart changes made while payment was pending.
-    const cart = await Cart.findOne({ user: req.user._id });
-
-    if (cart) {
-      for (const orderedItem of order.items) {
-        const cartItem = cart.items.find(
-          item =>
-            item.product.toString() === orderedItem.product.toString() &&
-            item.quantity === orderedItem.quantity
-        );
-
-        if (cartItem) {
-          cart.items = cart.items.filter(
-            item => item !== cartItem
-          );
-        }
-      }
-
-      await cart.save();
-    }
+    // 7. Finalize payment using the shared payment service
+    const finalizedOrder = await finalizePayment({
+      orderId: order._id,
+      razorpayOrderId: razorpay_order_id,
+      paymentId: razorpay_payment_id,
+      amount: payment.amount,
+      currency: payment.currency,
+    });
 
     return res.status(200).json({
+      success: true,
       message: "Payment verified successfully",
-      order
+      order: finalizedOrder,
     });
-  } catch (error) {
-    console.error("Verify Payment Error:", error);
 
-    return res.status(500).json({
-      message: "Payment verification failed"
+  } catch (error) {
+    console.error("Payment verification error:", error);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Payment verification failed",
     });
   }
 };
 
+module.exports = {
+  // Keep your other existing controller exports here.
+  verifyPayment,
+};
 module.exports = {
   createPaymentOrder,
   verifyPayment
