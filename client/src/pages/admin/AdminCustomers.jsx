@@ -1,0 +1,217 @@
+import { useCallback, useEffect, useState } from "react";
+import { Eye, Search } from "lucide-react";
+import { toast } from "sonner";
+import {
+  getCustomerDetails,
+  getCustomers,
+  toggleCustomerStatus,
+} from "../../services/userService";
+import { formatCurrency } from "../../utils/formatCurrency";
+import { formatDate } from "../../utils/formatDate";
+import { usePageTitle } from "../../utils/usePageTitle";
+import DataTable from "../../components/admin/DataTable";
+import Modal from "../../components/common/Modal";
+import { TableSkeleton } from "../../components/common/Loader";
+import ErrorState from "../../components/common/ErrorState";
+
+export default function AdminCustomers() {
+  usePageTitle("Admin Customers");
+  const [customers, setCustomers] = useState([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [detailModal, setDetailModal] = useState(null);
+
+  const loadCustomers = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await getCustomers();
+      setCustomers(list || []);
+    } catch (err) {
+      setError(err.message || "Could not load customers.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCustomers();
+  }, [loadCustomers]);
+
+  const handleToggleStatus = async (customer) => {
+    try {
+      const updated = await toggleCustomerStatus(customer._id);
+      setCustomers((prev) =>
+        prev.map((c) => (c._id === customer._id ? updated : c))
+      );
+      toast.success(
+        `${customer.name} marked ${updated.isActive ? "active" : "suspended"}`
+      );
+    } catch (err) {
+      toast.error(err.message || "Could not update customer status.");
+    }
+  };
+
+  const handleOpenDetails = async (customer) => {
+    try {
+      const details = await getCustomerDetails(customer._id);
+      setDetailModal(details);
+    } catch (err) {
+      toast.error(err.message || "Could not load customer orders.");
+    }
+  };
+
+  const filtered = customers.filter((c) => {
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    return (
+      c.name.toLowerCase().includes(q) ||
+      c.email.toLowerCase().includes(q) ||
+      c.city?.toLowerCase().includes(q)
+    );
+  });
+
+  const columns = [
+    {
+      key: "name",
+      header: "Customer",
+      render: (row) => (
+        <div>
+          <p className="font-semibold text-ink">{row.name}</p>
+          <p className="text-xs text-muted">{row.email}</p>
+        </div>
+      ),
+    },
+    { key: "city", header: "City" },
+    {
+      key: "ordersCount",
+      header: "Orders",
+      render: (row) => <span>{row.ordersCount}</span>,
+    },
+    {
+      key: "totalSpent",
+      header: "Total Spent",
+      render: (row) => (
+        <span className="font-semibold">{formatCurrency(row.totalSpent)}</span>
+      ),
+    },
+    {
+      key: "isActive",
+      header: "Status (if backend supports)",
+      render: (row) => (
+        <button
+          type="button"
+          onClick={() => handleToggleStatus(row)}
+          title="Account status toggle — requires backend endpoint support"
+          className={`rounded-[6px] px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+            row.isActive
+              ? "bg-success/15 text-success"
+              : "bg-sale/10 text-sale"
+          }`}
+        >
+          {row.isActive ? "Active" : "Suspended"}
+        </button>
+      ),
+    },
+    {
+      key: "actions",
+      header: "History",
+      render: (row) => (
+        <button
+          type="button"
+          onClick={() => handleOpenDetails(row)}
+          aria-label={`View details for ${row.name}`}
+          className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-bone text-ink hover:bg-bg cursor-pointer"
+        >
+          <Eye className="h-4 w-4" />
+        </button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+          Directory
+        </p>
+        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
+          Customers ({filtered.length})
+        </h1>
+      </div>
+
+      <div className="relative max-w-md">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search customers by name, email, city..."
+          aria-label="Search customers"
+          className="h-11 w-full rounded-[8px] border border-bone bg-surface pl-10 pr-4 text-sm text-ink focus:border-primary focus:outline-none"
+        />
+      </div>
+
+      {error ? (
+        <ErrorState message={error} onRetry={loadCustomers} />
+      ) : loading ? (
+        <TableSkeleton rows={6} cols={6} />
+      ) : (
+        <DataTable columns={columns} data={filtered} />
+      )}
+
+      <Modal
+        isOpen={Boolean(detailModal)}
+        onClose={() => setDetailModal(null)}
+        title={detailModal?.customer?.name || "Customer Details"}
+        maxWidthClass="max-w-lg"
+      >
+        {detailModal?.customer && (
+          <div className="space-y-4 text-sm">
+            <div className="rounded-[8px] border border-bone bg-bg p-4">
+              <p className="font-semibold text-ink">{detailModal.customer.name}</p>
+              <p className="text-xs text-muted">{detailModal.customer.email}</p>
+              <p className="mt-1 text-xs text-muted">
+                Phone: {detailModal.customer.phone} · City: {detailModal.customer.city}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                Joined: {formatDate(detailModal.customer.joinedAt)}
+              </p>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Order History ({detailModal.orders?.length || 0})
+              </h3>
+              {detailModal.orders?.length ? (
+                <ul className="mt-2 divide-y divide-bone rounded-[8px] border border-bone">
+                  {detailModal.orders.map((ord) => (
+                    <li
+                      key={ord._id}
+                      className="flex items-center justify-between px-3.5 py-2.5"
+                    >
+                      <div>
+                        <p className="font-medium text-ink">{ord.orderNumber}</p>
+                        <p className="text-xs text-muted">
+                          {formatDate(ord.createdAt)} · {ord.orderStatus}
+                        </p>
+                      </div>
+                      <span className="font-semibold text-ink">
+                        {formatCurrency(ord.totalAmount)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-xs text-muted">
+                  No orders recorded in this session.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

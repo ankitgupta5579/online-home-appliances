@@ -1,0 +1,159 @@
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
+import { registerSchema } from "../utils/validators";
+import { useAuth } from "../hooks/useAuth";
+import { brand } from "../config/brand";
+import { usePageTitle } from "../utils/usePageTitle";
+import Logo from "../components/common/Logo";
+import Input from "../components/common/Input";
+import Button from "../components/common/Button";
+
+export default function Register() {
+  usePageTitle("Create Account");
+  const { register: registerAccount } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [showPassword, setShowPassword] = useState(false);
+  const [serverError, setServerError] = useState("");
+
+  const redirectTo = location.state?.from || "/";
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+      confirmPassword: "",
+    },
+  });
+
+  const onSubmit = async (values) => {
+    setServerError("");
+    try {
+      await registerAccount({
+        name: values.name,
+        email: values.email,
+        phone: values.phone,
+        password: values.password,
+      });
+      toast.success(`Account created. Welcome to ${brand.name}!`);
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      const msg =
+        err.response?.data?.message || err.message || "Could not create account.";
+      setServerError(msg);
+    }
+  };
+
+  return (
+    <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 py-12">
+      <div className="rounded-[12px] border border-bone bg-surface p-6 sm:p-8">
+        <div className="mb-6 text-center">
+          <Link to="/" className="inline-block">
+            <Logo size="large" />
+          </Link>
+          <h1 className="mt-5 font-serif text-2xl font-semibold text-ink">
+            Create your {brand.name} account
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">
+            Save addresses, manage your wishlist, and track deliveries.
+          </p>
+        </div>
+
+        {serverError && (
+          <div
+            role="alert"
+            className="mb-4 rounded-[8px] border border-sale/30 bg-sale/5 px-3.5 py-2.5 text-xs font-medium text-sale"
+          >
+            {serverError}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <Input
+            label="Full name"
+            type="text"
+            autoComplete="name"
+            placeholder="Ananya Sharma"
+            error={errors.name?.message}
+            {...register("name")}
+          />
+
+          <Input
+            label="Email address"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            error={errors.email?.message}
+            {...register("email")}
+          />
+
+          <Input
+            label="Mobile number (10 digits)"
+            type="tel"
+            maxLength={10}
+            autoComplete="tel"
+            placeholder="9820145101"
+            error={errors.phone?.message}
+            {...register("phone")}
+          />
+
+          <Input
+            label="Password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            placeholder="Minimum 6 characters"
+            error={errors.password?.message}
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="flex h-9 w-9 items-center justify-center rounded text-muted hover:text-ink cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            }
+            {...register("password")}
+          />
+
+          <Input
+            label="Confirm password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="new-password"
+            placeholder="Re-enter your password"
+            error={errors.confirmPassword?.message}
+            {...register("confirmPassword")}
+          />
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            isLoading={isSubmitting}
+            className="w-full"
+          >
+            Create account
+          </Button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-muted">
+          Already have an account?{" "}
+          <Link to="/login" className="font-semibold text-primary hover:underline">
+            Sign in
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}

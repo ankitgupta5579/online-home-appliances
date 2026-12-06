@@ -1,0 +1,73 @@
+export function SkeletonBlock({ className = "h-4 w-full" }) {
+  return (
+    <div
+      className={`animate-pulse rounded-[8px] bg-bone/60 ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
+
+export function ProductCardSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-[12px] border border-bone bg-surface p-4">
+      <SkeletonBlock className="aspect-[4/3] w-full rounded-[8px]" />
+      <div className="mt-4 space-y-2.5">
+        <SkeletonBlock className="h-3 w-20" />
+        <SkeletonBlock className="h-4 w-5/6" />
+        <SkeletonBlock className="h-4 w-2/3" />
+        <div className="flex items-center justify-between pt-2">
+          <SkeletonBlock className="h-5 w-24" />
+          <SkeletonBlock className="h-4 w-14" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ProductGridSkeleton({ count = 8 }) {
+  return (
+    <div
+      className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      aria-label="Loading products"
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <ProductCardSkeleton key={i} />
+      ))}
+    </div>
+  );
+}
+
+export function TableSkeleton({ rows = 6, cols = 5 }) {
+  return (
+    <div
+      className="overflow-hidden rounded-[12px] border border-bone bg-surface p-4 space-y-3"
+      aria-label="Loading table"
+    >
+      <SkeletonBlock className="h-9 w-full" />
+      {Array.from({ length: rows }).map((_, r) => (
+        <div key={r} className="grid gap-4" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+          {Array.from({ length: cols }).map((__, c) => (
+            <SkeletonBlock key={c} className="h-6 w-full" />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function DetailSkeleton() {
+  return (
+    <div className="grid gap-8 lg:grid-cols-2" aria-label="Loading details">
+      <SkeletonBlock className="aspect-[4/3] w-full rounded-[12px]" />
+      <div className="space-y-4">
+        <SkeletonBlock className="h-4 w-28" />
+        <SkeletonBlock className="h-8 w-3/4" />
+        <SkeletonBlock className="h-6 w-36" />
+        <SkeletonBlock className="h-24 w-full" />
+        <SkeletonBlock className="h-12 w-full" />
+      </div>
+    </div>
+  );
+}
+
+export default ProductGridSkeleton;

@@ -58,8 +58,10 @@ const handleRazorpayWebhook = async (req, res) => {
     }
 
     const payment = event.payload?.payment?.entity;
-
+    
     // 7. Handle successful payment
+    let paymentResult = null;
+
     if (event.event === "payment.captured" && payment?.order_id) {
       const order = await Order.findOne({
         razorpayOrderId: payment.order_id,
@@ -78,9 +80,8 @@ const handleRazorpayWebhook = async (req, res) => {
           });
         }
 
-        // Use the same payment service as frontend verification.
-        // It handles the database transaction and cart clearing.
-        await finalizePayment({
+        // Use the shared payment-finalization service
+        paymentResult = await finalizePayment({
           orderId: order._id,
           razorpayOrderId: payment.order_id,
           paymentId: payment.id,
@@ -89,6 +90,7 @@ const handleRazorpayWebhook = async (req, res) => {
         });
       }
     }
+
 
     // 8. Handle failed payment
     if (event.event === "payment.failed" && payment?.order_id) {
@@ -128,8 +130,12 @@ const handleRazorpayWebhook = async (req, res) => {
     });
 
     return res.status(200).json({
-      message: "Webhook processed successfully",
-    });
+    success: true,
+    message: paymentResult?.refund
+      ? "Payment captured. Refund initiated for cancelled order."
+      : "Webhook processed successfully",
+    refund: paymentResult?.refund || null,
+});
 
   } catch (error) {
     // Simultaneous duplicate delivery

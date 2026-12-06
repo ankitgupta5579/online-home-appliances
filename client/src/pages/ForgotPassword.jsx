@@ -1,0 +1,97 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckCircle2, ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+import { forgotPasswordSchema } from "../utils/validators";
+import { forgotPassword } from "../services/authService";
+import { usePageTitle } from "../utils/usePageTitle";
+import Logo from "../components/common/Logo";
+import Input from "../components/common/Input";
+import Button from "../components/common/Button";
+
+export default function ForgotPassword() {
+  usePageTitle("Reset Password");
+  const [sentMessage, setSentMessage] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: { email: "" },
+  });
+
+  const onSubmit = async (values) => {
+    try {
+      const res = await forgotPassword(values.email);
+      setSentMessage(res.message);
+      toast.success("Reset instructions sent");
+    } catch (err) {
+      toast.error(err.message || "Could not process request.");
+    }
+  };
+
+  return (
+    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
+      <div className="rounded-[12px] border border-bone bg-surface p-6 sm:p-8">
+        <div className="mb-6 text-center">
+          <Link to="/" className="inline-block">
+            <Logo size="large" />
+          </Link>
+          <h1 className="mt-5 font-serif text-2xl font-semibold text-ink">
+            Reset your password
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">
+            Enter your registered email address and we will send reset instructions.
+          </p>
+        </div>
+
+        {sentMessage ? (
+          <div className="space-y-5 rounded-[8px] border border-success/30 bg-success/5 p-4 text-sm text-ink">
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              <p>{sentMessage}</p>
+            </div>
+            <Link to="/login" className="block">
+              <Button variant="primary" className="w-full">
+                Return to sign in
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+            <Input
+              label="Email address"
+              type="email"
+              placeholder="you@example.com"
+              error={errors.email?.message}
+              {...register("email")}
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              size="lg"
+              isLoading={isSubmitting}
+              className="w-full"
+            >
+              Send reset link
+            </Button>
+          </form>
+        )}
+
+        <div className="mt-6 text-center">
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to sign in
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

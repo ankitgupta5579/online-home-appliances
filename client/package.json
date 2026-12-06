@@ -12,10 +12,15 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.21.1",
+    "@hookform/resolvers": "^5.0.1",
     "lucide-react": "^1.83.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.56.1",
     "react-router-dom": "^7.18.7",
+    "recharts": "^2.15.3",
+    "sonner": "^2.0.3",
+    "swiper": "^11.2.6",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {

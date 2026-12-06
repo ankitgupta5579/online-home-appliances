@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
 
@@ -242,6 +243,33 @@ const getAllProducts = async (req, res) => {
 };
 
 
+// GET FEATURED PRODUCTS (Public)
+const getFeaturedProducts = async (req, res) => {
+    try {
+        const products = await Product.find({
+            isActive: true,
+            isFeatured: true
+        })
+            .populate("category", "name")
+            .sort({ createdAt: -1 })
+            .limit(8);
+
+        return res.status(200).json({
+            message: "Featured products fetched successfully",
+            totalProducts: products.length,
+            products
+        });
+
+    } catch (error) {
+        console.error("Get Featured Products Error:", error);
+
+        return res.status(500).json({
+            message: "Server error while fetching featured products"
+        });
+    }
+};
+
+
 // GET SINGLE PRODUCT (Public)
 const getProductById = async (req, res) => {
     try {
@@ -390,9 +418,11 @@ const deleteProduct = async (req, res) => {
 };
 
 
+// Export all controllers
 module.exports = {
     createProduct,
     getAllProducts,
+    getFeaturedProducts,
     getProductById,
     updateProduct,
     deleteProduct

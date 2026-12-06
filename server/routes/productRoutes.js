@@ -5,6 +5,7 @@ const router = express.Router();
 const {
     createProduct,
     getAllProducts,
+    getFeaturedProducts,
     getProductById,
     updateProduct,
     deleteProduct
@@ -15,11 +16,26 @@ const {
     authorizeRoles
 } = require("../middleware/authMiddleware");
 
-// Public routes
+// ========================================
+// PUBLIC ROUTES
+// ========================================
+
+// Get all active products
 router.get("/", getAllProducts);
+
+// Get featured products
+// Keep this route BEFORE /:id
+router.get("/featured", getFeaturedProducts);
+
+// Get a single product by ID
 router.get("/:id", getProductById);
 
-// Admin-only routes
+
+// ========================================
+// ADMIN-ONLY ROUTES
+// ========================================
+
+// Create product
 router.post(
     "/",
     protect,
@@ -27,6 +43,7 @@ router.post(
     createProduct
 );
 
+// Update product
 router.put(
     "/:id",
     protect,
@@ -34,6 +51,7 @@ router.put(
     updateProduct
 );
 
+// Deactivate product
 router.delete(
     "/:id",
     protect,

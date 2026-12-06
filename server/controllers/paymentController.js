@@ -148,7 +148,7 @@ const verifyPayment = async (req, res) => {
     }
 
     // 7. Finalize payment using the shared payment service
-    const finalizedOrder = await finalizePayment({
+    const result = await finalizePayment({
       orderId: order._id,
       razorpayOrderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
@@ -158,9 +158,12 @@ const verifyPayment = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Payment verified successfully",
-      order: finalizedOrder,
-    });
+      message: result.refund
+        ? "Payment received, but the order was cancelled. Refund initiated."
+        : "Payment verified successfully",
+      order: result.order,
+      refund: result.refund,
+});
 
   } catch (error) {
     console.error("Payment verification error:", error);

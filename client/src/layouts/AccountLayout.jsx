@@ -1,0 +1,78 @@
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import {
+  LayoutDashboard,
+  MapPin,
+  Package,
+  User,
+  LogOut,
+  Heart,
+} from "lucide-react";
+import { useAuth } from "../hooks/useAuth";
+
+const ACCOUNT_LINKS = [
+  { label: "Overview", to: "/account", icon: LayoutDashboard, end: true },
+  { label: "My Orders", to: "/account/orders", icon: Package },
+  { label: "My Profile", to: "/account/profile", icon: User },
+  { label: "Saved Addresses", to: "/account/addresses", icon: MapPin },
+  { label: "Wishlist", to: "/wishlist", icon: Heart },
+];
+
+export default function AccountLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+      <div className="mb-8 border-b border-bone pb-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+          Customer Account
+        </p>
+        <h1 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">
+          Welcome back, {user?.name?.split(" ")[0] || "Guest"}
+        </h1>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
+        <aside aria-label="Account navigation">
+          <nav className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:pb-0">
+            {ACCOUNT_LINKS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `flex min-h-[44px] shrink-0 items-center gap-3 rounded-[8px] border px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                      isActive
+                        ? "border-primary bg-primary text-surface"
+                        : "border-bone bg-surface text-ink hover:bg-bone/35"
+                    }`
+                  }
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                navigate("/", { replace: true });
+                logout();
+              }}
+              className="flex min-h-[44px] shrink-0 items-center gap-3 rounded-[8px] border border-bone bg-surface px-3.5 py-2.5 text-sm font-medium text-sale transition-colors hover:bg-sale/5 cursor-pointer"
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span>Sign out</span>
+            </button>
+          </nav>
+        </aside>
+
+        <section className="min-w-0">
+          <Outlet />
+        </section>
+      </div>
+    </div>
+  );
+}

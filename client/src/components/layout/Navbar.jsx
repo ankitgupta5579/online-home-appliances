@@ -1,0 +1,325 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Heart,
+  Menu,
+  Search,
+  ShoppingBag,
+  User,
+  LogOut,
+  LayoutDashboard,
+  ChevronDown,
+  X,
+} from "lucide-react";
+import Logo from "../common/Logo";
+import { useAuth } from "../../hooks/useAuth";
+import { useCart } from "../../hooks/useCart";
+import { useWishlist } from "../../context/WishlistContext";
+import { searchProducts } from "../../services/productService";
+import { formatCurrency } from "../../utils/formatCurrency";
+
+const QUICK_NAV = [
+  { label: "All Appliances", to: "/products" },
+  { label: "Refrigerators", to: "/products?category=Refrigerators" },
+  { label: "Washing Machines", to: "/products?category=Washing+Machines" },
+  { label: "Air Conditioners", to: "/products?category=Air+Conditioners" },
+  { label: "Televisions", to: "/products?category=Televisions" },
+  { label: "Kitchen", to: "/products?category=Kitchen+Appliances" },
+];
+
+export default function Navbar({ onOpenMobileMenu }) {
+  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { itemCount } = useCart();
+  const { count: wishlistCount } = useWishlist();
+  const navigate = useNavigate();
+
+  const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
+
+  const searchRef = useRef(null);
+  const accountRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setShowSuggestions(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(e.target)) {
+        setShowAccountMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await searchProducts(trimmed);
+        if (active) {
+          setSuggestions((res.items || []).slice(0, 5));
+        }
+      } catch {
+        if (active) setSuggestions([]);
+      }
+    }, 220);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    setShowSuggestions(false);
+    if (trimmed) {
+      navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate("/products");
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-bone bg-surface/95 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Open navigation menu"
+            className="flex h-11 w-11 items-center justify-center rounded-[8px] text-ink transition-colors hover:bg-bone/50 lg:hidden cursor-pointer"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <Link to="/" aria-label="Nivaas home" className="shrink-0 py-1">
+            <Logo size="compact" />
+          </Link>
+        </div>
+
+        {/* Desktop Search */}
+        <div ref={searchRef} className="relative hidden flex-1 max-w-md md:block">
+          <form onSubmit={handleSearchSubmit} className="relative">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              aria-hidden="true"
+            />
+            <input
+              id="desktop-search"
+              name="search"
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setShowSuggestions(true);
+              }}
+              onFocus={() => setShowSuggestions(true)}
+              placeholder="Search refrigerators, washers, TVs, brands..."
+              aria-label="Search appliances"
+              className="h-11 w-full rounded-[8px] border border-bone bg-bg pl-10 pr-9 text-sm text-ink placeholder:text-muted/75 focus:border-primary focus:bg-surface focus:outline-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSuggestions([]);
+                }}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </form>
+
+          {showSuggestions && suggestions.length > 0 && (
+            <div className="absolute left-0 right-0 top-full mt-1.5 overflow-hidden rounded-[12px] border border-bone bg-surface shadow-md z-50">
+              <ul role="listbox" aria-label="Search suggestions" className="divide-y divide-bone/70">
+                {suggestions.map((item) => (
+                  <li key={item._id}>
+                    <Link
+                      to={`/products/${item._id}`}
+                      onClick={() => setShowSuggestions(false)}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-bg"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-ink">{item.name}</p>
+                        <p className="text-xs text-muted">
+                          {item.brand} · {item.category}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-semibold text-primary">
+                        {formatCurrency(item.price)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={handleSearchSubmit}
+                className="w-full border-t border-bone bg-bg px-4 py-2.5 text-left text-xs font-semibold text-primary hover:bg-bone/40 cursor-pointer"
+              >
+                View all results for &ldquo;{query.trim()}&rdquo;
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Action Icons */}
+        <div className="flex items-center gap-1 sm:gap-2">
+          <Link
+            to="/wishlist"
+            aria-label={`Wishlist (${wishlistCount} saved)`}
+            className="relative flex h-11 w-11 items-center justify-center rounded-[8px] text-ink transition-colors hover:bg-bone/50"
+          >
+            <Heart className="h-5 w-5" />
+            {wishlistCount > 0 && (
+              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-surface">
+                {wishlistCount}
+              </span>
+            )}
+          </Link>
+
+          <Link
+            to="/cart"
+            aria-label={`Shopping cart (${itemCount} items)`}
+            className="relative flex h-11 w-11 items-center justify-center rounded-[8px] text-ink transition-colors hover:bg-bone/50"
+          >
+            <ShoppingBag className="h-5 w-5" />
+            {itemCount > 0 && (
+              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-surface">
+                {itemCount}
+              </span>
+            )}
+          </Link>
+
+          {isAuthenticated ? (
+            <div ref={accountRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setShowAccountMenu((v) => !v)}
+                aria-expanded={showAccountMenu}
+                aria-label="Account menu"
+                className="flex h-11 items-center gap-1.5 rounded-[8px] border border-bone px-3 text-sm font-medium text-ink transition-colors hover:bg-bg cursor-pointer"
+              >
+                <User className="h-4 w-4 text-primary" />
+                <span className="hidden max-w-[110px] truncate sm:inline">
+                  {user?.name?.split(" ")[0] || "Account"}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-muted" />
+              </button>
+
+              {showAccountMenu && (
+                <div className="absolute right-0 top-full mt-1.5 w-56 overflow-hidden rounded-[12px] border border-bone bg-surface py-1.5 shadow-md z-50">
+                  <div className="border-b border-bone px-4 py-2.5">
+                    <p className="truncate text-sm font-semibold text-ink">{user?.name}</p>
+                    <p className="truncate text-xs text-muted">{user?.email}</p>
+                  </div>
+                  <Link
+                    to="/account"
+                    onClick={() => setShowAccountMenu(false)}
+                    className="block px-4 py-2.5 text-sm text-ink hover:bg-bg"
+                  >
+                    Account overview
+                  </Link>
+                  <Link
+                    to="/account/orders"
+                    onClick={() => setShowAccountMenu(false)}
+                    className="block px-4 py-2.5 text-sm text-ink hover:bg-bg"
+                  >
+                    My orders
+                  </Link>
+                  <Link
+                    to="/account/addresses"
+                    onClick={() => setShowAccountMenu(false)}
+                    className="block px-4 py-2.5 text-sm text-ink hover:bg-bg"
+                  >
+                    Saved addresses
+                  </Link>
+                  {isAdmin && (
+                    <Link
+                      to="/admin"
+                      onClick={() => setShowAccountMenu(false)}
+                      className="flex items-center gap-2 border-t border-bone px-4 py-2.5 text-sm font-medium text-primary hover:bg-bg"
+                    >
+                      <LayoutDashboard className="h-4 w-4" />
+                      Admin dashboard
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAccountMenu(false);
+                      navigate("/", { replace: true });
+                      logout();
+                    }}
+                    className="flex w-full items-center gap-2 border-t border-bone px-4 py-2.5 text-left text-sm text-sale hover:bg-bg cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              className="flex h-11 items-center gap-1.5 rounded-[8px] bg-primary px-3.5 text-sm font-medium text-surface transition-colors hover:bg-primary-hover"
+            >
+              <User className="h-4 w-4" />
+              <span className="hidden sm:inline">Sign in</span>
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile Search Bar */}
+      <div className="border-t border-bone/70 px-4 py-2.5 md:hidden">
+        <form onSubmit={handleSearchSubmit} className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+            aria-hidden="true"
+          />
+          <input
+            id="mobile-search"
+            name="search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search appliances or brands..."
+            aria-label="Search appliances"
+            className="h-11 w-full rounded-[8px] border border-bone bg-bg pl-9 pr-3 text-sm text-ink placeholder:text-muted/75 focus:border-primary focus:bg-surface focus:outline-none"
+          />
+        </form>
+      </div>
+
+      {/* Desktop Category Sub-Nav */}
+      <nav
+        aria-label="Primary categories"
+        className="hidden border-t border-bone/70 bg-surface lg:block"
+      >
+        <div className="mx-auto flex max-w-7xl items-center gap-6 px-6 py-2.5 text-sm">
+          {QUICK_NAV.map((item) => (
+            <Link
+              key={item.label}
+              to={item.to}
+              className="whitespace-nowrap font-medium text-muted transition-colors hover:text-primary"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </header>
+  );
+}
