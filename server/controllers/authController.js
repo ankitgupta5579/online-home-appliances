@@ -104,7 +104,12 @@ const loginUser = async (req, res) => {
                 message: "Invalid email or password"
             });
         }
-
+        // Block suspended customer accounts
+            if (user.role === "customer" && !user.isActive) {
+                return res.status(403).json({
+                    message: "Your account has been suspended. Please contact support."
+                });
+            }
         // Generate JWT
         const token = jwt.sign(
             {

@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, EyeOff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+
 import {
   deleteReview,
   getAllReviews,
   updateReviewStatus,
 } from "../../services/reviewService";
+
 import { formatDate } from "../../utils/formatDate";
 import { usePageTitle } from "../../utils/usePageTitle";
 import ProductRating from "../../components/products/ProductRating";
@@ -15,33 +17,69 @@ import ErrorState from "../../components/common/ErrorState";
 
 export default function AdminReviews() {
   usePageTitle("Admin Reviews");
+
   const [reviews, setReviews] = useState([]);
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  const loadReviews = useCallback(async () => {
+  // Load reviews when the page mounts
+  useEffect(() => {
+    let ignore = false;
+
+    const fetchReviews = async () => {
+      try {
+        setError(null);
+
+        const list = await getAllReviews();
+
+        if (!ignore) {
+          setReviews(Array.isArray(list) ? list : []);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message || "Could not load reviews.");
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchReviews();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Retry loading reviews
+  const loadReviews = async () => {
     setLoading(true);
     setError(null);
+
     try {
       const list = await getAllReviews();
-      setReviews(list || []);
+      setReviews(Array.isArray(list) ? list : []);
     } catch (err) {
       setError(err.message || "Could not load reviews.");
     } finally {
       setLoading(false);
     }
-  }, []);
-
-  useEffect(() => {
-    loadReviews();
-  }, [loadReviews]);
+  };
 
   const handleStatus = async (id, status) => {
     try {
       const updated = await updateReviewStatus(id, status);
-      setReviews((prev) => prev.map((r) => (r._id === id ? updated : r)));
+
+      setReviews((prev) =>
+        prev.map((review) =>
+          review._id === id ? updated : review
+        )
+      );
+
       toast.success(`Review marked ${status}`);
     } catch (err) {
       toast.error(err.message || "Could not update review.");
@@ -50,9 +88,14 @@ export default function AdminReviews() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+
     try {
       await deleteReview(deleteTarget._id);
-      setReviews((prev) => prev.filter((r) => r._id !== deleteTarget._id));
+
+      setReviews((prev) =>
+        prev.filter((review) => review._id !== deleteTarget._id)
+      );
+
       toast.success("Review deleted");
       setDeleteTarget(null);
     } catch (err) {
@@ -61,7 +104,9 @@ export default function AdminReviews() {
   };
 
   const filtered =
-    filter === "all" ? reviews : reviews.filter((r) => r.status === filter);
+    filter === "all"
+      ? reviews
+      : reviews.filter((review) => review.status === filter);
 
   return (
     <div className="space-y-6">
@@ -70,6 +115,7 @@ export default function AdminReviews() {
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
             Moderation
           </p>
+
           <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
             Customer Reviews ({filtered.length})
           </h1>
@@ -97,6 +143,10 @@ export default function AdminReviews() {
         <ErrorState message={error} onRetry={loadReviews} />
       ) : loading ? (
         <TableSkeleton rows={6} cols={4} />
+      ) : filtered.length === 0 ? (
+        <div className="rounded-[12px] border border-bone bg-surface p-10 text-center">
+          <p className="text-sm text-muted">No reviews found.</p>
+        </div>
       ) : (
         <div className="space-y-3">
           {filtered.map((rev) => (
@@ -106,7 +156,11 @@ export default function AdminReviews() {
             >
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <ProductRating rating={rev.rating} showCount={false} />
+                  <ProductRating
+                    rating={rev.rating}
+                    showCount={false}
+                  />
+
                   <span
                     className={`rounded-[6px] px-2 py-0.5 text-[11px] font-semibold capitalize ${
                       rev.status === "approved"
@@ -118,14 +172,25 @@ export default function AdminReviews() {
                   >
                     {rev.status}
                   </span>
+
                   <span className="text-xs text-muted">
                     {formatDate(rev.createdAt)}
                   </span>
                 </div>
-                <p className="text-xs font-medium text-primary">{rev.productName}</p>
-                <h3 className="text-sm font-semibold text-ink">{rev.title}</h3>
+
+                <p className="text-xs font-medium text-primary">
+                  {rev.productName}
+                </p>
+
+                <h3 className="text-sm font-semibold text-ink">
+                  {rev.title}
+                </h3>
+
                 <p className="text-sm text-muted">{rev.comment}</p>
-                <p className="text-xs text-muted">By {rev.userName}</p>
+
+                <p className="text-xs text-muted">
+                  By {rev.userName}
+                </p>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
@@ -139,6 +204,7 @@ export default function AdminReviews() {
                     Approve
                   </button>
                 )}
+
                 {rev.status !== "hidden" && (
                   <button
                     type="button"
@@ -149,6 +215,7 @@ export default function AdminReviews() {
                     Hide
                   </button>
                 )}
+
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(rev)}

@@ -28,6 +28,13 @@ const protect = async (req, res, next) => {
         // Find user from database
         const user = await User.findById(decoded.id).select("-password");
 
+        // Block suspended customers, including users with existing JWT tokens
+            if (user.role === "customer" && !user.isActive) {
+                return res.status(403).json({
+                    message: "Your account has been suspended. Please contact support."
+                });
+            }
+
         if (!user) {
             return res.status(401).json({
                 message: "User no longer exists"

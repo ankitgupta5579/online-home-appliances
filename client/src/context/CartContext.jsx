@@ -1,8 +1,15 @@
-import { createContext, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { toast } from "sonner";
-import * as couponService from "../services/couponService";
 
-export const CartContext = createContext(null);
+import { CartContext } from "./CartContextDefinition";
+import { useAuth } from "../hooks/useAuth";
+import * as cartService from "../services/cartService";
+import * as couponService from "../services/couponService";
 
 const CART_STORAGE_KEY = "nivaas_cart";
 const COUPON_STORAGE_KEY = "nivaas_cart_coupon";
@@ -26,46 +33,131 @@ function readInitialCoupon() {
 }
 
 export function CartProvider({ children }) {
+  const { isAuthenticated, isInitializing } = useAuth();
+
   const [items, setItems] = useState(readInitialCart);
   const [appliedCoupon, setAppliedCoupon] = useState(readInitialCoupon);
   const [couponDiscount, setCouponDiscount] = useState(0);
 
+  // Synchronize the cart when authentication changes.
   useEffect(() => {
-    try {
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // ignore storage errors
-    }
-  }, [items]);
+    if (isInitializing) return;
 
+    let active = true;
+
+    async function synchronizeCart() {
+      if (!isAuthenticated) {
+        setItems(readInitialCart());
+        return;
+      }
+
+      try {
+        let remoteCart = await cartService.getCart();
+
+        if (!active) return;
+
+        const guestItems = readInitialCart();
+        const remainingGuestItems = [];
+
+        for (const item of guestItems) {
+          try {
+            remoteCart = await cartService.addToCart({
+              _id: item._id,
+              quantity: item.quantity,
+            });
+          } catch (error) {
+            remainingGuestItems.push(item);
+            console.error(
+              `Could not migrate cart item ${item.name}:`,
+              error
+            );
+          }
+        }
+
+        if (!active) return;
+
+        localStorage.setItem(
+          CART_STORAGE_KEY,
+          JSON.stringify(remainingGuestItems)
+        );
+
+        setItems(remoteCart.items || []);
+
+        if (remainingGuestItems.length > 0) {
+          toast.warning(
+            "Some guest cart items could not be transferred. Please review your cart."
+          );
+        }
+      } catch (error) {
+        console.error("Cart synchronization failed:", error);
+        toast.error("Unable to load your cart. Please try again.");
+      }
+    }
+
+    synchronizeCart();
+
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, isInitializing]);
+
+  // Save cart locally only for guest customers.
+  useEffect(() => {
+    if (isAuthenticated || isInitializing) return;
+
+    try {
+      localStorage.setItem(
+        CART_STORAGE_KEY,
+        JSON.stringify(items)
+      );
+    } catch (error) {
+      console.error("Unable to save guest cart:", error);
+    }
+  }, [items, isAuthenticated, isInitializing]);
+
+  // Persist the applied coupon.
   useEffect(() => {
     try {
       if (appliedCoupon) {
-        localStorage.setItem(COUPON_STORAGE_KEY, JSON.stringify(appliedCoupon));
+        localStorage.setItem(
+          COUPON_STORAGE_KEY,
+          JSON.stringify(appliedCoupon)
+        );
       } else {
         localStorage.removeItem(COUPON_STORAGE_KEY);
       }
-    } catch {
-      // ignore storage errors
+    } catch (error) {
+      console.error("Unable to save coupon:", error);
     }
   }, [appliedCoupon]);
 
   const subtotal = useMemo(
-    () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+    () =>
+      items.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+      ),
     [items]
   );
 
-  // Re-validate stored coupon discount when cart subtotal changes
+  // Validate the coupon whenever the subtotal changes.
   useEffect(() => {
     let active = true;
+
     async function syncCoupon() {
       if (!appliedCoupon?.code || subtotal === 0) {
         setCouponDiscount(0);
         return;
       }
+
       try {
-        const res = await couponService.validateCoupon(appliedCoupon.code, subtotal);
+        const res = await couponService.validateCoupon(
+          appliedCoupon.code,
+          subtotal
+        );
+
         if (!active) return;
+
         if (res.valid) {
           setCouponDiscount(res.discountAmount);
         } else {
@@ -76,99 +168,221 @@ export function CartProvider({ children }) {
         if (active) setCouponDiscount(0);
       }
     }
+
     syncCoupon();
+
     return () => {
       active = false;
     };
   }, [appliedCoupon?.code, subtotal]);
 
   const itemCount = useMemo(
-    () => items.reduce((sum, item) => sum + item.quantity, 0),
+    () =>
+      items.reduce(
+        (sum, item) => sum + item.quantity,
+        0
+      ),
     [items]
   );
 
-  const addItem = useCallback((product, quantity = 1) => {
-    const maxStock = product.stockQuantity ?? 99;
-    if (maxStock <= 0) {
-      toast.error("This appliance is currently out of stock.");
-      return;
-    }
+  // Add a product.
+  const addItem = useCallback(
+    async (product, quantity = 1) => {
+      const maxStock = product.stockQuantity ?? 99;
 
-    setItems((prev) => {
-      const existing = prev.find((i) => i._id === product._id);
-      if (existing) {
-        const nextQty = Math.min(maxStock, existing.quantity + quantity);
-        toast.success(`Updated quantity for ${product.name}`);
-        return prev.map((i) =>
-          i._id === product._id ? { ...i, quantity: nextQty } : i
-        );
+      if (maxStock <= 0) {
+        toast.error("This appliance is currently out of stock.");
+        return;
       }
-      toast.success("Added to cart");
-      return [
-        ...prev,
-        {
-          _id: product._id,
-          name: product.name,
-          brand: product.brand,
-          category: product.category,
-          price: product.price,
-          originalPrice: product.originalPrice,
-          discount: product.discount,
-          image: product.images?.[0] || "",
-          stockQuantity: maxStock,
-          quantity: Math.min(maxStock, quantity),
-        },
-      ];
-    });
-  }, []);
 
-  const updateQuantity = useCallback((productId, quantity) => {
-    if (quantity <= 0) {
-      setItems((prev) => prev.filter((i) => i._id !== productId));
-      return;
+      if (isAuthenticated) {
+        try {
+          const cart = await cartService.addToCart({
+            _id: product._id,
+            quantity,
+          });
+
+          setItems(cart.items || []);
+          toast.success("Added to cart");
+        } catch (error) {
+          toast.error(
+            error.response?.data?.message ||
+              "Unable to add product to cart."
+          );
+        }
+
+        return;
+      }
+
+      setItems((prev) => {
+        const existing = prev.find(
+          (item) => item._id === product._id
+        );
+
+        if (existing) {
+          const nextQty = Math.min(
+            maxStock,
+            existing.quantity + quantity
+          );
+
+          toast.success(`Updated quantity for ${product.name}`);
+
+          return prev.map((item) =>
+            item._id === product._id
+              ? { ...item, quantity: nextQty }
+              : item
+          );
+        }
+
+        toast.success("Added to cart");
+
+        return [
+          ...prev,
+          {
+            _id: product._id,
+            name: product.name,
+            brand: product.brand,
+            category: product.category,
+            price: product.price,
+            originalPrice: product.originalPrice,
+            discount: product.discount,
+            image: product.images?.[0] || "",
+            stockQuantity: maxStock,
+            quantity: Math.min(maxStock, quantity),
+          },
+        ];
+      });
+    },
+    [isAuthenticated]
+  );
+
+  // Remove a product.
+  const removeItem = useCallback(
+    async (productId) => {
+      if (isAuthenticated) {
+        try {
+          const cart = await cartService.removeCartItem(productId);
+
+          setItems(cart.items || []);
+          toast.success("Removed from cart");
+        } catch (error) {
+          toast.error(
+            error.response?.data?.message ||
+              "Unable to remove product."
+          );
+        }
+
+        return;
+      }
+
+      setItems((prev) =>
+        prev.filter((item) => item._id !== productId)
+      );
+
+      toast.success("Removed from cart");
+    },
+    [isAuthenticated]
+  );
+
+  // Update product quantity.
+  const updateQuantity = useCallback(
+    async (productId, quantity) => {
+      if (quantity <= 0) {
+        await removeItem(productId);
+        return;
+      }
+
+      if (isAuthenticated) {
+        try {
+          const cart = await cartService.updateCartItem(
+            productId,
+            quantity
+          );
+
+          setItems(cart.items || []);
+        } catch (error) {
+          toast.error(
+            error.response?.data?.message ||
+              "Unable to update quantity."
+          );
+        }
+
+        return;
+      }
+
+      setItems((prev) =>
+        prev.map((item) =>
+          item._id === productId
+            ? {
+                ...item,
+                quantity: Math.min(
+                  item.stockQuantity ?? 99,
+                  quantity
+                ),
+              }
+            : item
+        )
+      );
+    },
+    [isAuthenticated, removeItem]
+  );
+
+  // Clear the complete cart.
+  const clearCart = useCallback(async () => {
+    if (isAuthenticated) {
+      try {
+        await cartService.clearCart();
+      } catch (error) {
+        toast.error(
+          error.response?.data?.message ||
+            "Unable to clear cart."
+        );
+        return;
+      }
     }
-    setItems((prev) =>
-      prev.map((i) =>
-        i._id === productId
-          ? { ...i, quantity: Math.min(i.stockQuantity ?? 99, quantity) }
-          : i
-      )
-    );
-  }, []);
 
-  const removeItem = useCallback((productId) => {
-    setItems((prev) => prev.filter((i) => i._id !== productId));
-    toast.success("Removed from cart");
-  }, []);
-
-  const clearCart = useCallback(() => {
     setItems([]);
     setAppliedCoupon(null);
     setCouponDiscount(0);
-  }, []);
+  }, [isAuthenticated]);
 
+  // Apply a coupon.
   const applyCoupon = useCallback(
     async (code) => {
-      const res = await couponService.validateCoupon(code, subtotal);
+      const res = await couponService.validateCoupon(
+        code,
+        subtotal
+      );
+
       if (!res.valid) {
         throw new Error(res.message || "Invalid coupon");
       }
+
       setAppliedCoupon(res.coupon);
       setCouponDiscount(res.discountAmount);
+
       toast.success(res.message);
+
       return res;
     },
     [subtotal]
   );
 
+  // Remove an applied coupon.
   const removeCoupon = useCallback(() => {
     setAppliedCoupon(null);
     setCouponDiscount(0);
     toast.success("Coupon removed");
   }, []);
 
-  const estimatedDelivery = subtotal >= 5000 || subtotal === 0 ? 0 : 299;
-  const estimatedTotal = Math.max(0, subtotal - couponDiscount + estimatedDelivery);
+  // Existing frontend delivery calculation.
+  const estimatedDelivery =
+    subtotal >= 5000 || subtotal === 0 ? 0 : 299;
+
+  const estimatedTotal = Math.max(
+    0,
+    subtotal - couponDiscount + estimatedDelivery
+  );
 
   const value = {
     items,
@@ -186,5 +400,9 @@ export function CartProvider({ children }) {
     removeCoupon,
   };
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+    </CartContext.Provider>
+  );
 }

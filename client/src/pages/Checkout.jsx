@@ -29,30 +29,43 @@ export default function Checkout() {
 
   const {
     items,
-    appliedCoupon,
-    applyCoupon,
-    removeCoupon,
-    clearCart,
+    clearCart
   } = useCart();
 
-  // Address states
+  // -----------------------------------
+  // ADDRESS STATES
+  // -----------------------------------
+
   const [addresses, setAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [showNewAddress, setShowNewAddress] = useState(false);
+
   const [addressLoading, setAddressLoading] = useState(true);
   const [addressError, setAddressError] = useState(null);
 
-  // Checkout states
+  // -----------------------------------
+  // CHECKOUT STATES
+  // -----------------------------------
+
   const [paymentMethod, setPaymentMethod] = useState("razorpay");
+
   const [preview, setPreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(true);
+
   const [placingOrder, setPlacingOrder] = useState(false);
 
-  // Load saved addresses
+
+  // -----------------------------------
+  // LOAD SAVED ADDRESSES
+  // -----------------------------------
+
   const loadAddresses = useCallback(async () => {
+    setAddressLoading(true);
+    setAddressError(null);
+
     try {
       const list = await userService.getAddresses();
 
-      setAddressError(null);
       setAddresses(list);
 
       const defaultAddress =
@@ -65,16 +78,20 @@ export default function Checkout() {
       if (list.length === 0) {
         setShowNewAddress(true);
       }
-    } catch (err) {
+
+    } catch (error) {
       setAddressError(
-        err.message || "Could not load saved addresses."
+        error.response?.data?.message ||
+        error.message ||
+        "Could not load saved addresses."
       );
+
     } finally {
       setAddressLoading(false);
     }
   }, []);
 
-  // Fetch addresses when checkout opens
+ 
 useEffect(() => {
   let cancelled = false;
 
@@ -84,7 +101,6 @@ useEffect(() => {
 
       if (cancelled) return;
 
-      setAddressError(null);
       setAddresses(list);
 
       const defaultAddress =
@@ -97,12 +113,16 @@ useEffect(() => {
       if (list.length === 0) {
         setShowNewAddress(true);
       }
-    } catch (err) {
+
+    } catch (error) {
       if (!cancelled) {
         setAddressError(
-          err.message || "Could not load saved addresses."
+          error.response?.data?.message ||
+          error.message ||
+          "Could not load saved addresses."
         );
       }
+
     } finally {
       if (!cancelled) {
         setAddressLoading(false);
@@ -117,31 +137,53 @@ useEffect(() => {
   };
 }, []);
 
-  // Calculate order preview
-  useEffect(() => {
-    if (!items.length) return;
 
+
+  // -----------------------------------
+  // CALCULATE ORDER PREVIEW
+  // -----------------------------------
+
+  useEffect(() => {
     let cancelled = false;
 
     const loadPreview = async () => {
+      if (!items.length) {
+        setPreview(null);
+        setPreviewLoading(false);
+        return;
+      }
+
+      setPreviewLoading(true);
+      setPreview(null);
+
       try {
         const data = await orderService.calculateOrderPreview({
           items: items.map((item) => ({
             productId: item._id,
             quantity: item.quantity,
-            price: item.price,
+            price: item.price
           })),
-          couponCode: appliedCoupon?.code || null,
+          couponCode: null
         });
 
         if (!cancelled) {
           setPreview(data);
         }
-      } catch (err) {
+
+      } catch (error) {
         if (!cancelled) {
+          setPreview(null);
+
           toast.error(
-            err.message || "Could not calculate order summary."
+            error.response?.data?.message ||
+            error.message ||
+            "Could not calculate order summary."
           );
+        }
+
+      } finally {
+        if (!cancelled) {
+          setPreviewLoading(false);
         }
       }
     };
@@ -151,109 +193,224 @@ useEffect(() => {
     return () => {
       cancelled = true;
     };
-  }, [items, appliedCoupon]);
+  }, [items]);
 
-  // Save a new delivery address
+
+  // -----------------------------------
+  // SAVE NEW DELIVERY ADDRESS
+  // -----------------------------------
+
   const handleSaveNewAddress = async (values) => {
     try {
       const created = await userService.addAddress(values);
 
       setAddresses((previous) => [created, ...previous]);
+
       setSelectedAddressId(created._id);
       setShowNewAddress(false);
 
       toast.success("Delivery address saved");
-    } catch (err) {
-      toast.error(err.message || "Could not save address.");
+
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message ||
+        error.message ||
+        "Could not save address."
+      );
     }
   };
 
-  // Place order
+
+  // -----------------------------------
+  // HANDLE SUCCESSFUL ORDER
+  // -----------------------------------
+
+  const handleOrderSuccess = async (order, message) => {
+    try {
+      await clearCart();
+
+    } catch (error) {
+      console.error("Cart clearing error:", error);
+
+      toast.warning(
+        "Your order was successful, but the cart could not be refreshed."
+      );
+    }
+
+    toast.success(message);
+
+    navigate("/order-success", {
+      state: {
+        order
+      },
+      replace: true
+    });
+  };
+
+
+  // -----------------------------------
+  // PLACE ORDER
+  // -----------------------------------
+
   const handlePlaceOrder = async () => {
+    if (placingOrder) {
+      return;
+    }
+
+    // Validate delivery address
     if (!selectedAddressId) {
       toast.error("Please select or add a delivery address.");
+      return;
+    }
+
+    // Validate order preview
+    if (!preview || previewLoading) {
+      toast.error("Please wait for your order summary to load.");
       return;
     }
 
     setPlacingOrder(true);
 
     try {
-      // STEP 1: Create the local order in MongoDB.
+
+      // STEP 1: CREATE LOCAL ORDER IN MONGODB
+
       const orderResponse = await orderService.createOrder({
         addressId: selectedAddressId,
-        paymentMethod: paymentMethod === "cod" ? "COD" : "RAZORPAY",
+        paymentMethod:
+          paymentMethod === "cod" ? "COD" : "RAZORPAY"
       });
 
       const localOrder = orderResponse.order || orderResponse;
 
-      // STEP 2: Handle Cash on Delivery.
+      if (!localOrder?._id) {
+        throw new Error(
+          "The server did not return a valid order."
+        );
+      }
+
+
+      // -----------------------------------
+      // STEP 2: CASH ON DELIVERY
+      // -----------------------------------
+
       if (paymentMethod === "cod") {
-        clearCart();
-
-        toast.success(`Order ${localOrder.orderNumber} confirmed`);
-
-        navigate("/order-success", {
-          state: { order: localOrder },
-          replace: true,
-        });
+        await handleOrderSuccess(
+          localOrder,
+          `Order ${localOrder.orderNumber} confirmed`
+        );
 
         return;
       }
 
-      // STEP 3: Create Razorpay order using local order ID.
-      const rzpOrder = await paymentService.createPaymentOrder(
-        localOrder._id
-      );
 
-      // STEP 4: Check whether Razorpay Checkout is loaded.
+      // -----------------------------------
+      // STEP 3: CREATE RAZORPAY PAYMENT ORDER
+      // -----------------------------------
+
+      const rzpOrder =
+        await paymentService.createPaymentOrder(localOrder._id);
+
+      if (
+        !rzpOrder?.razorpayOrderId ||
+        !rzpOrder?.keyId
+      ) {
+        throw new Error(
+          "Could not initialize Razorpay payment."
+        );
+      }
+
+
+      // -----------------------------------
+      // STEP 4: CHECK RAZORPAY SCRIPT
+      // -----------------------------------
+
       if (typeof window.Razorpay !== "function") {
         throw new Error(
           "Razorpay Checkout is not loaded. Please refresh the page and try again."
         );
       }
 
-      // STEP 5: Configure Razorpay Checkout.
+
+      // -----------------------------------
+      // STEP 5: CONFIGURE RAZORPAY
+      // -----------------------------------
+
       const options = {
         key: rzpOrder.keyId,
+
         amount: rzpOrder.amount,
         currency: rzpOrder.currency,
+
         name: brand.name,
+
         description: `${brand.name} appliance purchase`,
+
         order_id: rzpOrder.razorpayOrderId,
 
         prefill: {
           name: user?.name || "",
           email: user?.email || "",
-          contact: "",
+          contact: ""
         },
 
-        // STEP 6: Verify payment on the backend.
+        // -----------------------------------
+        // STEP 6: VERIFY PAYMENT
+        // -----------------------------------
+
         handler: async (response) => {
           try {
-            const result = await paymentService.verifyPayment(response);
 
-            if (!result.success) {
-              throw new Error("Payment verification failed.");
+            const result =
+              await paymentService.verifyPayment({
+
+                // Local MongoDB order ID
+                orderId: localOrder._id,
+
+                // Razorpay payment response
+                razorpay_order_id:
+                  response.razorpay_order_id,
+
+                razorpay_payment_id:
+                  response.razorpay_payment_id,
+
+                razorpay_signature:
+                  response.razorpay_signature
+
+              });
+
+            if (!result.success || !result.order) {
+              throw new Error(
+                result.message ||
+                "Payment verification failed."
+              );
             }
 
-            clearCart();
-
-            toast.success(
+            await handleOrderSuccess(
+              result.order,
               "Payment successful! Your order is confirmed."
             );
 
-            navigate("/order-success", {
-              state: { order: result.order },
-              replace: true,
-            });
           } catch (error) {
+            console.error(
+              "Payment Verification Error:",
+              error
+            );
+
             toast.error(
-              error.message || "Payment verification failed."
+              error.response?.data?.message ||
+              error.message ||
+              "Payment verification failed."
             );
 
             setPlacingOrder(false);
           }
         },
+
+
+        // -----------------------------------
+        // PAYMENT MODAL DISMISSED
+        // -----------------------------------
 
         modal: {
           ondismiss: () => {
@@ -262,44 +419,62 @@ useEffect(() => {
             toast.info(
               "Payment window closed. Your order is still pending."
             );
-          },
+          }
         },
 
+
+        // RAZORPAY THEME
         theme: {
-          color: "#8B6B4A",
-        },
+          color: "#8B6B4A"
+        }
       };
 
-      // STEP 7: Open Razorpay Checkout.
-      const razorpayInstance = new window.Razorpay(options);
 
-      razorpayInstance.on("payment.failed", (response) => {
-        toast.error(
-          response.error?.description ||
+      // -----------------------------------
+      // STEP 7: OPEN RAZORPAY CHECKOUT
+      // -----------------------------------
+
+      const razorpayInstance =
+        new window.Razorpay(options);
+
+      razorpayInstance.on(
+        "payment.failed",
+        (response) => {
+
+          toast.error(
+            response.error?.description ||
             "Payment failed. Please try again."
-        );
+          );
 
-        setPlacingOrder(false);
-      });
+          setPlacingOrder(false);
+        }
+      );
 
       razorpayInstance.open();
+
     } catch (error) {
-      console.error("Checkout error:", error);
+
+      console.error("Checkout Error:", error);
 
       toast.error(
         error.response?.data?.message ||
-          error.message ||
-          "Could not place your order."
+        error.message ||
+        "Could not place your order."
       );
 
       setPlacingOrder(false);
     }
   };
 
-  // Empty cart screen
+
+  // -----------------------------------
+  // EMPTY CART SCREEN
+  // -----------------------------------
+
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+
         <EmptyState
           icon={ShoppingBag}
           title="No items in checkout"
@@ -307,15 +482,23 @@ useEffect(() => {
           actionLabel="Browse appliances"
           actionTo="/products"
         />
+
       </div>
     );
   }
 
+
+  // -----------------------------------
+  // CHECKOUT PAGE UI
+  // -----------------------------------
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
 
-      {/* Page heading */}
+      {/* PAGE HEADING */}
+
       <div className="mb-8 border-b border-bone pb-6">
+
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Secure Checkout
         </p>
@@ -323,21 +506,34 @@ useEffect(() => {
         <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
           Delivery & Payment
         </h1>
+
       </div>
+
 
       <div className="grid gap-8 lg:grid-cols-12">
 
+        {/* LEFT SECTION */}
+
         <div className="space-y-8 lg:col-span-8">
 
-          {/* Contact Details */}
+
+          {/* -----------------------------------
+              CONTACT DETAILS
+          ----------------------------------- */}
+
           <section className="rounded-[12px] border border-bone bg-surface p-6">
+
             <h2 className="font-serif text-xl font-semibold text-ink">
               1. Contact Details
             </h2>
 
             <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+
               <div>
-                <p className="text-xs text-muted">Signed in as</p>
+                <p className="text-xs text-muted">
+                  Signed in as
+                </p>
+
                 <p className="mt-0.5 font-semibold text-ink">
                   {user?.name}
                 </p>
@@ -347,17 +543,25 @@ useEffect(() => {
                 <p className="text-xs text-muted">
                   Email for GST invoice & updates
                 </p>
+
                 <p className="mt-0.5 font-semibold text-ink">
                   {user?.email}
                 </p>
               </div>
+
             </div>
+
           </section>
 
-          {/* Delivery Address */}
+
+          {/* -----------------------------------
+              DELIVERY ADDRESS
+          ----------------------------------- */}
+
           <section className="rounded-[12px] border border-bone bg-surface p-6">
 
             <div className="flex flex-wrap items-center justify-between gap-3">
+
               <h2 className="font-serif text-xl font-semibold text-ink">
                 2. Delivery Address
               </h2>
@@ -372,31 +576,52 @@ useEffect(() => {
                   Add new address
                 </Button>
               )}
+
             </div>
 
+
+            {/* ADDRESS ERROR */}
+
             {addressError ? (
+
               <div className="mt-4">
+
                 <ErrorState
                   message={addressError}
                   onRetry={loadAddresses}
                 />
+
               </div>
+
             ) : addressLoading ? (
+
+              // ADDRESS LOADING
+
               <div className="mt-4 space-y-3">
+
                 <SkeletonBlock className="h-24 w-full" />
                 <SkeletonBlock className="h-24 w-full" />
+
               </div>
+
             ) : (
+
               <div className="mt-5 space-y-4">
 
+
+                {/* SAVED ADDRESSES */}
+
                 {addresses.length > 0 && (
+
                   <div className="grid gap-4 sm:grid-cols-2">
 
                     {addresses.map((address) => {
+
                       const active =
                         selectedAddressId === address._id;
 
                       return (
+
                         <label
                           key={address._id}
                           className={`flex cursor-pointer items-start gap-3 rounded-[12px] border p-4 transition-colors ${
@@ -405,6 +630,7 @@ useEffect(() => {
                               : "border-bone bg-bg/40 hover:bg-bg"
                           }`}
                         >
+
                           <input
                             type="radio"
                             name="deliveryAddress"
@@ -415,9 +641,11 @@ useEffect(() => {
                             className="mt-1 h-4 w-4 accent-primary"
                           />
 
+
                           <div className="min-w-0 text-sm">
 
                             <div className="flex items-center gap-2">
+
                               <MapPin className="h-3.5 w-3.5 text-primary" />
 
                               <span className="font-semibold text-ink">
@@ -429,58 +657,86 @@ useEffect(() => {
                                   Default
                                 </span>
                               )}
+
                             </div>
+
 
                             <p className="mt-1 font-medium text-ink">
                               {address.fullName}
                             </p>
 
+
                             <p className="mt-0.5 text-xs leading-relaxed text-muted">
+
                               {address.line1}
+
                               {address.line2
                                 ? `, ${address.line2}`
                                 : ""}
-                              , {address.city}, {address.state} —{" "}
+
+                              , {address.city}, {address.state}
+                              {" — "}
                               {address.pincode}
+
                             </p>
+
 
                             <p className="mt-1 text-xs text-muted">
                               Phone: {address.phone}
                             </p>
 
                           </div>
+
                         </label>
+
                       );
                     })}
 
                   </div>
                 )}
 
-                {/* New Address Form */}
+
+                {/* -----------------------------------
+                    NEW ADDRESS FORM
+                ----------------------------------- */}
+
                 {showNewAddress && (
+
                   <div className="rounded-[12px] border border-bone bg-bg/50 p-5">
+
                     <h3 className="mb-4 text-sm font-semibold text-ink">
                       New delivery address
                     </h3>
 
                     <AddressForm
                       onSubmit={handleSaveNewAddress}
+
                       onCancel={
                         addresses.length > 0
                           ? () => setShowNewAddress(false)
                           : undefined
                       }
+
                       submitLabel="Save & use address"
                     />
+
                   </div>
+
                 )}
 
               </div>
+
             )}
+
           </section>
 
-          {/* Payment Method */}
+
+          {/* -----------------------------------
+              PAYMENT METHOD
+          ----------------------------------- */}
+
           <section className="rounded-[12px] border border-bone bg-surface p-6">
+
             <h2 className="mb-4 font-serif text-xl font-semibold text-ink">
               3. Payment Method
             </h2>
@@ -489,30 +745,39 @@ useEffect(() => {
               value={paymentMethod}
               onChange={setPaymentMethod}
             />
+
           </section>
 
         </div>
 
-        {/* Order Summary */}
+
+        {/* -----------------------------------
+            RIGHT SECTION - ORDER SUMMARY
+        ----------------------------------- */}
+
         <div className="lg:col-span-4">
+
           <div className="sticky top-28">
 
             <OrderSummary
               items={items}
               preview={preview}
-              previewLoading={false}
-              appliedCoupon={appliedCoupon}
-              onApplyCoupon={applyCoupon}
-              onRemoveCoupon={removeCoupon}
+              previewLoading={previewLoading}
               onPlaceOrder={handlePlaceOrder}
               placingOrder={placingOrder}
-              disabled={!selectedAddressId}
+              disabled={
+                !selectedAddressId ||
+                addressLoading ||
+                Boolean(addressError)
+              }
             />
 
           </div>
+
         </div>
 
       </div>
+
     </div>
   );
 }

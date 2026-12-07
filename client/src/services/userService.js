@@ -211,10 +211,11 @@ export async function deleteAddress(id) {
 }
 
 // Admin customer endpoints
+
 export async function getCustomers() {
   if (!USE_MOCK) {
     const { data } = await api.get("/users/customers");
-    return data;
+    return Array.isArray(data) ? data : data.customers || [];
   }
 
   return mockRequest(() => [...customersStore]);
@@ -239,16 +240,17 @@ export async function getCustomerDetails(id) {
   });
 }
 
+
 /**
- * Toggle customer active status.
+ * Toggle customer active/suspended status.
  */
 export async function toggleCustomerStatus(id) {
   if (!USE_MOCK) {
-    const { data } = await api.put(
+    const { data } = await api.patch(
       `/users/customers/${id}/status`
     );
 
-    return data;
+    return data.customer;
   }
 
   return mockRequest(() => {
@@ -268,3 +270,4 @@ export async function toggleCustomerStatus(id) {
     return customersStore[idx];
   });
 }
+

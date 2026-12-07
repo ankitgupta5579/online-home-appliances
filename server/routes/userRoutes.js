@@ -1,26 +1,55 @@
 const express = require("express");
 const router = express.Router();
+
 const {
-    protect,
-    authorizeRoles
+  protect,
+  authorizeRoles
 } = require("../middleware/authMiddleware");
 
-const { getUserProfile } = require("../controllers/userController");
+const {
+  getUserProfile,
+  getAllCustomers,
+  getCustomerDetails,
+  toggleCustomerStatus
+} = require("../controllers/userController");
 
-// Protected profile route
+// Logged-in user profile
 router.get("/profile", protect, getUserProfile);
 
+// Admin-only customer management
 router.get(
-    "/admin-test",
-    protect,
-    authorizeRoles("admin"),
-    (req, res) => {
-        res.status(200).json({
-            message: "Welcome to the Admin Area",
-            user: req.user.name,
-            role: req.user.role
-        });
-    }
+  "/customers",
+  protect,
+  authorizeRoles("admin"),
+  getAllCustomers
+);
+
+router.get(
+  "/customers/:id",
+  protect,
+  authorizeRoles("admin"),
+  getCustomerDetails
+);
+
+router.patch(
+  "/customers/:id/status",
+  protect,
+  authorizeRoles("admin"),
+  toggleCustomerStatus
+);
+
+// Admin test route
+router.get(
+  "/admin-test",
+  protect,
+  authorizeRoles("admin"),
+  (req, res) => {
+    res.status(200).json({
+      message: "Welcome to the Admin Area",
+      user: req.user.name,
+      role: req.user.role
+    });
+  }
 );
 
 module.exports = router;

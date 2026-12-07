@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   IndianRupee,
@@ -24,66 +24,204 @@ import { formatDate } from "../../utils/formatDate";
 import { usePageTitle } from "../../utils/usePageTitle";
 import StatsCard from "../../components/admin/StatsCard";
 import DataTable from "../../components/admin/DataTable";
-import { SkeletonBlock, TableSkeleton } from "../../components/common/Loader";
+import {
+  SkeletonBlock,
+  TableSkeleton,
+} from "../../components/common/Loader";
 import ErrorState from "../../components/common/ErrorState";
 
-const MONTHLY_SALES = [
-  { month: "Jul", revenue: 312000 },
-  { month: "Aug", revenue: 389000 },
-  { month: "Sep", revenue: 445000 },
-  { month: "Oct", revenue: 562000 },
-  { month: "Nov", revenue: 648000 },
-  { month: "Dec", revenue: 718000 },
-];
+// Fetch all dashboard data from the API.
+async function fetchDashboardData() {
+  const [orderList, productsResponse, customerList] =
+    await Promise.all([
+      getAllOrders(),
+      getProducts({
+        limit: 100,
+        includeInactive: true,
+      }),
+      getCustomers(),
+    ]);
+
+  return {
+    orders: orderList || [],
+    products: productsResponse?.items || [],
+    customers: customerList || [],
+  };
+}
+
+// Build revenue data for the last six months.
+function buildMonthlySales(orders) {
+  const now = new Date();
+
+  const months = Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(
+      now.getFullYear(),
+      now.getMonth() - (5 - index),
+      1
+    );
+
+    return {
+      year: date.getFullYear(),
+      monthIndex: date.getMonth(),
+      month: date.toLocaleString("en-IN", {
+        month: "short",
+      }),
+      revenue: 0,
+    };
+  });
+
+  for (const order of orders) {
+    // Count only successfully paid orders as revenue.
+    if (
+      order.paymentStatus !== "paid" ||
+      order.orderStatus === "cancelled"
+    ) {
+      continue;
+    }
+
+    const createdAt = new Date(order.createdAt);
+
+    if (Number.isNaN(createdAt.getTime())) continue;
+
+    const month = months.find(
+      (entry) =>
+        entry.year === createdAt.getFullYear() &&
+        entry.monthIndex === createdAt.getMonth()
+    );
+
+    if (month) {
+      month.revenue += Number(order.totalAmount || 0);
+    }
+  }
+
+  return months.map(({ month, revenue }) => ({
+    month,
+    revenue,
+  }));
+}
 
 export default function AdminDashboard() {
   usePageTitle("Admin Dashboard");
+
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  // Reload dashboard data. Used by the Retry button.
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
+
     try {
-      const [ords, prodsRes, custs] = await Promise.all([
-        getAllOrders(),
-        getProducts({ limit: 100, includeInactive: true }),
-        getCustomers(),
-      ]);
-      setOrders(ords || []);
-      setProducts(prodsRes?.items || []);
-      setCustomers(custs || []);
+      const result = await fetchDashboardData();
+
+      setOrders(result.orders);
+      setProducts(result.products);
+      setCustomers(result.customers);
     } catch (err) {
-      setError(err.message || "Could not load dashboard metrics.");
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not load dashboard metrics."
+      );
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // Initial dashboard loading.
   useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+    let ignore = false;
 
-  if (error) return <ErrorState message={error} onRetry={loadDashboard} />;
+    async function fetchDashboard() {
+      try {
+        const result = await fetchDashboardData();
 
-  const totalSales = orders
-    .filter((o) => o.orderStatus !== "cancelled")
-    .reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+        if (ignore) return;
 
-  const topSelling = [...products]
-    .sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0))
-    .slice(0, 5);
+        setOrders(result.orders);
+        setProducts(result.products);
+        setCustomers(result.customers);
+      } catch (err) {
+        if (ignore) return;
 
+        setError(
+          err.response?.data?.message ||
+            err.message ||
+            "Could not load dashboard metrics."
+        );
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchDashboard();
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  // Monthly revenue chart data.
+  const monthlySales = useMemo(
+    () => buildMonthlySales(orders),
+    [orders]
+  );
+
+  // Calculate total successfully paid revenue.
+  const totalSales = useMemo(
+    () =>
+      orders
+        .filter(
+          (order) =>
+            order.paymentStatus === "paid" &&
+            order.orderStatus !== "cancelled"
+        )
+        .reduce(
+          (sum, order) =>
+            sum + Number(order.totalAmount || 0),
+          0
+        ),
+    [orders]
+  );
+
+  // Count pending orders.
+  const pendingOrders = orders.filter(
+    (order) => order.orderStatus === "pending"
+  ).length;
+
+  // Get the five most-reviewed products.
+  const mostReviewed = useMemo(
+    () =>
+      [...products]
+        .sort(
+          (a, b) =>
+            (b.reviewCount || 0) - (a.reviewCount || 0)
+        )
+        .slice(0, 5),
+    [products]
+  );
+
+  // Recent orders table columns.
   const orderColumns = [
     {
       key: "orderNumber",
       header: "Order",
-      render: (row) => <span className="font-semibold">{row.orderNumber}</span>,
+      render: (row) => (
+        <span className="font-semibold">
+          {row.orderNumber}
+        </span>
+      ),
     },
-    { key: "customerName", header: "Customer" },
+    {
+      key: "customerName",
+      header: "Customer",
+      render: (row) => row.customerName || "Customer",
+    },
     {
       key: "orderStatus",
       header: "Status",
@@ -97,22 +235,37 @@ export default function AdminDashboard() {
       key: "totalAmount",
       header: "Total",
       render: (row) => (
-        <span className="font-semibold">{formatCurrency(row.totalAmount)}</span>
+        <span className="font-semibold">
+          {formatCurrency(row.totalAmount)}
+        </span>
       ),
     },
   ];
 
+  // Display error state if dashboard loading fails.
+  if (error) {
+    return (
+      <ErrorState
+        message={error}
+        onRetry={loadDashboard}
+      />
+    );
+  }
+
   return (
     <div className="space-y-8">
+      {/* Dashboard heading */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
             Overview
           </p>
+
           <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
             Admin Dashboard
           </h1>
         </div>
+
         <Link
           to="/admin/analytics"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
@@ -122,7 +275,7 @@ export default function AdminDashboard() {
         </Link>
       </div>
 
-      {/* Stat Cards */}
+      {/* Statistics */}
       {loading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <SkeletonBlock className="h-28 w-full" />
@@ -133,53 +286,75 @@ export default function AdminDashboard() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard
-            title="Total Sales"
+            title="Paid Revenue"
             value={formatCurrency(totalSales)}
-            subtitle="Excludes cancelled orders"
+            subtitle="Excludes unpaid and cancelled orders"
             icon={IndianRupee}
           />
+
           <StatsCard
             title="Orders"
             value={orders.length}
-            subtitle={`${orders.filter((o) => o.orderStatus === "pending").length} awaiting dispatch`}
+            subtitle={`${pendingOrders} awaiting confirmation`}
             icon={ShoppingCart}
           />
+
           <StatsCard
             title="Customers"
             value={customers.length}
             subtitle="Registered accounts"
             icon={Users}
           />
+
           <StatsCard
             title="Products"
             value={products.length}
-            subtitle="Across 9 categories"
+            subtitle="Products currently loaded"
             icon={Package}
           />
         </div>
       )}
 
-      {/* Sales Chart + Top Selling */}
+      {/* Monthly Revenue + Most Reviewed Products */}
       <div className="grid gap-6 lg:grid-cols-12">
+        {/* Monthly Revenue Chart */}
         <div className="rounded-[12px] border border-bone bg-surface p-6 lg:col-span-7">
           <h2 className="font-serif text-xl font-semibold text-ink">
-            Monthly Sales Revenue
+            Monthly Paid Revenue
           </h2>
+
           <p className="mt-1 text-xs text-muted">
-            Gross appliance revenue in INR (last 6 months)
+            Revenue from successfully paid orders over the last six months
           </p>
+
           <div className="mt-6 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={MONTHLY_SALES}>
-                <CartesianGrid stroke="#E6E0D6" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="month" stroke="#5C5A55" fontSize={12} />
+              <BarChart data={monthlySales}>
+                <CartesianGrid
+                  stroke="#E6E0D6"
+                  strokeDasharray="3 3"
+                  vertical={false}
+                />
+
+                <XAxis
+                  dataKey="month"
+                  stroke="#5C5A55"
+                  fontSize={12}
+                />
+
                 <YAxis
                   stroke="#5C5A55"
                   fontSize={12}
-                  tickFormatter={(v) => `₹${Math.round(v / 1000)}k`}
+                  tickFormatter={(value) =>
+                    `₹${Math.round(value / 1000)}k`
+                  }
                 />
+
                 <Tooltip
-                  formatter={(value) => [formatCurrency(value), "Revenue"]}
+                  formatter={(value) => [
+                    formatCurrency(value),
+                    "Paid Revenue",
+                  ]}
                   contentStyle={{
                     backgroundColor: "#FFFFFF",
                     borderColor: "#E6E0D6",
@@ -187,17 +362,24 @@ export default function AdminDashboard() {
                     fontSize: "12px",
                   }}
                 />
-                <Bar dataKey="revenue" fill="#1C2430" radius={[6, 6, 0, 0]} />
+
+                <Bar
+                  dataKey="revenue"
+                  fill="#1C2430"
+                  radius={[6, 6, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
+        {/* Most Reviewed Products */}
         <div className="rounded-[12px] border border-bone bg-surface p-6 lg:col-span-5">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-xl font-semibold text-ink">
-              Top-Selling Appliances
+              Most Reviewed Appliances
             </h2>
+
             <Link
               to="/admin/products"
               className="text-xs font-medium text-primary hover:underline"
@@ -205,31 +387,47 @@ export default function AdminDashboard() {
               Manage
             </Link>
           </div>
+
           <ul className="mt-4 divide-y divide-bone">
-            {topSelling.map((prod) => (
-              <li key={prod._id} className="flex items-center justify-between gap-3 py-3">
+            {mostReviewed.map((product) => (
+              <li
+                key={product._id}
+                className="flex items-center justify-between gap-3 py-3"
+              >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-ink">{prod.name}</p>
+                  <p className="truncate text-sm font-medium text-ink">
+                    {product.name}
+                  </p>
+
                   <p className="text-xs text-muted">
-                    {prod.brand} · {prod.reviewCount} verified orders/reviews
+                    {product.brand} · {product.reviewCount || 0} reviews
                   </p>
                 </div>
+
                 <span className="shrink-0 text-sm font-semibold text-ink">
-                  {formatCurrency(prod.price)}
+                  {formatCurrency(product.price)}
                 </span>
               </li>
             ))}
+
+            {!loading && mostReviewed.length === 0 && (
+              <li className="py-6 text-center text-sm text-muted">
+                No products available.
+              </li>
+            )}
           </ul>
         </div>
       </div>
 
       {/* Recent Orders + Customer Activity */}
       <div className="grid gap-6 lg:grid-cols-12">
+        {/* Recent Orders */}
         <div className="space-y-4 lg:col-span-7">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-xl font-semibold text-ink">
               Recent Orders
             </h2>
+
             <Link
               to="/admin/orders"
               className="text-xs font-medium text-primary hover:underline"
@@ -237,18 +435,25 @@ export default function AdminDashboard() {
               View all orders
             </Link>
           </div>
+
           {loading ? (
             <TableSkeleton rows={5} cols={4} />
           ) : (
-            <DataTable columns={orderColumns} data={orders.slice(0, 5)} />
+            <DataTable
+              columns={orderColumns}
+              data={orders.slice(0, 5)}
+              emptyMessage="No orders have been placed yet."
+            />
           )}
         </div>
 
+        {/* Recent Customer Activity */}
         <div className="rounded-[12px] border border-bone bg-surface p-6 lg:col-span-5">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-xl font-semibold text-ink">
               Recent Customer Activity
             </h2>
+
             <Link
               to="/admin/customers"
               className="text-xs font-medium text-primary hover:underline"
@@ -256,20 +461,37 @@ export default function AdminDashboard() {
               All customers
             </Link>
           </div>
+
           <ul className="mt-4 divide-y divide-bone">
-            {customers.slice(0, 5).map((cust) => (
-              <li key={cust._id} className="flex items-center justify-between gap-3 py-3 text-sm">
+            {customers.slice(0, 5).map((customer) => (
+              <li
+                key={customer._id}
+                className="flex items-center justify-between gap-3 py-3 text-sm"
+              >
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-ink">{cust.name}</p>
+                  <p className="truncate font-medium text-ink">
+                    {customer.name}
+                  </p>
+
                   <p className="text-xs text-muted">
-                    {cust.city} · Joined {formatDate(cust.joinedAt)}
+                    {customer.city || "Location unavailable"} · Joined{" "}
+                    {customer.joinedAt
+                      ? formatDate(customer.joinedAt)
+                      : "N/A"}
                   </p>
                 </div>
+
                 <span className="shrink-0 text-xs font-semibold text-primary">
-                  {cust.ordersCount} order(s)
+                  {customer.ordersCount ?? 0} order(s)
                 </span>
               </li>
             ))}
+
+            {!loading && customers.length === 0 && (
+              <li className="py-6 text-center text-sm text-muted">
+                No customers found.
+              </li>
+            )}
           </ul>
         </div>
       </div>

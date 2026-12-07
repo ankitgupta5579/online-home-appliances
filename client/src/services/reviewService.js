@@ -3,13 +3,30 @@ import { mockReviews } from "../data/mockReviews";
 
 let reviewsStore = [...mockReviews];
 
+// Normalize backend review response for frontend components
+const normalizeReview = (review) => ({
+  ...review,
+  _id: review._id,
+  productId: review.product?._id || review.product,
+  productName:
+    review.productName || review.product?.name || "Product",
+  userId: review.user?._id || review.user,
+  userName:
+    review.userName || review.user?.name || "Customer",
+  status: review.status || "pending",
+});
+
 // ==========================================
 // GET PRODUCT REVIEWS
 // ==========================================
 export async function getProductReviews(productId) {
   if (!USE_MOCK) {
     const { data } = await api.get(`/reviews/product/${productId}`);
-    return data;
+
+    return {
+      ...data,
+      reviews: (data.reviews || []).map(normalizeReview),
+    };
   }
 
   return mockRequest(() =>
@@ -54,14 +71,14 @@ export async function createReview(productId, payload) {
       }
     );
 
-    return data;
+    return normalizeReview(data.review);
   }
 
   return mockRequest(() => {
     const created = {
       _id: `rev-${Date.now()}`,
       productId,
-      status: "approved",
+      status: "pending",
       createdAt: new Date().toISOString(),
       ...payload,
     };
@@ -73,24 +90,33 @@ export async function createReview(productId, payload) {
 }
 
 // ==========================================
-// ADMIN REVIEW FUNCTIONS
-// These remain mock-only for now.
+// ADMIN: GET ALL REVIEWS
 // ==========================================
 export async function getAllReviews() {
   if (!USE_MOCK) {
-    throw new Error(
-      "Admin review management API is not connected yet."
-    );
+    const { data } = await api.get("/reviews/admin/all");
+
+    const reviews = Array.isArray(data)
+      ? data
+      : data.reviews || [];
+
+    return reviews.map(normalizeReview);
   }
 
   return mockRequest(() => reviewsStore);
 }
 
+// ==========================================
+// ADMIN: UPDATE REVIEW STATUS
+// ==========================================
 export async function updateReviewStatus(reviewId, status) {
   if (!USE_MOCK) {
-    throw new Error(
-      "Admin review management API is not connected yet."
+    const { data } = await api.patch(
+      `/reviews/admin/${reviewId}/status`,
+      { status }
     );
+
+    return normalizeReview(data.review);
   }
 
   return mockRequest(() => {
@@ -106,11 +132,16 @@ export async function updateReviewStatus(reviewId, status) {
   });
 }
 
+// ==========================================
+// ADMIN: DELETE REVIEW
+// ==========================================
 export async function deleteReview(reviewId) {
   if (!USE_MOCK) {
-    throw new Error(
-      "Admin review management API is not connected yet."
+    const { data } = await api.delete(
+      `/reviews/admin/${reviewId}`
     );
+
+    return data;
   }
 
   return mockRequest(() => {

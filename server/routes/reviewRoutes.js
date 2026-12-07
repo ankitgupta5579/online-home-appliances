@@ -1,33 +1,55 @@
 const express = require("express");
-
 const router = express.Router();
 
 const {
-    getProductReviews,
-    checkReviewEligibility,
-    createReview,
+  getProductReviews,
+  checkReviewEligibility,
+  createReview,
+  getAllReviews,
+  updateReviewStatus,
+  deleteReview,
 } = require("../controllers/reviewController");
 
-const { protect } = require("../middleware/authMiddleware");
+const {
+  protect,
+  authorizeRoles,
+} = require("../middleware/authMiddleware");
 
-// Public route: Get product reviews
+// Admin routes
 router.get(
-    "/product/:productId",
-    getProductReviews
+  "/admin/all",
+  protect,
+  authorizeRoles("admin"),
+  getAllReviews
 );
 
-// Protected route: Check review eligibility
-router.get(
-    "/product/:productId/eligibility",
-    protect,
-    checkReviewEligibility
+router.patch(
+  "/admin/:reviewId/status",
+  protect,
+  authorizeRoles("admin"),
+  updateReviewStatus
 );
 
-// Protected route: Submit a product review
+router.delete(
+  "/admin/:reviewId",
+  protect,
+  authorizeRoles("admin"),
+  deleteReview
+);
+
+// Customer-facing routes
+router.get("/product/:productId", getProductReviews);
+
+router.get(
+  "/product/:productId/eligibility",
+  protect,
+  checkReviewEligibility
+);
+
 router.post(
-    "/product/:productId",
-    protect,
-    createReview
+  "/product/:productId",
+  protect,
+  createReview
 );
 
 module.exports = router;

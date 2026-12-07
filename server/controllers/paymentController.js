@@ -1,17 +1,18 @@
 const crypto = require("crypto");
+const mongoose = require("mongoose");
+
 const { finalizePayment } = require("../services/paymentService");
 const razorpay = require("../config/razorpay");
 const Order = require("../models/Order");
-const Cart = require("../models/Cart");
 
 // CREATE RAZORPAY PAYMENT ORDER
 const createPaymentOrder = async (req, res) => {
   try {
     const { orderId } = req.body;
 
-    if (!orderId) {
+    if (!orderId || !mongoose.Types.ObjectId.isValid(orderId)) {
       return res.status(400).json({
-        message: "Order ID is required"
+        message: "A valid order ID is required"
       });
     }
 
@@ -32,13 +33,17 @@ const createPaymentOrder = async (req, res) => {
       });
     }
 
-    if (order.paymentStatus !== "PENDING") {
+    if (
+      order.paymentStatus !== "PENDING" ||
+      order.orderStatus === "CANCELLED" ||
+      order.stockRestored
+    ) {
       return res.status(400).json({
         message: "This order is not awaiting payment"
       });
     }
 
-    // Reuse an existing Razorpay order if one was already created
+    // Reuse an existing Razorpay order if available
     if (!order.razorpayOrderId) {
       const razorpayOrder = await razorpay.orders.create({
         amount: Math.round(order.totalAmount * 100),
@@ -62,6 +67,7 @@ const createPaymentOrder = async (req, res) => {
       currency: "INR",
       orderId: order._id
     });
+
   } catch (error) {
     console.error("Create Payment Order Error:", error);
 
@@ -71,6 +77,7 @@ const createPaymentOrder = async (req, res) => {
   }
 };
 
+
 // VERIFY RAZORPAY PAYMENT
 const verifyPayment = async (req, res) => {
   try {
@@ -78,38 +85,39 @@ const verifyPayment = async (req, res) => {
       orderId,
       razorpay_order_id,
       razorpay_payment_id,
-      razorpay_signature,
+      razorpay_signature
     } = req.body;
 
     // 1. Validate required fields
     if (
       !orderId ||
+      !mongoose.Types.ObjectId.isValid(orderId) ||
       !razorpay_order_id ||
       !razorpay_payment_id ||
       !razorpay_signature
     ) {
       return res.status(400).json({
         success: false,
-        message: "All payment verification fields are required",
+        message: "All payment verification fields are required"
       });
     }
 
-    // 2. Find the local order
+    // 2. Find the customer's matching local order
     const order = await Order.findOne({
       _id: orderId,
       user: req.user._id,
       paymentMethod: "RAZORPAY",
-      razorpayOrderId: razorpay_order_id,
+      razorpayOrderId: razorpay_order_id
     });
 
     if (!order) {
       return res.status(404).json({
         success: false,
-        message: "Order not found",
+        message: "Matching order not found"
       });
     }
 
-    // 3. Generate the expected Razorpay signature
+    // 3. Generate expected Razorpay signature
     const generatedSignature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
@@ -125,7 +133,7 @@ const verifyPayment = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid payment signature",
+        message: "Invalid payment signature"
       });
     }
 
@@ -134,7 +142,7 @@ const verifyPayment = async (req, res) => {
       razorpay_payment_id
     );
 
-    // 6. Verify payment details
+    // 6. Verify order, amount, currency and capture status
     if (
       payment.order_id !== razorpay_order_id ||
       payment.status !== "captured" ||
@@ -143,7 +151,7 @@ const verifyPayment = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Payment details could not be verified",
+        message: "Payment details could not be verified"
       });
     }
 
@@ -153,7 +161,7 @@ const verifyPayment = async (req, res) => {
       razorpayOrderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
       amount: payment.amount,
-      currency: payment.currency,
+      currency: payment.currency
     });
 
     return res.status(200).json({
@@ -162,23 +170,20 @@ const verifyPayment = async (req, res) => {
         ? "Payment received, but the order was cancelled. Refund initiated."
         : "Payment verified successfully",
       order: result.order,
-      refund: result.refund,
-});
+      refund: result.refund
+    });
 
   } catch (error) {
-    console.error("Payment verification error:", error);
+    console.error("Payment Verification Error:", error);
 
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || "Payment verification failed",
+      message: error.message || "Payment verification failed"
     });
   }
 };
 
-module.exports = {
-  // Keep your other existing controller exports here.
-  verifyPayment,
-};
+
 module.exports = {
   createPaymentOrder,
   verifyPayment

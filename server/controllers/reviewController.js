@@ -17,7 +17,10 @@ const getProductReviews = async (req, res) => {
             });
         }
 
-        const reviews = await Review.find({ product: productId })
+        const reviews = await Review.find({
+            product: productId,
+            status: "approved",
+            })
             .populate("user", "name")
             .sort({ createdAt: -1 });
 
@@ -212,6 +215,7 @@ const createReview = async (req, res) => {
             rating,
             title: title?.trim() || "",
             comment: comment.trim(),
+            status: "pending"
         });
 
         // ======================================
@@ -267,11 +271,134 @@ const createReview = async (req, res) => {
     }
 };
 
+
+// ==========================================
+// ADMIN: GET ALL REVIEWS
+// ==========================================
+const getAllReviews = async (req, res) => {
+  try {
+    const reviews = await Review.find()
+      .populate("user", "name email")
+      .populate("product", "name")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const formattedReviews = reviews.map((review) => ({
+      ...review,
+      userName: review.user?.name || "Unknown customer",
+      userEmail: review.user?.email || "",
+      productName: review.product?.name || "Deleted product",
+    }));
+
+    return res.status(200).json({
+      message: "Reviews fetched successfully",
+      reviews: formattedReviews,
+    });
+  } catch (error) {
+    console.error("Get all reviews error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch reviews",
+    });
+  }
+};
+
+// ==========================================
+// ADMIN: UPDATE REVIEW STATUS
+// ==========================================
+const updateReviewStatus = async (req, res) => {
+  try {
+    const { reviewId } = req.params;
+    const { status } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(reviewId)) {
+      return res.status(400).json({
+        message: "Invalid review ID",
+      });
+    }
+
+    const allowedStatuses = ["pending", "approved", "hidden"];
+
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        message: "Invalid review status",
+      });
+    }
+
+    const review = await Review.findByIdAndUpdate(
+      reviewId,
+      { status },
+      { new: true, runValidators: true }
+    )
+      .populate("user", "name email")
+      .populate("product", "name");
+
+    if (!review) {
+      return res.status(404).json({
+        message: "Review not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: `Review ${status} successfully`,
+      review: {
+        ...review.toObject(),
+        userName: review.user?.name || "Unknown customer",
+        userEmail: review.user?.email || "",
+        productName: review.product?.name || "Deleted product",
+      },
+    });
+  } catch (error) {
+    console.error("Update review status error:", error);
+
+    return res.status(500).json({
+      message: "Failed to update review status",
+    });
+  }
+};
+
+// ==========================================
+// ADMIN: DELETE REVIEW
+// ==========================================
+const deleteReview = async (req, res) => {
+  try {
+    const { reviewId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(reviewId)) {
+      return res.status(400).json({
+        message: "Invalid review ID",
+      });
+    }
+
+    const review = await Review.findByIdAndDelete(reviewId);
+
+    if (!review) {
+      return res.status(404).json({
+        message: "Review not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Review deleted successfully",
+    });
+  } catch (error) {
+    console.error("Delete review error:", error);
+
+    return res.status(500).json({
+      message: "Failed to delete review",
+    });
+  }
+};
+
 // ==========================================
 // EXPORT CONTROLLER FUNCTIONS
 // ==========================================
+
 module.exports = {
-    getProductReviews,
-    checkReviewEligibility,
-    createReview,
+  getProductReviews,
+  checkReviewEligibility,
+  createReview,
+  getAllReviews,
+  updateReviewStatus,
+  deleteReview,
 };

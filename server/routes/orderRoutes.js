@@ -3,6 +3,7 @@ const router = express.Router();
 
 const {
   createOrder,
+  getOrderPreview,
   getMyOrders,
   getOrderById,
   cancelOrder,
@@ -19,10 +20,9 @@ const {
 router.use(protect);
 
 // Customer routes
+router.post("/preview", getOrderPreview);
 router.post("/", createOrder);
 router.get("/my-orders", getMyOrders);
-router.get("/:orderId", getOrderById);
-router.patch("/:orderId/cancel", cancelOrder);
 
 // Admin routes
 router.get(
@@ -36,5 +36,9 @@ router.patch(
   authorizeRoles("admin"),
   updateOrderStatus
 );
+
+// Keep dynamic order route after specific routes
+router.get("/:orderId", getOrderById);
+router.patch("/:orderId/cancel", cancelOrder);
 
 module.exports = router;

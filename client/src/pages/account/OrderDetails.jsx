@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Circle, XCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Circle,
+  XCircle,
+} from "lucide-react";
+
 import { getOrderById } from "../../services/orderService";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
@@ -19,32 +25,68 @@ const TIMELINE_STEPS = [
 
 export default function OrderDetails() {
   const { id } = useParams();
+
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   usePageTitle(order?.orderNumber || "Order Details");
 
+  // Used by the Retry button.
   const loadOrder = useCallback(async () => {
     setLoading(true);
     setError(null);
+
     try {
-      const data = await getOrderById(id);
-      setOrder(data);
+      const response = await getOrderById(id);
+      setOrder(response?.order || response);
     } catch (err) {
-      setError(err.message || "Could not load order details.");
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not load order details."
+      );
     } finally {
       setLoading(false);
     }
   }, [id]);
 
+  // Fetch the order when the page loads or the ID changes.
+  // State updates happen after the asynchronous request completes.
   useEffect(() => {
-    loadOrder();
-  }, [loadOrder]);
+    let ignore = false;
 
-  if (error) return <ErrorState message={error} onRetry={loadOrder} />;
+    async function fetchOrder() {
+      try {
+        const response = await getOrderById(id);
 
-  if (loading || !order) {
+        if (!ignore) {
+          setOrder(response?.order || response);
+          setError(null);
+        }
+      } catch (err) {
+        if (!ignore) {
+          setError(
+            err.response?.data?.message ||
+              err.message ||
+              "Could not load order details."
+          );
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    fetchOrder();
+
+    return () => {
+      ignore = true;
+    };
+  }, [id]);
+
+  if (loading) {
     return (
       <div className="space-y-4">
         <SkeletonBlock className="h-24 w-full" />
@@ -53,8 +95,37 @@ export default function OrderDetails() {
     );
   }
 
-  const currentIdx = TIMELINE_STEPS.findIndex((s) => s.key === order.orderStatus);
-  const isCancelled = order.orderStatus === "cancelled";
+  if (error) {
+    return <ErrorState message={error} onRetry={loadOrder} />;
+  }
+
+  if (!order) {
+    return (
+      <ErrorState
+        message="Order details could not be found."
+        onRetry={loadOrder}
+      />
+    );
+  }
+
+  const orderStatus = String(order.orderStatus || "pending").toLowerCase();
+  const paymentStatus = String(order.paymentStatus || "pending").toUpperCase();
+  const paymentMethod = String(order.paymentMethod || "").toUpperCase();
+
+  const isCancelled = orderStatus === "cancelled";
+
+  const currentIdx = TIMELINE_STEPS.findIndex(
+    (step) => step.key === orderStatus
+  );
+
+  const shippingAddress = order.shippingAddress || {};
+
+  const subtotal = Number(order.subtotal || 0);
+  const shippingFee = Number(
+    order.shippingFee ?? order.deliveryCharge ?? 0
+  );
+  const discount = Number(order.discount || 0);
+  const totalAmount = Number(order.totalAmount || 0);
 
   return (
     <div className="space-y-6">
@@ -67,49 +138,66 @@ export default function OrderDetails() {
       </Link>
 
       <div className="rounded-[12px] border border-bone bg-surface p-6">
+        {/* Order Header */}
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-bone pb-5">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted">
               Order Reference
             </p>
+
             <h2 className="mt-1 font-serif text-2xl font-semibold text-ink">
-              {order.orderNumber}
+              {order.orderNumber || order._id}
             </h2>
+
             <p className="mt-1 text-xs text-muted">
-              Placed on {formatDate(order.createdAt, { includeTime: true })}
+              Placed on{" "}
+              {order.createdAt
+                ? formatDate(order.createdAt, { includeTime: true })
+                : "Date unavailable"}
             </p>
           </div>
+
           <div className="text-left sm:text-right">
             <span className="inline-block rounded-[6px] border border-bone bg-bg px-3 py-1 text-xs font-semibold capitalize text-ink">
-              {order.orderStatus}
+              {orderStatus}
             </span>
-            <p className="mt-1.5 text-xs text-muted capitalize">
-              Payment: {order.paymentMethod} ({order.paymentStatus})
+
+            <p className="mt-1.5 text-xs text-muted">
+              Payment: {paymentMethod || "N/A"} ({paymentStatus})
             </p>
           </div>
         </div>
 
-        {/* Status Timeline */}
+        {/* Delivery Timeline */}
         <div className="py-6">
           <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted">
             Delivery Progress
           </h3>
+
           {isCancelled ? (
             <div className="flex items-center gap-3 rounded-[8px] border border-sale/25 bg-sale/5 p-4 text-sm text-sale">
               <XCircle className="h-5 w-5 shrink-0" />
-              <span>This order was cancelled. Any prepaid amount is refunded to your original source.</span>
+              <span>
+                This order was cancelled. Any prepaid amount will be handled
+                according to the refund status.
+              </span>
             </div>
           ) : (
             <ol className="grid gap-4 sm:grid-cols-5">
               {TIMELINE_STEPS.map((step, idx) => {
-                const completed = idx <= currentIdx;
+                const completed = currentIdx >= 0 && idx <= currentIdx;
+
                 return (
-                  <li key={step.key} className="flex items-start gap-2.5 sm:flex-col">
+                  <li
+                    key={step.key}
+                    className="flex items-start gap-2.5 sm:flex-col"
+                  >
                     {completed ? (
                       <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
                     ) : (
                       <Circle className="h-5 w-5 shrink-0 text-bone" />
                     )}
+
                     <span
                       className={`text-xs font-medium ${
                         completed ? "text-ink" : "text-muted"
@@ -124,63 +212,133 @@ export default function OrderDetails() {
           )}
         </div>
 
-        {/* Items */}
+        {/* Ordered Items */}
         <div className="border-t border-bone pt-5">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted">
             Items
           </h3>
+
           <ul className="divide-y divide-bone">
-            {order.items?.map((item, idx) => (
-              <li key={idx} className="flex items-center gap-4 py-3">
-                <div className="w-16 shrink-0">
-                  <ProductImage
-                    src={item.image}
-                    alt={item.name}
-                    aspectClass="aspect-[4/3]"
-                    className="rounded-[6px]"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <Link
-                    to={`/products/${item.productId}`}
-                    className="block truncate text-sm font-semibold text-ink hover:text-primary"
-                  >
-                    {item.name}
-                  </Link>
-                  <p className="text-xs text-muted">
-                    Qty {item.quantity} × {formatCurrency(item.price)}
-                  </p>
-                </div>
-                <span className="text-sm font-bold text-ink">
-                  {formatCurrency(item.price * item.quantity)}
-                </span>
+            {order.items?.map((item, idx) => {
+              const product = item.product || item.productId || {};
+
+              const productName =
+                item.name ||
+                item.productName ||
+                product.name ||
+                "Product";
+
+              const productId =
+                typeof item.productId === "string"
+                  ? item.productId
+                  : product._id || product.id || product._id?.toString?.();
+
+              const image =
+                item.image ||
+                item.images?.[0]?.url ||
+                item.images?.[0] ||
+                product.images?.[0]?.url ||
+                product.images?.[0] ||
+                "";
+
+              const price = Number(
+                item.price ??
+                  item.unitPrice ??
+                  item.priceAtPurchase ??
+                  product.price ??
+                  0
+              );
+
+              const quantity = Number(item.quantity || 1);
+              const lineTotal = Number(
+                item.lineTotal ?? price * quantity
+              );
+
+              return (
+                <li
+                  key={item._id || productId || idx}
+                  className="flex items-center gap-4 py-3"
+                >
+                  <div className="w-16 shrink-0">
+                    <ProductImage
+                      src={image}
+                      alt={productName}
+                      aspectClass="aspect-[4/3]"
+                      className="rounded-[6px]"
+                    />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    {productId ? (
+                      <Link
+                        to={`/products/${productId}`}
+                        className="block truncate text-sm font-semibold text-ink hover:text-primary"
+                      >
+                        {productName}
+                      </Link>
+                    ) : (
+                      <p className="truncate text-sm font-semibold text-ink">
+                        {productName}
+                      </p>
+                    )}
+
+                    <p className="text-xs text-muted">
+                      Qty {quantity} × {formatCurrency(price)}
+                    </p>
+                  </div>
+
+                  <span className="text-sm font-bold text-ink">
+                    {formatCurrency(lineTotal)}
+                  </span>
+                </li>
+              );
+            })}
+
+            {!order.items?.length && (
+              <li className="py-4 text-sm text-muted">
+                No item details are available for this order.
               </li>
-            ))}
+            )}
           </ul>
         </div>
 
-        {/* Address & Totals */}
+        {/* Address and Payment Breakdown */}
         <div className="mt-6 grid gap-6 border-t border-bone pt-6 sm:grid-cols-2">
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
               Shipping Address
             </h3>
-            {order.shippingAddress && (
+
+            {shippingAddress && (
               <div className="mt-2 text-sm text-ink">
-                <p className="font-semibold">{order.shippingAddress.fullName}</p>
+                <p className="font-semibold">
+                  {shippingAddress.fullName || "Name unavailable"}
+                </p>
+
                 <p className="text-muted">
-                  {order.shippingAddress.line1}
-                  {order.shippingAddress.line2
-                    ? `, ${order.shippingAddress.line2}`
+                  {shippingAddress.addressLine ||
+                    shippingAddress.line1 ||
+                    ""}
+                  {shippingAddress.landmark || shippingAddress.line2
+                    ? `, ${shippingAddress.landmark || shippingAddress.line2}`
                     : ""}
                 </p>
+
                 <p className="text-muted">
-                  {order.shippingAddress.city}, {order.shippingAddress.state} —{" "}
-                  {order.shippingAddress.pincode}
+                  {shippingAddress.city || ""}
+                  {shippingAddress.state
+                    ? `, ${shippingAddress.state}`
+                    : ""}
+                  {(shippingAddress.postalCode || shippingAddress.pincode)
+                    ? ` — ${shippingAddress.postalCode || shippingAddress.pincode}`
+                    : ""}
                 </p>
-                <p className="mt-1 text-xs text-muted">
-                  Phone: {order.shippingAddress.phone}
-                </p>
+
+                {shippingAddress.phone && (
+                  <p className="mt-1 text-xs text-muted">
+                    Phone: {shippingAddress.phone}
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -189,28 +347,32 @@ export default function OrderDetails() {
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
               Payment Breakdown
             </h3>
+
             <dl className="mt-2 space-y-2 text-sm">
               <div className="flex justify-between">
                 <dt className="text-muted">Subtotal</dt>
-                <dd className="text-ink">{formatCurrency(order.subtotal)}</dd>
+                <dd className="text-ink">{formatCurrency(subtotal)}</dd>
               </div>
-              {order.discount > 0 && (
+
+              {discount > 0 && (
                 <div className="flex justify-between text-success">
                   <dt>Discount ({order.couponCode || "Coupon"})</dt>
-                  <dd>−{formatCurrency(order.discount)}</dd>
+                  <dd>−{formatCurrency(discount)}</dd>
                 </div>
               )}
+
               <div className="flex justify-between">
                 <dt className="text-muted">Delivery</dt>
                 <dd className="text-ink">
-                  {order.deliveryCharge === 0
+                  {shippingFee === 0
                     ? "Complimentary"
-                    : formatCurrency(order.deliveryCharge)}
+                    : formatCurrency(shippingFee)}
                 </dd>
               </div>
+
               <div className="flex justify-between border-t border-bone pt-2 font-bold text-ink">
                 <dt>Total</dt>
-                <dd>{formatCurrency(order.totalAmount)}</dd>
+                <dd>{formatCurrency(totalAmount)}</dd>
               </div>
             </dl>
           </div>

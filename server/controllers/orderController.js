@@ -16,6 +16,82 @@ const generateOrderNumber = () => {
   return `ORD-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 };
 
+
+// ORDER PRICE PREVIEW
+const getOrderPreview = async (req, res) => {
+  try {
+    // 1. Fetch the logged-in customer's cart
+    const cart = await Cart.findOne({
+      user: req.user._id
+    }).populate("items.product");
+
+    // 2. Check whether cart exists
+    if (!cart || cart.items.length === 0) {
+      return res.status(400).json({
+        message: "Your cart is empty"
+      });
+    }
+
+    let subtotal = 0;
+
+    // 3. Validate products and calculate subtotal
+    for (const item of cart.items) {
+      const product = item.product;
+
+      if (!product || !product.isActive) {
+        return res.status(400).json({
+          message: "One or more products are no longer available"
+        });
+      }
+
+      if (
+        !Number.isInteger(item.quantity) ||
+        item.quantity <= 0
+      ) {
+        return res.status(400).json({
+          message: "Invalid product quantity"
+        });
+      }
+
+      if (product.stockQuantity < item.quantity) {
+        return res.status(409).json({
+          message: `${product.name} does not have enough stock`
+        });
+      }
+
+      subtotal += product.price * item.quantity;
+    }
+
+    // 4. Calculate delivery charge
+    const deliveryCharge = subtotal >= 1000 ? 0 : 50;
+
+    // 5. Coupon support is not implemented yet
+    const discount = 0;
+
+    // 6. Calculate final amount
+    const totalAmount = subtotal + deliveryCharge - discount;
+
+    // 7. Return preview
+    return res.status(200).json({
+      message: "Order preview calculated successfully",
+      subtotal,
+      discount,
+      deliveryCharge,
+      totalAmount,
+      appliedCoupon: null,
+      couponError: null
+    });
+
+  } catch (error) {
+    console.error("Order Preview Error:", error);
+
+    return res.status(500).json({
+      message: "Failed to calculate order preview"
+    });
+  }
+};
+
+
 // CREATE ORDER
 const createOrder = async (req, res) => {
   const session = await mongoose.startSession();
@@ -348,7 +424,6 @@ const getAllOrders = async (req, res) => {
 };
 
 
-
 // ADMIN: UPDATE ORDER STATUS
 const updateOrderStatus = async (req, res) => {
   const session = await mongoose.startSession();
@@ -456,9 +531,9 @@ const updateOrderStatus = async (req, res) => {
 };
 
 
-
 module.exports = {
   createOrder,
+  getOrderPreview,
   getMyOrders,
   getOrderById,
   cancelOrder,

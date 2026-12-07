@@ -66,6 +66,9 @@ const restoreStock = async (order, session) => {
     return false;
   }
 
+  // Keep the in-memory order document synchronized.
+  order.stockRestored = true;
+
   for (const item of order.items) {
     const product = await Product.updateOne(
       { _id: item.product },
