@@ -34,8 +34,27 @@ export default function MyAddresses() {
   }, []);
 
   useEffect(() => {
-    loadAddresses();
-  }, [loadAddresses]);
+    let ignore = false;
+    userService
+      .getAddresses()
+      .then((list) => {
+        if (!ignore) {
+          setAddresses(list || []);
+          setError(null);
+        }
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setError(err.message || "Could not load addresses.");
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const handleSave = async (values) => {
     try {

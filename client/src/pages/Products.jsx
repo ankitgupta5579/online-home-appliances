@@ -68,10 +68,38 @@ export default function Products() {
   }, [category, brand, minPrice, maxPrice, minRating, sort, search, page]);
 
   useEffect(() => {
-    fetchCatalogue();
-  }, [fetchCatalogue]);
+    let ignore = false;
+    getProducts({
+      category,
+      brand,
+      minPrice: minPrice || 0,
+      maxPrice: maxPrice || Infinity,
+      minRating: minRating || 0,
+      sort,
+      search,
+      page,
+      limit: 12,
+    })
+      .then((res) => {
+        if (ignore) return;
+        setData(res);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setError(err.message || "Could not load appliances.");
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [category, brand, minPrice, maxPrice, minRating, sort, search, page]);
 
   const updateFilters = (patch) => {
+    setLoading(true);
     const next = new URLSearchParams(searchParams);
     Object.entries(patch).forEach(([k, v]) => {
       if (v === "" || v === null || v === undefined) {
@@ -87,6 +115,7 @@ export default function Products() {
   };
 
   const resetFilters = () => {
+    setLoading(true);
     setSearchParams({});
   };
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   IndianRupee,
@@ -7,20 +7,13 @@ import {
   Users,
   ArrowRight,
 } from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { getAllOrders } from "../../services/orderService";
-import { getProducts } from "../../services/productService";
-import { getCustomers } from "../../services/userService";
+import { getAdminAnalytics } from "../../services/orderService";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
+import {
+  formatOrderStatus,
+  getOrderStatusBadgeClass,
+} from "../../utils/orderStatus";
 import { usePageTitle } from "../../utils/usePageTitle";
 import StatsCard from "../../components/admin/StatsCard";
 import DataTable from "../../components/admin/DataTable";
@@ -30,84 +23,58 @@ import {
 } from "../../components/common/Loader";
 import ErrorState from "../../components/common/ErrorState";
 
-// Fetch all dashboard data from the API.
-async function fetchDashboardData() {
-  const [orderList, productsResponse, customerList] =
-    await Promise.all([
-      getAllOrders(),
-      getProducts({
-        limit: 100,
-        includeInactive: true,
-      }),
-      getCustomers(),
-    ]);
+const DashboardSalesChart = lazy(() =>
+  import("../../components/admin/DashboardSalesChart")
+);
 
+const EMPTY_OVERVIEW = {
+  paidRevenue: 0,
+  totalOrders: 0,
+  pendingOrders: 0,
+  totalCustomers: 0,
+  totalProducts: 0,
+};
+
+function normalizeDashboardData(analytics) {
   return {
-    orders: orderList || [],
-    products: productsResponse?.items || [],
-    customers: customerList || [],
+    overview: analytics?.overview || EMPTY_OVERVIEW,
+    monthlySales: Array.isArray(analytics?.series)
+      ? analytics.series.map((entry) => ({
+          month: entry.label,
+          revenue: Number(entry.revenue || 0),
+        }))
+      : [],
+    mostReviewed: Array.isArray(analytics?.mostReviewedProducts)
+      ? analytics.mostReviewedProducts
+      : [],
+    recentOrders: Array.isArray(analytics?.recentOrders)
+      ? analytics.recentOrders
+      : [],
+    recentCustomers: Array.isArray(analytics?.recentCustomers)
+      ? analytics.recentCustomers
+      : [],
   };
-}
-
-// Build revenue data for the last six months.
-function buildMonthlySales(orders) {
-  const now = new Date();
-
-  const months = Array.from({ length: 6 }, (_, index) => {
-    const date = new Date(
-      now.getFullYear(),
-      now.getMonth() - (5 - index),
-      1
-    );
-
-    return {
-      year: date.getFullYear(),
-      monthIndex: date.getMonth(),
-      month: date.toLocaleString("en-IN", {
-        month: "short",
-      }),
-      revenue: 0,
-    };
-  });
-
-  for (const order of orders) {
-    // Count only successfully paid orders as revenue.
-    if (
-      order.paymentStatus !== "paid" ||
-      order.orderStatus === "cancelled"
-    ) {
-      continue;
-    }
-
-    const createdAt = new Date(order.createdAt);
-
-    if (Number.isNaN(createdAt.getTime())) continue;
-
-    const month = months.find(
-      (entry) =>
-        entry.year === createdAt.getFullYear() &&
-        entry.monthIndex === createdAt.getMonth()
-    );
-
-    if (month) {
-      month.revenue += Number(order.totalAmount || 0);
-    }
-  }
-
-  return months.map(({ month, revenue }) => ({
-    month,
-    revenue,
-  }));
 }
 
 export default function AdminDashboard() {
   usePageTitle("Admin Dashboard");
 
-  const [orders, setOrders] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [customers, setCustomers] = useState([]);
+  const [overview, setOverview] = useState(EMPTY_OVERVIEW);
+  const [monthlySales, setMonthlySales] = useState([]);
+  const [mostReviewed, setMostReviewed] = useState([]);
+  const [recentOrders, setRecentOrders] = useState([]);
+  const [recentCustomers, setRecentCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  const applyDashboardData = useCallback((analytics) => {
+    const normalized = normalizeDashboardData(analytics);
+    setOverview(normalized.overview);
+    setMonthlySales(normalized.monthlySales);
+    setMostReviewed(normalized.mostReviewed);
+    setRecentOrders(normalized.recentOrders);
+    setRecentCustomers(normalized.recentCustomers);
+  }, []);
 
   // Reload dashboard data. Used by the Retry button.
   const loadDashboard = useCallback(async () => {
@@ -115,11 +82,8 @@ export default function AdminDashboard() {
     setError(null);
 
     try {
-      const result = await fetchDashboardData();
-
-      setOrders(result.orders);
-      setProducts(result.products);
-      setCustomers(result.customers);
+      const analytics = await getAdminAnalytics("180d");
+      applyDashboardData(analytics);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -129,21 +93,18 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyDashboardData]);
 
-  // Initial dashboard loading.
+  // Initial dashboard loading via backend analytics API.
   useEffect(() => {
     let ignore = false;
 
     async function fetchDashboard() {
       try {
-        const result = await fetchDashboardData();
+        const analytics = await getAdminAnalytics("180d");
 
         if (ignore) return;
-
-        setOrders(result.orders);
-        setProducts(result.products);
-        setCustomers(result.customers);
+        applyDashboardData(analytics);
       } catch (err) {
         if (ignore) return;
 
@@ -164,47 +125,7 @@ export default function AdminDashboard() {
     return () => {
       ignore = true;
     };
-  }, []);
-
-  // Monthly revenue chart data.
-  const monthlySales = useMemo(
-    () => buildMonthlySales(orders),
-    [orders]
-  );
-
-  // Calculate total successfully paid revenue.
-  const totalSales = useMemo(
-    () =>
-      orders
-        .filter(
-          (order) =>
-            order.paymentStatus === "paid" &&
-            order.orderStatus !== "cancelled"
-        )
-        .reduce(
-          (sum, order) =>
-            sum + Number(order.totalAmount || 0),
-          0
-        ),
-    [orders]
-  );
-
-  // Count pending orders.
-  const pendingOrders = orders.filter(
-    (order) => order.orderStatus === "pending"
-  ).length;
-
-  // Get the five most-reviewed products.
-  const mostReviewed = useMemo(
-    () =>
-      [...products]
-        .sort(
-          (a, b) =>
-            (b.reviewCount || 0) - (a.reviewCount || 0)
-        )
-        .slice(0, 5),
-    [products]
-  );
+  }, [applyDashboardData]);
 
   // Recent orders table columns.
   const orderColumns = [
@@ -226,8 +147,12 @@ export default function AdminDashboard() {
       key: "orderStatus",
       header: "Status",
       render: (row) => (
-        <span className="rounded-[6px] border border-bone bg-bg px-2 py-0.5 text-xs font-medium capitalize">
-          {row.orderStatus}
+        <span
+          className={`rounded-[6px] px-2 py-0.5 text-xs font-medium ${getOrderStatusBadgeClass(
+            row.orderStatus
+          )}`}
+        >
+          {formatOrderStatus(row.orderStatus)}
         </span>
       ),
     },
@@ -287,29 +212,29 @@ export default function AdminDashboard() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard
             title="Paid Revenue"
-            value={formatCurrency(totalSales)}
+            value={formatCurrency(overview.paidRevenue)}
             subtitle="Excludes unpaid and cancelled orders"
             icon={IndianRupee}
           />
 
           <StatsCard
             title="Orders"
-            value={orders.length}
-            subtitle={`${pendingOrders} awaiting confirmation`}
+            value={overview.totalOrders}
+            subtitle={`${overview.pendingOrders} awaiting confirmation`}
             icon={ShoppingCart}
           />
 
           <StatsCard
             title="Customers"
-            value={customers.length}
+            value={overview.totalCustomers}
             subtitle="Registered accounts"
             icon={Users}
           />
 
           <StatsCard
             title="Products"
-            value={products.length}
-            subtitle="Products currently loaded"
+            value={overview.totalProducts}
+            subtitle="Total products in catalogue"
             icon={Package}
           />
         </div>
@@ -328,48 +253,17 @@ export default function AdminDashboard() {
           </p>
 
           <div className="mt-6 h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlySales}>
-                <CartesianGrid
-                  stroke="#E6E0D6"
-                  strokeDasharray="3 3"
-                  vertical={false}
-                />
-
-                <XAxis
-                  dataKey="month"
-                  stroke="#5C5A55"
-                  fontSize={12}
-                />
-
-                <YAxis
-                  stroke="#5C5A55"
-                  fontSize={12}
-                  tickFormatter={(value) =>
-                    `₹${Math.round(value / 1000)}k`
-                  }
-                />
-
-                <Tooltip
-                  formatter={(value) => [
-                    formatCurrency(value),
-                    "Paid Revenue",
-                  ]}
-                  contentStyle={{
-                    backgroundColor: "#FFFFFF",
-                    borderColor: "#E6E0D6",
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                  }}
-                />
-
-                <Bar
-                  dataKey="revenue"
-                  fill="#1C2430"
-                  radius={[6, 6, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
+            {loading ? (
+              <SkeletonBlock className="h-full w-full" />
+            ) : monthlySales.length === 0 ? (
+              <div className="flex h-full items-center justify-center text-sm text-muted">
+                No revenue data recorded yet.
+              </div>
+            ) : (
+              <Suspense fallback={<SkeletonBlock className="h-full w-full" />}>
+                <DashboardSalesChart data={monthlySales} />
+              </Suspense>
+            )}
           </div>
         </div>
 
@@ -388,34 +282,42 @@ export default function AdminDashboard() {
             </Link>
           </div>
 
-          <ul className="mt-4 divide-y divide-bone">
-            {mostReviewed.map((product) => (
-              <li
-                key={product._id}
-                className="flex items-center justify-between gap-3 py-3"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-ink">
-                    {product.name}
-                  </p>
+          {loading ? (
+            <div className="mt-4 space-y-3">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <SkeletonBlock key={idx} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : (
+            <ul className="mt-4 divide-y divide-bone">
+              {mostReviewed.map((product) => (
+                <li
+                  key={product._id}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-ink">
+                      {product.name}
+                    </p>
 
-                  <p className="text-xs text-muted">
-                    {product.brand} · {product.reviewCount || 0} reviews
-                  </p>
-                </div>
+                    <p className="text-xs text-muted">
+                      {product.brand} · {product.reviewCount || 0} reviews
+                    </p>
+                  </div>
 
-                <span className="shrink-0 text-sm font-semibold text-ink">
-                  {formatCurrency(product.price)}
-                </span>
-              </li>
-            ))}
+                  <span className="shrink-0 text-sm font-semibold text-ink">
+                    {formatCurrency(product.price)}
+                  </span>
+                </li>
+              ))}
 
-            {!loading && mostReviewed.length === 0 && (
-              <li className="py-6 text-center text-sm text-muted">
-                No products available.
-              </li>
-            )}
-          </ul>
+              {mostReviewed.length === 0 && (
+                <li className="py-6 text-center text-sm text-muted">
+                  No products available.
+                </li>
+              )}
+            </ul>
+          )}
         </div>
       </div>
 
@@ -441,7 +343,7 @@ export default function AdminDashboard() {
           ) : (
             <DataTable
               columns={orderColumns}
-              data={orders.slice(0, 5)}
+              data={recentOrders}
               emptyMessage="No orders have been placed yet."
             />
           )}
@@ -462,37 +364,45 @@ export default function AdminDashboard() {
             </Link>
           </div>
 
-          <ul className="mt-4 divide-y divide-bone">
-            {customers.slice(0, 5).map((customer) => (
-              <li
-                key={customer._id}
-                className="flex items-center justify-between gap-3 py-3 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-ink">
-                    {customer.name}
-                  </p>
+          {loading ? (
+            <div className="mt-4 space-y-3">
+              {Array.from({ length: 4 }).map((_, idx) => (
+                <SkeletonBlock key={idx} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : (
+            <ul className="mt-4 divide-y divide-bone">
+              {recentCustomers.map((customer) => (
+                <li
+                  key={customer._id}
+                  className="flex items-center justify-between gap-3 py-3 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-ink">
+                      {customer.name}
+                    </p>
 
-                  <p className="text-xs text-muted">
-                    {customer.city || "Location unavailable"} · Joined{" "}
-                    {customer.joinedAt
-                      ? formatDate(customer.joinedAt)
-                      : "N/A"}
-                  </p>
-                </div>
+                    <p className="text-xs text-muted">
+                      {customer.city || "Location unavailable"} · Joined{" "}
+                      {customer.joinedAt
+                        ? formatDate(customer.joinedAt)
+                        : "N/A"}
+                    </p>
+                  </div>
 
-                <span className="shrink-0 text-xs font-semibold text-primary">
-                  {customer.ordersCount ?? 0} order(s)
-                </span>
-              </li>
-            ))}
+                  <span className="shrink-0 text-xs font-semibold text-primary">
+                    {customer.ordersCount ?? 0} order(s)
+                  </span>
+                </li>
+              ))}
 
-            {!loading && customers.length === 0 && (
-              <li className="py-6 text-center text-sm text-muted">
-                No customers found.
-              </li>
-            )}
-          </ul>
+              {recentCustomers.length === 0 && (
+                <li className="py-6 text-center text-sm text-muted">
+                  No customers found.
+                </li>
+              )}
+            </ul>
+          )}
         </div>
       </div>
     </div>

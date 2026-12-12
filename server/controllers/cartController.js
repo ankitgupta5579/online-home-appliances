@@ -2,17 +2,28 @@ const mongoose = require("mongoose");
 const Cart = require("../models/Cart");
 const Product = require("../models/Product");
 
+const CART_POPULATE = {
+  path: "items.product",
+  select: "name price originalPrice images brand category stockQuantity isActive",
+  populate: {
+    path: "category",
+    select: "name",
+  },
+};
+
 // Helper function to calculate cart totals
 const formatCart = (cart) => {
-  const items = cart.items.map((item) => {
-    const product = item.product;
+  const items = (cart.items || [])
+    .filter((item) => item && item.product)
+    .map((item) => {
+      const product = item.product;
 
-    return {
-      product,
-      quantity: item.quantity,
-      itemTotal: product.price * item.quantity,
-    };
-  });
+      return {
+        product,
+        quantity: item.quantity,
+        itemTotal: product.price * item.quantity,
+      };
+    });
 
   const subtotal = items.reduce(
     (total, item) => total + item.itemTotal,
@@ -35,7 +46,7 @@ const getCart = async (req, res) => {
   try {
     const cart = await Cart.findOne({
       user: req.user._id,
-    }).populate("items.product", "name price images brand stockQuantity isActive");
+    }).populate(CART_POPULATE);
 
     if (!cart) {
       return res.status(200).json({
@@ -134,10 +145,7 @@ const addToCart = async (req, res) => {
 
     await cart.save();
 
-    await cart.populate(
-      "items.product",
-      "name price images brand stockQuantity isActive"
-    );
+    await cart.populate(CART_POPULATE);
 
     return res.status(200).json({
       message: "Product added to cart successfully",
@@ -216,10 +224,7 @@ const updateCartItem = async (req, res) => {
 
     await cart.save();
 
-    await cart.populate(
-      "items.product",
-      "name price images brand stockQuantity isActive"
-    );
+    await cart.populate(CART_POPULATE);
 
     return res.status(200).json({
       message: "Cart quantity updated successfully",
@@ -269,10 +274,7 @@ const removeCartItem = async (req, res) => {
 
     await cart.save();
 
-    await cart.populate(
-      "items.product",
-      "name price images brand stockQuantity isActive"
-    );
+    await cart.populate(CART_POPULATE);
 
     return res.status(200).json({
       message: "Product removed from cart",

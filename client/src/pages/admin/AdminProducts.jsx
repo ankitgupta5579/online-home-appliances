@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Edit2, FolderTree, Plus, Search, Trash2 } from "lucide-react";
+import { Edit2, FolderTree, Images, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   createCategory,
@@ -12,6 +12,7 @@ import {
 } from "../../services/productService";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { usePageTitle } from "../../utils/usePageTitle";
+import BulkImageUploadModal from "../../components/admin/BulkImageUploadModal";
 import DataTable from "../../components/admin/DataTable";
 import Button from "../../components/common/Button";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
@@ -30,6 +31,7 @@ export default function AdminProducts() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [catModalOpen, setCatModalOpen] = useState(false);
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
 
   const loadData = useCallback(async () => {
@@ -62,7 +64,9 @@ export default function AdminProducts() {
       setDeleteTarget(null);
       loadData();
     } catch (err) {
-      toast.error(err.message || "Could not delete product.");
+      toast.error(
+        err.response?.data?.message || err.message || "Could not delete product."
+      );
     }
   };
 
@@ -74,7 +78,11 @@ export default function AdminProducts() {
       );
       loadData();
     } catch (err) {
-      toast.error(err.message || "Could not update availability.");
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not update availability."
+      );
     }
   };
 
@@ -87,7 +95,9 @@ export default function AdminProducts() {
       toast.success("Category added");
       loadData();
     } catch (err) {
-      toast.error(err.message || "Could not add category.");
+      toast.error(
+        err.response?.data?.message || err.message || "Could not add category."
+      );
     }
   };
 
@@ -97,7 +107,11 @@ export default function AdminProducts() {
       toast.success("Category removed");
       loadData();
     } catch (err) {
-      toast.error(err.message || "Could not remove category.");
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not remove category."
+      );
     }
   };
 
@@ -111,7 +125,9 @@ export default function AdminProducts() {
             <ProductImage
               src={row.images?.[0]}
               alt={row.name}
-              aspectClass="aspect-[4/3]"
+              aspectClass="aspect-square"
+              paddingClass="p-1"
+              size="sm"
               className="rounded-[6px]"
             />
           </div>
@@ -201,6 +217,10 @@ export default function AdminProducts() {
           </h1>
         </div>
         <div className="flex flex-wrap gap-3">
+          <Button variant="secondary" onClick={() => setBulkModalOpen(true)}>
+            <Images className="h-4 w-4" />
+            Bulk upload images
+          </Button>
           <Button variant="secondary" onClick={() => setCatModalOpen(true)}>
             <FolderTree className="h-4 w-4" />
             Manage categories
@@ -241,6 +261,14 @@ export default function AdminProducts() {
         title="Delete appliance"
         message={`Are you sure you want to remove "${deleteTarget?.name}" from the catalogue?`}
         confirmLabel="Delete product"
+      />
+
+      <BulkImageUploadModal
+        isOpen={bulkModalOpen}
+        onClose={() => setBulkModalOpen(false)}
+        categories={categories}
+        products={products}
+        onUploaded={loadData}
       />
 
       <Modal

@@ -1,6 +1,7 @@
 
 const mongoose = require("mongoose");
 const Category = require("../models/Category");
+const Product = require("../models/Product");
 
 // Generate URL-friendly slug
 const generateSlug = (name) => {
@@ -68,9 +69,38 @@ const createCategory = async (req, res) => {
 // GET ALL ACTIVE CATEGORIES (Public)
 const getAllCategories = async (req, res) => {
     try {
-        const categories = await Category.find({
-            isActive: true
-        }).sort({ name: 1 });
+        const categories = await Category.aggregate([
+            { $match: { isActive: true } },
+            {
+                $lookup: {
+                    from: Product.collection.name,
+                    let: { categoryId: "$_id" },
+                    pipeline: [
+                        {
+                            $match: {
+                                $expr: {
+                                    $and: [
+                                        { $eq: ["$category", "$$categoryId"] },
+                                        { $eq: ["$isActive", true] }
+                                    ]
+                                }
+                            }
+                        },
+                        { $count: "count" }
+                    ],
+                    as: "productStats"
+                }
+            },
+            {
+                $addFields: {
+                    productCount: {
+                        $ifNull: [{ $arrayElemAt: ["$productStats.count", 0] }, 0]
+                    }
+                }
+            },
+            { $project: { productStats: 0, __v: 0 } },
+            { $sort: { name: 1 } }
+        ]);
 
         return res.status(200).json({
             message: "Categories fetched successfully",
@@ -209,6 +239,17 @@ const deleteCategory = async (req, res) => {
         if (!category || !category.isActive) {
             return res.status(404).json({
                 message: "Category not found"
+            });
+        }
+
+        const activeProductCount = await Product.countDocuments({
+            category: category._id,
+            isActive: true
+        });
+
+        if (activeProductCount > 0) {
+            return res.status(409).json({
+                message: "Cannot remove a category that still has active products"
             });
         }
 

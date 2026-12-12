@@ -4,7 +4,7 @@ import ProductImage from "../common/ProductImage";
 import ProductRating from "./ProductRating";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { useCart } from "../../hooks/useCart";
-import { useWishlist } from "../../context/WishlistContext";
+import { useWishlist } from "../../hooks/useWishlist";
 
 export default function ProductCard({ product }) {
   const { addItem } = useCart();
@@ -16,12 +16,18 @@ export default function ProductCard({ product }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-[12px] border border-bone bg-surface transition-shadow duration-200 hover:shadow-sm">
       <div className="relative">
-        <Link to={`/products/${product._id}`} className="block overflow-hidden">
+        <Link
+          to={`/products/${product._id}`}
+          className="block overflow-hidden border-b border-bone/70"
+        >
           <ProductImage
             src={product.images?.[0]}
             alt={product.name}
-            aspectClass="aspect-[4/3]"
-            imgClassName="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+            brand={product.brand}
+            category={product.category}
+            aspectClass="aspect-square"
+            paddingClass="p-6"
+            imgClassName="object-contain transition-transform duration-200 group-hover:scale-[1.03]"
           />
         </Link>
 

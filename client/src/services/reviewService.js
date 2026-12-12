@@ -71,7 +71,12 @@ export async function createReview(productId, payload) {
       }
     );
 
-    return normalizeReview(data.review);
+    return {
+      review: normalizeReview(data.review),
+      rating: data.rating ?? 0,
+      numReviews: data.numReviews ?? 0,
+      message: data.message,
+    };
   }
 
   return mockRequest(() => {
@@ -85,7 +90,7 @@ export async function createReview(productId, payload) {
 
     reviewsStore = [created, ...reviewsStore];
 
-    return created;
+    return { review: created, rating: 0, numReviews: 0 };
   });
 }
 

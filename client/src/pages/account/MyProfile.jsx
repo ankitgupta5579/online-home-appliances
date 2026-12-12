@@ -18,7 +18,7 @@ export default function MyProfile() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(profileSchema),
-    defaultValues: {
+    values: {
       name: user?.name || "",
       phone: user?.phone || "",
     },
@@ -32,7 +32,9 @@ export default function MyProfile() {
       }
       toast.success("Profile updated");
     } catch (err) {
-      toast.error(err.message || "Could not update profile.");
+      toast.error(
+        err.response?.data?.message || err.message || "Could not update profile."
+      );
     }
   };
 

@@ -1,19 +1,25 @@
+
 const mongoose = require("mongoose");
 
 const Order = require("../models/Order");
 const Cart = require("../models/Cart");
 
 const {
-  initiateOrderRefund,
+  confirmCouponRedemption,
+  releaseCouponForOrder
+} = require("./couponService");
+
+const {
+  initiateOrderRefund
 } = require("./refundService");
 
-// Finalize a successfully captured Razorpay payment
+// FINALIZE A SUCCESSFULLY CAPTURED RAZORPAY PAYMENT
 const finalizePayment = async ({
   orderId,
   razorpayOrderId,
   paymentId,
   amount,
-  currency,
+  currency
 }) => {
   const session = await mongoose.startSession();
 
@@ -22,11 +28,10 @@ const finalizePayment = async ({
     let requiresRefund = false;
 
     await session.withTransaction(async () => {
-      // 1. Find the matching local order
       const order = await Order.findOne({
         _id: orderId,
         razorpayOrderId,
-        paymentMethod: "RAZORPAY",
+        paymentMethod: "RAZORPAY"
       }).session(session);
 
       if (!order) {
@@ -35,7 +40,6 @@ const finalizePayment = async ({
         throw error;
       }
 
-      // 2. Validate amount and currency
       const expectedAmount = Math.round(order.totalAmount * 100);
 
       if (amount !== expectedAmount || currency !== "INR") {
@@ -44,7 +48,7 @@ const finalizePayment = async ({
         throw error;
       }
 
-      // 3. Handle an already-paid order
+      // Idempotency: already-paid orders must not be finalized twice.
       if (order.paymentStatus === "PAID") {
         if (order.paymentId !== paymentId) {
           const error = new Error(
@@ -54,8 +58,11 @@ const finalizePayment = async ({
           throw error;
         }
 
-        // If the order was cancelled, ensure refund processing is retried.
-        if (order.orderStatus === "CANCELLED" || order.stockRestored) {
+        if (
+          order.orderStatus === "CANCELLED" ||
+          order.stockRestored
+        ) {
+          await releaseCouponForOrder(order._id, session);
           requiresRefund = true;
         }
 
@@ -63,14 +70,15 @@ const finalizePayment = async ({
         return;
       }
 
-      // 4. Handle payment captured after cancellation
-      if (order.orderStatus === "CANCELLED" || order.stockRestored) {
+      // Payment captured after cancellation: record payment and refund it.
+      if (
+        order.orderStatus === "CANCELLED" ||
+        order.stockRestored
+      ) {
         order.paymentId = paymentId;
         order.paymentStatus = "PAID";
 
-        // IMPORTANT:
-        // Do not change CANCELLED to CONFIRMED.
-        // Do not deduct stock again.
+        await releaseCouponForOrder(order._id, session);
         await order.save({ session });
 
         requiresRefund = true;
@@ -78,36 +86,37 @@ const finalizePayment = async ({
         return;
       }
 
-      // 5. Ensure the order is awaiting payment
       if (order.paymentStatus !== "PENDING") {
         const error = new Error("Order is not awaiting payment");
         error.statusCode = 409;
         throw error;
       }
 
-      // 6. Finalize normal successful payment
+      // Mark the order paid.
       order.paymentId = paymentId;
       order.paymentStatus = "PAID";
       order.orderStatus = "CONFIRMED";
+      order.paymentExpiresAt = null;
+
+      // Confirm reserved coupon usage.
+      await confirmCouponRedemption(order._id, session);
 
       await order.save({ session });
 
-      // 7. Remove only unchanged ordered items from the cart
+      // Remove only unchanged ordered quantities from the cart.
       const cart = await Cart.findOne({
-        user: order.user,
+        user: order.user
       }).session(session);
 
       if (cart) {
-        cart.items = cart.items.filter((cartItem) => {
+        cart.items = cart.items.filter(cartItem => {
           const orderedItem = order.items.find(
-            (item) =>
+            item =>
               item.product.toString() ===
               cartItem.product.toString()
           );
 
-          if (!orderedItem) {
-            return true;
-          }
+          if (!orderedItem) return true;
 
           return cartItem.quantity !== orderedItem.quantity;
         });
@@ -118,31 +127,29 @@ const finalizePayment = async ({
       finalizedOrder = order;
     });
 
-    // 8. Initiate refund AFTER the transaction commits
-    // Never call an external Razorpay API inside a MongoDB transaction.
+    // External Razorpay refund call must happen after transaction commits.
     if (requiresRefund) {
       const refundResult = await initiateOrderRefund({
         orderId: finalizedOrder._id,
         paymentId,
-        reason: "Payment captured after order cancellation",
+        reason: "Payment captured after order cancellation"
       });
 
       return {
         order: finalizedOrder,
-        refund: refundResult,
+        refund: refundResult
       };
     }
 
     return {
       order: finalizedOrder,
-      refund: null,
+      refund: null
     };
-
   } finally {
     await session.endSession();
   }
 };
 
 module.exports = {
-  finalizePayment,
+  finalizePayment
 };

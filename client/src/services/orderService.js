@@ -1,7 +1,8 @@
-import api, { USE_MOCK, mockRequest } from "./api";
-import { mockOrders } from "../data/mockOrders";
-import { mockProducts } from "../data/mockProducts";
-import { validateCoupon } from "./couponService";
+
+import api, { USE_MOCK, mockRequest } from "./api.js";
+import { mockOrders } from "../data/mockOrders.js";
+import { mockProducts } from "../data/mockProducts.js";
+import { validateCoupon } from "./couponService.js";
 
 let ordersStore = [...mockOrders];
 
@@ -49,6 +50,7 @@ function normalizeOrder(order) {
   if (!order) return null;
 
   const address = order.shippingAddress || {};
+
   const user =
     order.user && typeof order.user === "object"
       ? order.user
@@ -169,6 +171,7 @@ function filterOrders(orders, params = {}) {
 
   if (dateFrom) {
     const from = new Date(`${dateFrom}T00:00:00`);
+
     filtered = filtered.filter(
       (order) => new Date(order.createdAt) >= from
     );
@@ -176,6 +179,7 @@ function filterOrders(orders, params = {}) {
 
   if (dateTo) {
     const to = new Date(`${dateTo}T23:59:59.999`);
+
     filtered = filtered.filter(
       (order) => new Date(order.createdAt) <= to
     );
@@ -185,7 +189,7 @@ function filterOrders(orders, params = {}) {
 }
 
 /**
- * Authoritative order pricing preview from backend.
+ * Calculate authoritative order preview.
  */
 export async function calculateOrderPreview({
   items,
@@ -253,7 +257,7 @@ export async function calculateOrderPreview({
  * Create an order.
  */
 export async function createOrder(payload) {
-  if (!USE_MOCK) {
+  if (!USE_MOCK || import.meta.env?.PROD) {
     const { data } = await api.post("/orders", payload);
     return data;
   }
@@ -332,7 +336,7 @@ export async function getMyOrders(customerId) {
 }
 
 /**
- * Get a single order by MongoDB ID.
+ * Get a single order by MongoDB ID (Customer).
  */
 export async function getOrderById(id) {
   if (!USE_MOCK) {
@@ -357,20 +361,79 @@ export async function getOrderById(id) {
 }
 
 /**
- * Get all orders for admin.
+ * Get a single order by MongoDB ID (Admin).
  */
-export async function getAllOrders(params = {}) {
+export async function getAdminOrderById(orderId) {
   if (!USE_MOCK) {
-    const { data } = await api.get("/orders/admin/all");
-    return filterOrders(extractOrders(data), params);
+    const { data } = await api.get(
+      `/orders/admin/${orderId}`
+    );
+
+    return extractOrder(data);
   }
 
-  return mockRequest(() =>
-    filterOrders(
-      ordersStore.map(normalizeOrder),
-      params
-    )
-  );
+  return getOrderById(orderId);
+}
+
+/**
+ * Get paginated and filtered orders for admin.
+ */
+export async function getAllOrders(params = {}) {
+  const page = Math.max(1, Number(params.page) || 1);
+  const limit = Math.min(100, Math.max(1, Number(params.limit) || 20));
+
+  if (!USE_MOCK) {
+    const queryParams = { page, limit };
+
+    if (params.search?.trim()) queryParams.search = params.search.trim();
+    if (params.status && params.status !== "all") {
+      queryParams.status = String(params.status).toUpperCase();
+    }
+    if (params.paymentStatus && params.paymentStatus !== "all") {
+      queryParams.paymentStatus = String(params.paymentStatus).toUpperCase();
+    }
+    if (params.dateFrom) queryParams.dateFrom = params.dateFrom;
+    if (params.dateTo) queryParams.dateTo = params.dateTo;
+
+    const { data } = await api.get("/orders/admin/all", {
+      params: queryParams,
+    });
+
+    const orders = extractOrders(data);
+    const totalOrders = Number(data?.totalOrders ?? orders.length);
+    const totalPages = Math.max(
+      1,
+      Number(data?.totalPages ?? Math.ceil(totalOrders / limit))
+    );
+    const currentPage = Math.min(
+      Math.max(1, Number(data?.currentPage ?? page)),
+      totalPages
+    );
+
+    return {
+      orders,
+      totalOrders,
+      currentPage,
+      totalPages,
+      limit: Number(data?.limit ?? limit),
+    };
+  }
+
+  return mockRequest(() => {
+    const filtered = filterOrders(ordersStore.map(normalizeOrder), params);
+    const totalOrders = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(totalOrders / limit));
+    const currentPage = Math.min(page, totalPages);
+    const start = (currentPage - 1) * limit;
+
+    return {
+      orders: filtered.slice(start, start + limit),
+      totalOrders,
+      currentPage,
+      totalPages,
+      limit,
+    };
+  });
 }
 
 /**
@@ -401,6 +464,140 @@ export async function updateOrderStatus(id, orderStatus) {
     ordersStore[index] = {
       ...ordersStore[index],
       orderStatus: backendStatus.toLowerCase(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    return normalizeOrder(ordersStore[index]);
+  });
+}
+
+/**
+ * Mark COD order payment as paid (admin).
+ */
+export async function markCodOrderAsPaid(orderId) {
+  if (!USE_MOCK) {
+    const { data } = await api.patch(
+      `/orders/admin/${orderId}/mark-paid`
+    );
+
+    return extractOrder(data);
+  }
+
+  return mockRequest(() => {
+    const index = ordersStore.findIndex(
+      (order) => order._id === orderId
+    );
+
+    if (index === -1) {
+      throw new Error("Order not found");
+    }
+
+    const order = ordersStore[index];
+
+    if (normalizeStatus(order.paymentMethod, "") !== "cod") {
+      throw new Error("Only COD orders can be marked as paid");
+    }
+
+    if (normalizeStatus(order.paymentStatus) === "paid") {
+      throw new Error("This order is already paid");
+    }
+
+    ordersStore[index] = {
+      ...order,
+      paymentStatus: "paid",
+      updatedAt: new Date().toISOString(),
+    };
+
+    return normalizeOrder(ordersStore[index]);
+  });
+}
+
+/**
+ * Get store analytics and dashboard summary for admin.
+ */
+export async function getAdminAnalytics(range = "180d") {
+  if (!USE_MOCK) {
+    const { data } = await api.get("/orders/admin/analytics", {
+      params: { range },
+    });
+    return {
+      ...data,
+      recentOrders: Array.isArray(data?.recentOrders)
+        ? data.recentOrders.map(normalizeOrder)
+        : [],
+    };
+  }
+
+  return mockRequest(() => {
+    const normalized = ordersStore.map(normalizeOrder);
+    const paidRevenue = normalized
+      .filter(
+        (order) =>
+          order.paymentStatus === "paid" &&
+          order.orderStatus !== "cancelled"
+      )
+      .reduce((sum, order) => sum + Number(order.totalAmount || 0), 0);
+
+    return {
+      range,
+      overview: {
+        paidRevenue,
+        totalOrders: normalized.length,
+        pendingOrders: normalized.filter(
+          (order) => order.orderStatus === "pending"
+        ).length,
+        totalCustomers: 0,
+        totalProducts: mockProducts.length,
+      },
+      series: [],
+      bestSelling: [],
+      categorySales: [],
+      mostReviewedProducts: [...mockProducts]
+        .sort((a, b) => (b.reviewCount || 0) - (a.reviewCount || 0))
+        .slice(0, 5),
+      recentOrders: normalized.slice(0, 5),
+      recentCustomers: [],
+    };
+  });
+}
+
+/**
+ * Cancel an order (customer).
+ */
+export async function cancelOrder(orderId) {
+  if (!USE_MOCK) {
+    const { data } = await api.patch(
+      `/orders/${orderId}/cancel`
+    );
+
+    return extractOrder(data);
+  }
+
+  return mockRequest(() => {
+    const index = ordersStore.findIndex(
+      (order) => order._id === orderId
+    );
+
+    if (index === -1) {
+      throw new Error("Order not found");
+    }
+
+    const order = ordersStore[index];
+    const status = normalizeStatus(order.orderStatus);
+
+    if (!["pending", "confirmed"].includes(status)) {
+      throw new Error("This order cannot be cancelled");
+    }
+
+    if (normalizeStatus(order.paymentStatus) === "paid") {
+      throw new Error(
+        "Paid orders cannot be cancelled using this action"
+      );
+    }
+
+    ordersStore[index] = {
+      ...order,
+      orderStatus: "cancelled",
       updatedAt: new Date().toISOString(),
     };
 

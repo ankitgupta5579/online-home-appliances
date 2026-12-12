@@ -4,28 +4,37 @@ const router = express.Router();
 const upload = require("../middleware/uploadMiddleware");
 
 const {
-    uploadProductImages,
-    deleteProductImage
+  uploadProductImages,
+  bulkUploadImages,
+  deleteProductImage,
 } = require("../controllers/uploadController");
 
 const {
-    protect,
-    authorizeRoles
+  protect,
+  authorizeRoles,
 } = require("../middleware/authMiddleware");
 
 router.post(
-    "/products",
-    protect,
-    authorizeRoles("admin"),
-    upload.array("images", 5),
-    uploadProductImages
+  "/products",
+  protect,
+  authorizeRoles("admin"),
+  upload.array("images", 5),
+  uploadProductImages
+);
+
+router.post(
+  "/bulk",
+  protect,
+  authorizeRoles("admin"),
+  upload.array("images", 20),
+  bulkUploadImages
 );
 
 router.delete(
-    "/products",
-    protect,
-    authorizeRoles("admin"),
-    deleteProductImage
+  "/products",
+  protect,
+  authorizeRoles("admin"),
+  deleteProductImage
 );
 
 module.exports = router;

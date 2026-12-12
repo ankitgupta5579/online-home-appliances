@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MapPin, Plus, ShoppingBag } from "lucide-react";
@@ -21,15 +22,75 @@ import ErrorState from "../components/common/ErrorState";
 import Button from "../components/common/Button";
 import { SkeletonBlock } from "../components/common/Loader";
 
+// -----------------------------------
+// RAZORPAY SDK LOADER
+// -----------------------------------
+
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    if (typeof window.Razorpay === "function") {
+      resolve(true);
+      return;
+    }
+
+    const scriptUrl =
+      "https://checkout.razorpay.com/v1/checkout.js";
+
+    let script = document.querySelector(
+      `script[src="${scriptUrl}"]`
+    );
+
+    if (script?.dataset.loaded === "true") {
+      resolve(typeof window.Razorpay === "function");
+      return;
+    }
+
+    if (!script) {
+      script = document.createElement("script");
+      script.src = scriptUrl;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+
+    const handleLoad = () => {
+      script.dataset.loaded = "true";
+      resolve(typeof window.Razorpay === "function");
+    };
+
+    const handleError = () => {
+      resolve(false);
+    };
+
+    script.addEventListener("load", handleLoad, {
+      once: true
+    });
+
+    script.addEventListener("error", handleError, {
+      once: true
+    });
+
+    if (typeof window.Razorpay === "function") {
+      resolve(true);
+    }
+  });
+};
+
 export default function Checkout() {
   usePageTitle("Checkout");
 
   const navigate = useNavigate();
   const { user } = useAuth();
 
+  // -----------------------------------
+  // CART AND COUPON CONTEXT
+  // -----------------------------------
+
   const {
     items,
-    clearCart
+    clearCart,
+    appliedCoupon,
+    applyCoupon,
+    removeCoupon
   } = useCart();
 
   // -----------------------------------
@@ -37,23 +98,42 @@ export default function Checkout() {
   // -----------------------------------
 
   const [addresses, setAddresses] = useState([]);
-  const [selectedAddressId, setSelectedAddressId] = useState("");
-  const [showNewAddress, setShowNewAddress] = useState(false);
+  const [selectedAddressId, setSelectedAddressId] =
+    useState("");
 
-  const [addressLoading, setAddressLoading] = useState(true);
-  const [addressError, setAddressError] = useState(null);
+  const [showNewAddress, setShowNewAddress] =
+    useState(false);
+
+  const [addressLoading, setAddressLoading] =
+    useState(true);
+
+  const [addressError, setAddressError] =
+    useState(null);
 
   // -----------------------------------
   // CHECKOUT STATES
   // -----------------------------------
 
-  const [paymentMethod, setPaymentMethod] = useState("razorpay");
+  const [paymentMethod, setPaymentMethod] =
+    useState("razorpay");
 
   const [preview, setPreview] = useState(null);
-  const [previewLoading, setPreviewLoading] = useState(true);
+  const [previewLoading, setPreviewLoading] =
+    useState(true);
 
-  const [placingOrder, setPlacingOrder] = useState(false);
+  const [placingOrder, setPlacingOrder] =
+    useState(false);
 
+  // -----------------------------------
+  // COUPON STATES
+  // -----------------------------------
+
+  const [couponInput, setCouponInput] = useState("");
+  const [couponLoading, setCouponLoading] =
+    useState(false);
+
+  const [couponError, setCouponError] =
+    useState("");
 
   // -----------------------------------
   // LOAD SAVED ADDRESSES
@@ -69,7 +149,8 @@ export default function Checkout() {
       setAddresses(list);
 
       const defaultAddress =
-        list.find((address) => address.isDefault) || list[0];
+        list.find((address) => address.isDefault) ||
+        list[0];
 
       if (defaultAddress) {
         setSelectedAddressId(defaultAddress._id);
@@ -78,66 +159,117 @@ export default function Checkout() {
       if (list.length === 0) {
         setShowNewAddress(true);
       }
-
     } catch (error) {
       setAddressError(
         error.response?.data?.message ||
-        error.message ||
-        "Could not load saved addresses."
+          error.message ||
+          "Could not load saved addresses."
       );
-
     } finally {
       setAddressLoading(false);
     }
   }, []);
 
- 
-useEffect(() => {
-  let cancelled = false;
+  useEffect(() => {
+    let cancelled = false;
 
-  const fetchAddresses = async () => {
+    const fetchAddresses = async () => {
+      try {
+        const list = await userService.getAddresses();
+
+        if (cancelled) return;
+
+        setAddresses(list);
+
+        const defaultAddress =
+          list.find((address) => address.isDefault) ||
+          list[0];
+
+        if (defaultAddress) {
+          setSelectedAddressId(defaultAddress._id);
+        }
+
+        if (list.length === 0) {
+          setShowNewAddress(true);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setAddressError(
+            error.response?.data?.message ||
+              error.message ||
+              "Could not load saved addresses."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setAddressLoading(false);
+        }
+      }
+    };
+
+    fetchAddresses();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // -----------------------------------
+  // APPLY COUPON
+  // -----------------------------------
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+
+    if (!code) {
+      setCouponError("Please enter a coupon code.");
+      return;
+    }
+
+    if (couponLoading) return;
+
+    setCouponLoading(true);
+    setCouponError("");
+
     try {
-      const list = await userService.getAddresses();
+      await applyCoupon(code);
 
-      if (cancelled) return;
+      setCouponInput(code);
 
-      setAddresses(list);
-
-      const defaultAddress =
-        list.find((address) => address.isDefault) || list[0];
-
-      if (defaultAddress) {
-        setSelectedAddressId(defaultAddress._id);
-      }
-
-      if (list.length === 0) {
-        setShowNewAddress(true);
-      }
-
+      toast.success("Coupon applied successfully.");
     } catch (error) {
-      if (!cancelled) {
-        setAddressError(
-          error.response?.data?.message ||
-          error.message ||
-          "Could not load saved addresses."
-        );
-      }
-
+      setCouponError(
+        error.message || "Could not apply coupon."
+      );
     } finally {
-      if (!cancelled) {
-        setAddressLoading(false);
-      }
+      setCouponLoading(false);
     }
   };
 
-  fetchAddresses();
+  // -----------------------------------
+  // REMOVE COUPON
+  // -----------------------------------
 
-  return () => {
-    cancelled = true;
+  const handleRemoveCoupon = async () => {
+    if (couponLoading) return;
+
+    setCouponLoading(true);
+
+    try {
+      await removeCoupon();
+
+      setCouponInput("");
+      setCouponError("");
+
+      toast.info("Coupon removed successfully.");
+    } catch (error) {
+      toast.error(
+        error.message || "Could not remove coupon."
+      );
+    } finally {
+      setCouponLoading(false);
+    }
   };
-}, []);
-
-
 
   // -----------------------------------
   // CALCULATE ORDER PREVIEW
@@ -154,33 +286,32 @@ useEffect(() => {
       }
 
       setPreviewLoading(true);
-      setPreview(null);
 
       try {
-        const data = await orderService.calculateOrderPreview({
-          items: items.map((item) => ({
-            productId: item._id,
-            quantity: item.quantity,
-            price: item.price
-          })),
-          couponCode: null
-        });
+        const data =
+          await orderService.calculateOrderPreview({
+            items: items.map((item) => ({
+              productId: item._id,
+              quantity: item.quantity,
+              price: item.price
+            })),
+
+            couponCode: appliedCoupon?.code || null
+          });
 
         if (!cancelled) {
           setPreview(data);
         }
-
       } catch (error) {
         if (!cancelled) {
           setPreview(null);
 
           toast.error(
             error.response?.data?.message ||
-            error.message ||
-            "Could not calculate order summary."
+              error.message ||
+              "Could not calculate order summary."
           );
         }
-
       } finally {
         if (!cancelled) {
           setPreviewLoading(false);
@@ -193,8 +324,7 @@ useEffect(() => {
     return () => {
       cancelled = true;
     };
-  }, [items]);
-
+  }, [items, appliedCoupon?.code]);
 
   // -----------------------------------
   // SAVE NEW DELIVERY ADDRESS
@@ -202,24 +332,26 @@ useEffect(() => {
 
   const handleSaveNewAddress = async (values) => {
     try {
-      const created = await userService.addAddress(values);
+      const created =
+        await userService.addAddress(values);
 
-      setAddresses((previous) => [created, ...previous]);
+      setAddresses((previous) => [
+        created,
+        ...previous
+      ]);
 
       setSelectedAddressId(created._id);
       setShowNewAddress(false);
 
-      toast.success("Delivery address saved");
-
+      toast.success("Delivery address saved.");
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
-        error.message ||
-        "Could not save address."
+          error.message ||
+          "Could not save address."
       );
     }
   };
-
 
   // -----------------------------------
   // HANDLE SUCCESSFUL ORDER
@@ -228,7 +360,6 @@ useEffect(() => {
   const handleOrderSuccess = async (order, message) => {
     try {
       await clearCart();
-
     } catch (error) {
       console.error("Cart clearing error:", error);
 
@@ -240,48 +371,51 @@ useEffect(() => {
     toast.success(message);
 
     navigate("/order-success", {
-      state: {
-        order
-      },
+      state: { order },
       replace: true
     });
   };
-
 
   // -----------------------------------
   // PLACE ORDER
   // -----------------------------------
 
   const handlePlaceOrder = async () => {
-    if (placingOrder) {
-      return;
-    }
+    if (placingOrder) return;
 
-    // Validate delivery address
     if (!selectedAddressId) {
-      toast.error("Please select or add a delivery address.");
+      toast.error(
+        "Please select or add a delivery address."
+      );
       return;
     }
 
-    // Validate order preview
     if (!preview || previewLoading) {
-      toast.error("Please wait for your order summary to load.");
+      toast.error(
+        "Please wait for your order summary to load."
+      );
       return;
     }
 
     setPlacingOrder(true);
 
     try {
+      // STEP 1: CREATE ORDER
 
-      // STEP 1: CREATE LOCAL ORDER IN MONGODB
+      const orderResponse =
+        await orderService.createOrder({
+          addressId: selectedAddressId,
 
-      const orderResponse = await orderService.createOrder({
-        addressId: selectedAddressId,
-        paymentMethod:
-          paymentMethod === "cod" ? "COD" : "RAZORPAY"
-      });
+          paymentMethod:
+            paymentMethod === "cod"
+              ? "COD"
+              : "RAZORPAY",
 
-      const localOrder = orderResponse.order || orderResponse;
+          couponCode: appliedCoupon?.code || null
+        });
+
+      const localOrder =
+        orderResponse.order || orderResponse;
 
       if (!localOrder?._id) {
         throw new Error(
@@ -289,10 +423,7 @@ useEffect(() => {
         );
       }
 
-
-      // -----------------------------------
       // STEP 2: CASH ON DELIVERY
-      // -----------------------------------
 
       if (paymentMethod === "cod") {
         await handleOrderSuccess(
@@ -303,13 +434,12 @@ useEffect(() => {
         return;
       }
 
-
-      // -----------------------------------
       // STEP 3: CREATE RAZORPAY PAYMENT ORDER
-      // -----------------------------------
 
       const rzpOrder =
-        await paymentService.createPaymentOrder(localOrder._id);
+        await paymentService.createPaymentOrder(
+          localOrder._id
+        );
 
       if (
         !rzpOrder?.razorpayOrderId ||
@@ -320,21 +450,18 @@ useEffect(() => {
         );
       }
 
+      // STEP 4: LOAD RAZORPAY SDK
 
-      // -----------------------------------
-      // STEP 4: CHECK RAZORPAY SCRIPT
-      // -----------------------------------
+      const razorpayLoaded =
+        await loadRazorpayScript();
 
-      if (typeof window.Razorpay !== "function") {
+      if (!razorpayLoaded) {
         throw new Error(
-          "Razorpay Checkout is not loaded. Please refresh the page and try again."
+          "Unable to load Razorpay Checkout. Check your internet connection, browser extensions, or network settings."
         );
       }
 
-
-      // -----------------------------------
       // STEP 5: CONFIGURE RAZORPAY
-      // -----------------------------------
 
       const options = {
         key: rzpOrder.keyId,
@@ -344,7 +471,8 @@ useEffect(() => {
 
         name: brand.name,
 
-        description: `${brand.name} appliance purchase`,
+        description:
+          `${brand.name} appliance purchase`,
 
         order_id: rzpOrder.razorpayOrderId,
 
@@ -354,20 +482,14 @@ useEffect(() => {
           contact: ""
         },
 
-        // -----------------------------------
         // STEP 6: VERIFY PAYMENT
-        // -----------------------------------
 
         handler: async (response) => {
           try {
-
             const result =
               await paymentService.verifyPayment({
-
-                // Local MongoDB order ID
                 orderId: localOrder._id,
 
-                // Razorpay payment response
                 razorpay_order_id:
                   response.razorpay_order_id,
 
@@ -376,13 +498,12 @@ useEffect(() => {
 
                 razorpay_signature:
                   response.razorpay_signature
-
               });
 
             if (!result.success || !result.order) {
               throw new Error(
                 result.message ||
-                "Payment verification failed."
+                  "Payment verification failed."
               );
             }
 
@@ -390,7 +511,6 @@ useEffect(() => {
               result.order,
               "Payment successful! Your order is confirmed."
             );
-
           } catch (error) {
             console.error(
               "Payment Verification Error:",
@@ -399,18 +519,15 @@ useEffect(() => {
 
             toast.error(
               error.response?.data?.message ||
-              error.message ||
-              "Payment verification failed."
+                error.message ||
+                "Payment verification failed."
             );
 
             setPlacingOrder(false);
           }
         },
 
-
-        // -----------------------------------
         // PAYMENT MODAL DISMISSED
-        // -----------------------------------
 
         modal: {
           ondismiss: () => {
@@ -422,17 +539,12 @@ useEffect(() => {
           }
         },
 
-
-        // RAZORPAY THEME
         theme: {
           color: "#8B6B4A"
         }
       };
 
-
-      // -----------------------------------
       // STEP 7: OPEN RAZORPAY CHECKOUT
-      // -----------------------------------
 
       const razorpayInstance =
         new window.Razorpay(options);
@@ -440,10 +552,9 @@ useEffect(() => {
       razorpayInstance.on(
         "payment.failed",
         (response) => {
-
           toast.error(
             response.error?.description ||
-            "Payment failed. Please try again."
+              "Payment failed. Please try again."
           );
 
           setPlacingOrder(false);
@@ -451,30 +562,26 @@ useEffect(() => {
       );
 
       razorpayInstance.open();
-
     } catch (error) {
-
       console.error("Checkout Error:", error);
 
       toast.error(
         error.response?.data?.message ||
-        error.message ||
-        "Could not place your order."
+          error.message ||
+          "Could not place your order."
       );
 
       setPlacingOrder(false);
     }
   };
 
-
   // -----------------------------------
-  // EMPTY CART SCREEN
+  // EMPTY CART
   // -----------------------------------
 
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-
         <EmptyState
           icon={ShoppingBag}
           title="No items in checkout"
@@ -482,14 +589,12 @@ useEffect(() => {
           actionLabel="Browse appliances"
           actionTo="/products"
         />
-
       </div>
     );
   }
 
-
   // -----------------------------------
-  // CHECKOUT PAGE UI
+  // CHECKOUT PAGE
   // -----------------------------------
 
   return (
@@ -498,7 +603,6 @@ useEffect(() => {
       {/* PAGE HEADING */}
 
       <div className="mb-8 border-b border-bone pb-6">
-
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Secure Checkout
         </p>
@@ -506,9 +610,7 @@ useEffect(() => {
         <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
           Delivery & Payment
         </h1>
-
       </div>
-
 
       <div className="grid gap-8 lg:grid-cols-12">
 
@@ -516,19 +618,14 @@ useEffect(() => {
 
         <div className="space-y-8 lg:col-span-8">
 
-
-          {/* -----------------------------------
-              CONTACT DETAILS
-          ----------------------------------- */}
+          {/* CONTACT DETAILS */}
 
           <section className="rounded-[12px] border border-bone bg-surface p-6">
-
             <h2 className="font-serif text-xl font-semibold text-ink">
               1. Contact Details
             </h2>
 
             <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-
               <div>
                 <p className="text-xs text-muted">
                   Signed in as
@@ -548,20 +645,13 @@ useEffect(() => {
                   {user?.email}
                 </p>
               </div>
-
             </div>
-
           </section>
 
-
-          {/* -----------------------------------
-              DELIVERY ADDRESS
-          ----------------------------------- */}
+          {/* DELIVERY ADDRESS */}
 
           <section className="rounded-[12px] border border-bone bg-surface p-6">
-
             <div className="flex flex-wrap items-center justify-between gap-3">
-
               <h2 className="font-serif text-xl font-semibold text-ink">
                 2. Delivery Address
               </h2>
@@ -576,52 +666,32 @@ useEffect(() => {
                   Add new address
                 </Button>
               )}
-
             </div>
 
-
-            {/* ADDRESS ERROR */}
-
             {addressError ? (
-
               <div className="mt-4">
-
                 <ErrorState
                   message={addressError}
                   onRetry={loadAddresses}
                 />
-
               </div>
-
             ) : addressLoading ? (
-
-              // ADDRESS LOADING
-
               <div className="mt-4 space-y-3">
-
                 <SkeletonBlock className="h-24 w-full" />
                 <SkeletonBlock className="h-24 w-full" />
-
               </div>
-
             ) : (
-
               <div className="mt-5 space-y-4">
-
 
                 {/* SAVED ADDRESSES */}
 
                 {addresses.length > 0 && (
-
                   <div className="grid gap-4 sm:grid-cols-2">
-
                     {addresses.map((address) => {
-
                       const active =
                         selectedAddressId === address._id;
 
                       return (
-
                         <label
                           key={address._id}
                           className={`flex cursor-pointer items-start gap-3 rounded-[12px] border p-4 transition-colors ${
@@ -630,7 +700,6 @@ useEffect(() => {
                               : "border-bone bg-bg/40 hover:bg-bg"
                           }`}
                         >
-
                           <input
                             type="radio"
                             name="deliveryAddress"
@@ -641,11 +710,8 @@ useEffect(() => {
                             className="mt-1 h-4 w-4 accent-primary"
                           />
 
-
                           <div className="min-w-0 text-sm">
-
                             <div className="flex items-center gap-2">
-
                               <MapPin className="h-3.5 w-3.5 text-primary" />
 
                               <span className="font-semibold text-ink">
@@ -657,86 +723,58 @@ useEffect(() => {
                                   Default
                                 </span>
                               )}
-
                             </div>
-
 
                             <p className="mt-1 font-medium text-ink">
                               {address.fullName}
                             </p>
 
-
                             <p className="mt-0.5 text-xs leading-relaxed text-muted">
-
                               {address.line1}
-
                               {address.line2
                                 ? `, ${address.line2}`
                                 : ""}
-
                               , {address.city}, {address.state}
                               {" — "}
                               {address.pincode}
-
                             </p>
-
 
                             <p className="mt-1 text-xs text-muted">
                               Phone: {address.phone}
                             </p>
-
                           </div>
-
                         </label>
-
                       );
                     })}
-
                   </div>
                 )}
 
-
-                {/* -----------------------------------
-                    NEW ADDRESS FORM
-                ----------------------------------- */}
+                {/* NEW ADDRESS FORM */}
 
                 {showNewAddress && (
-
                   <div className="rounded-[12px] border border-bone bg-bg/50 p-5">
-
                     <h3 className="mb-4 text-sm font-semibold text-ink">
                       New delivery address
                     </h3>
 
                     <AddressForm
                       onSubmit={handleSaveNewAddress}
-
                       onCancel={
                         addresses.length > 0
                           ? () => setShowNewAddress(false)
                           : undefined
                       }
-
                       submitLabel="Save & use address"
                     />
-
                   </div>
-
                 )}
-
               </div>
-
             )}
-
           </section>
 
-
-          {/* -----------------------------------
-              PAYMENT METHOD
-          ----------------------------------- */}
+          {/* PAYMENT METHOD */}
 
           <section className="rounded-[12px] border border-bone bg-surface p-6">
-
             <h2 className="mb-4 font-serif text-xl font-semibold text-ink">
               3. Payment Method
             </h2>
@@ -745,19 +783,91 @@ useEffect(() => {
               value={paymentMethod}
               onChange={setPaymentMethod}
             />
-
           </section>
-
         </div>
 
-
-        {/* -----------------------------------
-            RIGHT SECTION - ORDER SUMMARY
-        ----------------------------------- */}
+        {/* RIGHT SECTION */}
 
         <div className="lg:col-span-4">
-
           <div className="sticky top-28">
+
+            {/* COUPON SECTION */}
+
+            <section className="mb-5 rounded-[12px] border border-bone bg-surface p-5">
+              <h2 className="font-semibold text-ink">
+                Have a coupon code?
+              </h2>
+
+              <p className="mt-1 text-xs text-muted">
+                Apply a coupon to get a discount on your order.
+              </p>
+
+              {appliedCoupon ? (
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/[0.04] p-3">
+                  <div>
+                    <p className="text-sm font-semibold text-ink">
+                      {appliedCoupon.code}
+                    </p>
+
+                    <p className="text-xs text-muted">
+                      Coupon successfully applied
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleRemoveCoupon}
+                    disabled={couponLoading}
+                    className="text-sm font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
+                  >
+                    {couponLoading ? "Removing..." : "Remove"}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="mt-4 flex gap-2">
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(event) => {
+                        setCouponInput(
+                          event.target.value.toUpperCase()
+                        );
+
+                        setCouponError("");
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          handleApplyCoupon();
+                        }
+                      }}
+                      placeholder="Enter coupon code"
+                      className="min-w-0 flex-1 rounded-lg border border-bone bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={handleApplyCoupon}
+                      disabled={
+                        couponLoading || !couponInput.trim()
+                      }
+                      className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {couponLoading ? "Applying..." : "Apply"}
+                    </button>
+                  </div>
+
+                  {couponError && (
+                    <p className="mt-2 text-xs text-red-600">
+                      {couponError}
+                    </p>
+                  )}
+                </>
+              )}
+            </section>
+
+            {/* ORDER SUMMARY */}
 
             <OrderSummary
               items={items}
@@ -771,13 +881,9 @@ useEffect(() => {
                 Boolean(addressError)
               }
             />
-
           </div>
-
         </div>
-
       </div>
-
     </div>
   );
 }

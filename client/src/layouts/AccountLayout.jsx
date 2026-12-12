@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -8,6 +9,7 @@ import {
   Heart,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import { AccountFallback } from "../components/common/Loader";
 
 const ACCOUNT_LINKS = [
   { label: "Overview", to: "/account", icon: LayoutDashboard, end: true },
@@ -70,7 +72,9 @@ export default function AccountLayout() {
         </aside>
 
         <section className="min-w-0">
-          <Outlet />
+          <Suspense fallback={<AccountFallback />}>
+            <Outlet />
+          </Suspense>
         </section>
       </div>
     </div>

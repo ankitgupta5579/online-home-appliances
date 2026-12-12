@@ -31,8 +31,25 @@ export default function SearchResults() {
   }, [query]);
 
   useEffect(() => {
-    runSearch();
-  }, [runSearch]);
+    let ignore = false;
+    searchProducts(query)
+      .then((res) => {
+        if (ignore) return;
+        setResults(res.items || []);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setError(err.message || "Could not complete search.");
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [query]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">

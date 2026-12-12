@@ -2,11 +2,15 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Heart, MapPin, Package, User } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
-import { useWishlist } from "../../context/WishlistContext";
+import { useWishlist } from "../../hooks/useWishlist";
 import { getMyOrders } from "../../services/orderService";
 import { getAddresses } from "../../services/userService";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
+import {
+  formatOrderStatus,
+  getOrderStatusBadgeClass,
+} from "../../utils/orderStatus";
 import { usePageTitle } from "../../utils/usePageTitle";
 import { SkeletonBlock } from "../../components/common/Loader";
 import ErrorState from "../../components/common/ErrorState";
@@ -21,7 +25,7 @@ export default function AccountDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  async function loadSummary() {
+  const loadSummary = async () => {
     setLoading(true);
     setError(null);
     try {
@@ -36,10 +40,28 @@ export default function AccountDashboard() {
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    loadSummary();
+    let ignore = false;
+    Promise.all([getMyOrders(user?.id), getAddresses()])
+      .then(([ordList, addrList]) => {
+        if (ignore) return;
+        setOrders(ordList || []);
+        setAddressCount((addrList || []).length);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setError(err.message || "Could not load account summary.");
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
   }, [user?.id]);
 
   if (error) {
@@ -154,8 +176,12 @@ export default function AccountDashboard() {
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="rounded-[6px] border border-bone bg-bg px-2.5 py-1 text-xs font-medium capitalize text-ink">
-                    {ord.orderStatus}
+                  <span
+                    className={`rounded-[6px] px-2.5 py-1 text-xs font-medium ${getOrderStatusBadgeClass(
+                      ord.orderStatus
+                    )}`}
+                  >
+                    {formatOrderStatus(ord.orderStatus)}
                   </span>
                   <span className="text-sm font-bold text-ink">
                     {formatCurrency(ord.totalAmount)}

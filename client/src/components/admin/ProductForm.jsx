@@ -1,11 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ImagePlus, Plus, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { productFormSchema } from "../../utils/validators";
+import { uploadProductImages } from "../../services/productService";
 import Input from "../common/Input";
 import Button from "../common/Button";
 import ProductImage from "../common/ProductImage";
+
+function resolveCategoryId(defaultValues, categories) {
+  if (defaultValues?.categoryId) return defaultValues.categoryId;
+  if (
+    defaultValues?.category &&
+    typeof defaultValues.category === "object" &&
+    defaultValues.category._id
+  ) {
+    return defaultValues.category._id;
+  }
+  if (typeof defaultValues?.category === "string") {
+    const matched = categories.find(
+      (cat) =>
+        cat._id === defaultValues.category ||
+        cat.name.toLowerCase() === defaultValues.category.toLowerCase()
+    );
+    if (matched) return matched._id;
+  }
+  return categories[0]?._id || "";
+}
 
 export default function ProductForm({
   categories = [],
@@ -17,6 +39,7 @@ export default function ProductForm({
     defaultValues?.images?.length ? defaultValues.images : []
   );
   const [imageUrlInput, setImageUrlInput] = useState("");
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [specs, setSpecs] = useState(() =>
     defaultValues?.specifications
       ? Object.entries(defaultValues.specifications).map(([key, value]) => ({
@@ -30,20 +53,32 @@ export default function ProductForm({
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(productFormSchema),
     defaultValues: {
       name: defaultValues?.name || "",
       brand: defaultValues?.brand || "",
-      category: defaultValues?.category || categories[0]?.name || "Refrigerators",
+      category: resolveCategoryId(defaultValues, categories),
       description: defaultValues?.description || "",
       price: defaultValues?.price || "",
       originalPrice: defaultValues?.originalPrice || "",
       stockQuantity: defaultValues?.stockQuantity ?? 10,
+      isFeatured: defaultValues?.isFeatured ?? false,
       isActive: defaultValues?.isActive ?? true,
     },
   });
+
+  // Ensure a valid category ID is selected once categories finish loading.
+  const currentCategory = watch("category");
+  useEffect(() => {
+    if (!currentCategory && categories.length > 0) {
+      setValue("category", resolveCategoryId(defaultValues, categories), {
+        shouldValidate: false,
+      });
+    }
+  }, [categories, currentCategory, defaultValues, setValue]);
 
   const priceVal = Number(watch("price") || 0);
   const origVal = Number(watch("originalPrice") || 0);
@@ -55,17 +90,44 @@ export default function ProductForm({
   const handleAddImageUrl = () => {
     const trimmed = imageUrlInput.trim();
     if (!trimmed) return;
-    setImages((prev) => [...prev, trimmed]);
+    if (!/^https?:\/\/.+/i.test(trimmed)) {
+      toast.error("Please enter a valid http:// or https:// image URL.");
+      return;
+    }
+    setImages((prev) => [
+      ...prev,
+      { url: trimmed, publicId: "", altText: "" },
+    ]);
     setImageUrlInput("");
   };
 
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     const files = Array.from(e.target.files || []);
-    files.forEach((file) => {
-      const previewUrl = URL.createObjectURL(file);
-      setImages((prev) => [...prev, previewUrl]);
-    });
     e.target.value = "";
+    if (!files.length) return;
+
+    if (images.length + files.length > 5) {
+      toast.error("You can attach up to 5 images per upload batch.");
+    }
+
+    setUploadingImages(true);
+    try {
+      const uploaded = await uploadProductImages(files.slice(0, 5));
+      if (uploaded.length > 0) {
+        setImages((prev) => [...prev, ...uploaded]);
+        toast.success(
+          `${uploaded.length} image${uploaded.length > 1 ? "s" : ""} uploaded.`
+        );
+      }
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not upload image(s)."
+      );
+    } finally {
+      setUploadingImages(false);
+    }
   };
 
   const handleFormSubmit = async (values) => {
@@ -113,8 +175,11 @@ export default function ProductForm({
             {...register("category")}
             className="h-11 w-full rounded-[8px] border border-bone bg-surface px-3.5 text-sm text-ink focus:border-primary focus:outline-none"
           >
+            {categories.length === 0 && (
+              <option value="">Loading categories...</option>
+            )}
             {categories.map((cat) => (
-              <option key={cat._id} value={cat.name}>
+              <option key={cat._id} value={cat._id}>
                 {cat.name}
               </option>
             ))}
@@ -166,7 +231,7 @@ export default function ProductForm({
           {...register("stockQuantity")}
         />
 
-        <div className="flex items-center pt-6">
+        <div className="flex flex-wrap items-center gap-6 pt-6">
           <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
             <input
               type="checkbox"
@@ -174,6 +239,15 @@ export default function ProductForm({
               className="h-4 w-4 accent-primary"
             />
             <span>Active on storefront</span>
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
+            <input
+              type="checkbox"
+              {...register("isFeatured")}
+              className="h-4 w-4 accent-primary"
+            />
+            <span>Featured on homepage</span>
           </label>
         </div>
       </div>
@@ -195,13 +269,22 @@ export default function ProductForm({
           <Button type="button" variant="secondary" onClick={handleAddImageUrl}>
             Add URL
           </Button>
-          <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-bone bg-surface px-4 text-sm font-medium text-ink hover:bg-bg">
-            <ImagePlus className="h-4 w-4" />
-            <span>Upload file</span>
+          <label
+            className={`inline-flex h-11 items-center justify-center gap-2 rounded-[8px] border border-bone bg-surface px-4 text-sm font-medium text-ink hover:bg-bg ${
+              uploadingImages ? "cursor-wait opacity-60" : "cursor-pointer"
+            }`}
+          >
+            {uploadingImages ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ImagePlus className="h-4 w-4" />
+            )}
+            <span>{uploadingImages ? "Uploading..." : "Upload file"}</span>
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               multiple
+              disabled={uploadingImages}
               onChange={handleFileUpload}
               className="hidden"
             />
@@ -285,7 +368,13 @@ export default function ProductForm({
       </div>
 
       <div className="flex justify-end">
-        <Button type="submit" variant="primary" size="lg" isLoading={isSubmitting}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          isLoading={isSubmitting}
+          disabled={uploadingImages}
+        >
           {submitLabel}
         </Button>
       </div>

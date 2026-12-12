@@ -112,7 +112,7 @@ export default function Register() {
             label="Password"
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
-            placeholder="Minimum 6 characters"
+            placeholder="Minimum 8 characters"
             error={errors.password?.message}
             rightElement={
               <button

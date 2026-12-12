@@ -1,98 +1,85 @@
-import api, { USE_MOCK, mockRequest } from "./api";
-import { mockCoupons } from "../data/mockCoupons";
 
-let couponsStore = [...mockCoupons];
+import api from "./api.js";
 
-export async function validateCoupon(code, subtotal) {
-  if (!USE_MOCK) {
-    const { data } = await api.post("/coupons/validate", { code, subtotal });
-    return data;
+function getResponseData(response) {
+  return response.data?.data ?? response.data;
+}
+
+function handleApiError(error, fallbackMessage) {
+  const message =
+    error.response?.data?.message || fallbackMessage;
+
+  throw new Error(message, { cause: error });
+}
+
+// Get all coupons (Admin).
+export async function getCoupons() {
+  try {
+    const { data } = await api.get("/coupons");
+
+    if (Array.isArray(data)) return data;
+
+    return data.coupons ?? data.data?.coupons ?? [];
+  } catch (error) {
+    handleApiError(error, "Unable to load coupons.");
   }
+}
 
-  return mockRequest(() => {
-    const normalized = (code || "").trim().toUpperCase();
-    const coupon = couponsStore.find((c) => c.code === normalized);
+// Create coupon (Admin).
+export async function createCoupon(couponData) {
+  try {
+    const response = await api.post("/coupons", couponData);
+    const data = getResponseData(response);
 
-    if (!coupon) {
-      return { valid: false, discountAmount: 0, message: "Coupon code not found." };
-    }
-    if (!coupon.isActive) {
-      return { valid: false, discountAmount: 0, message: "This coupon is no longer active." };
-    }
-    if (new Date(coupon.expiresAt) < new Date()) {
-      return { valid: false, discountAmount: 0, message: "This coupon has expired." };
-    }
-    if (subtotal < coupon.minOrderAmount) {
-      return {
-        valid: false,
-        discountAmount: 0,
-        message: `Minimum order of ₹${coupon.minOrderAmount.toLocaleString("en-IN")} required.`,
-      };
-    }
+    return data.coupon ?? data;
+  } catch (error) {
+    handleApiError(error, "Unable to create coupon.");
+  }
+}
 
-    let discountAmount =
-      coupon.discountType === "percent"
-        ? Math.round((subtotal * coupon.value) / 100)
-        : coupon.value;
+// Update coupon (Admin).
+export async function updateCoupon(couponId, couponData) {
+  try {
+    const response = await api.put(
+      `/coupons/${couponId}`,
+      couponData
+    );
 
-    if (coupon.maxDiscount && discountAmount > coupon.maxDiscount) {
-      discountAmount = coupon.maxDiscount;
-    }
+    const data = getResponseData(response);
+
+    return data.coupon ?? data;
+  } catch (error) {
+    handleApiError(error, "Unable to update coupon.");
+  }
+}
+
+// Delete coupon (Admin).
+export async function deleteCoupon(couponId) {
+  try {
+    const response = await api.delete(`/coupons/${couponId}`);
+    return getResponseData(response);
+  } catch (error) {
+    handleApiError(error, "Unable to delete coupon.");
+  }
+}
+
+// Validate coupon (Customer).
+export async function validateCoupon(code) {
+  try {
+    const response = await api.post("/coupons/validate", {
+      code: String(code || "").trim().toUpperCase(),
+    });
+
+    const data = getResponseData(response);
 
     return {
-      valid: true,
-      coupon,
-      discountAmount,
-      message: `Coupon ${coupon.code} applied.`,
+      ...data,
+      valid: data.valid ?? data.success ?? Boolean(data.coupon),
+      discountAmount: Number(
+        data.discountAmount ?? data.discount ?? 0
+      ),
     };
-  });
-}
-
-export async function getCoupons() {
-  if (!USE_MOCK) {
-    const { data } = await api.get("/coupons");
-    return data;
+  } catch (error) {
+    handleApiError(error, "Unable to validate coupon.");
   }
-  return mockRequest(() => [...couponsStore]);
-}
-
-export async function createCoupon(payload) {
-  if (!USE_MOCK) {
-    const { data } = await api.post("/coupons", payload);
-    return data;
-  }
-  return mockRequest(() => {
-    const created = {
-      _id: `coup-${Date.now()}`,
-      usageCount: 0,
-      ...payload,
-      code: payload.code.trim().toUpperCase(),
-    };
-    couponsStore = [created, ...couponsStore];
-    return created;
-  });
-}
-
-export async function updateCoupon(id, payload) {
-  if (!USE_MOCK) {
-    const { data } = await api.put(`/coupons/${id}`, payload);
-    return data;
-  }
-  return mockRequest(() => {
-    const idx = couponsStore.findIndex((c) => c._id === id);
-    if (idx === -1) throw new Error("Coupon not found");
-    couponsStore[idx] = { ...couponsStore[idx], ...payload };
-    return couponsStore[idx];
-  });
-}
-
-export async function deleteCoupon(id) {
-  if (!USE_MOCK) {
-    const { data } = await api.delete(`/coupons/${id}`);
-    return data;
-  }
-  return mockRequest(() => {
-    couponsStore = couponsStore.filter((c) => c._id !== id);
-    return { deleted: true };
-  });
 }

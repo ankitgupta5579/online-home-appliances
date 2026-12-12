@@ -40,8 +40,26 @@ export default function EditProduct() {
   }, [id]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    let ignore = false;
+    Promise.all([getProductById(id), getCategories()])
+      .then(([{ product: prod }, cats]) => {
+        if (ignore) return;
+        setProduct(prod);
+        setCategories(cats || []);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setError(err.message || "Could not load appliance.");
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [id]);
 
   const handleUpdate = async (values) => {
     try {

@@ -59,3 +59,55 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Sonner toast UX: pass pointer events through non-interactive surfaces,
+   preserve controls inside actionable toasts, smooth fade + slight upward exit,
+   and clean mobile responsiveness. */
+ol[data-sonner-toaster] {
+  pointer-events: none;
+  max-width: calc(100vw - 32px);
+}
+
+ol[data-sonner-toaster] li[data-sonner-toast] {
+  pointer-events: none;
+  max-width: 100%;
+}
+
+ol[data-sonner-toaster] li[data-sonner-toast] :is(
+  [data-button],
+  [data-cancel],
+  [data-close-button],
+  button,
+  a,
+  [role="button"]
+) {
+  pointer-events: auto;
+}
+
+ol[data-sonner-toaster] li[data-sonner-toast][data-removed="true"][data-swipe-out="false"] {
+  --y: translateY(calc(var(--lift, 1) * -14px));
+  opacity: 0;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out;
+}
+
+@media (max-width: 640px) {
+  ol[data-sonner-toaster] {
+    left: var(--mobile-offset-left, 16px);
+    right: var(--mobile-offset-right, 16px);
+    width: auto;
+    max-width: calc(100vw - 32px);
+  }
+
+  ol[data-sonner-toaster][data-x-position="right"],
+  ol[data-sonner-toaster][data-x-position="left"] {
+    left: var(--mobile-offset-left, 16px);
+    right: var(--mobile-offset-right, 16px);
+  }
+
+  ol[data-sonner-toaster] li[data-sonner-toast] {
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+}

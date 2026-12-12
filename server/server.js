@@ -2,7 +2,11 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const cookieParser = require("cookie-parser");
+const multer = require("multer");
 const connectDB = require("./config/db");
+const { verifyCsrf } = require("./middleware/csrfMiddleware");
+const { startOrderCleanupScheduler } = require("./services/orderCleanupService");
 
 // Import routes only after loading environment variables
 const authRoutes = require("./routes/authRoutes");
@@ -17,17 +21,53 @@ const orderRoutes = require("./routes/orderRoutes");
 const paymentRoutes = require("./routes/paymentRoutes");
 const webhookRoutes = require("./routes/webhookRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
-
+const couponRoutes = require("./routes/couponRoutes");
+const newsletterRoutes = require("./routes/newsletterRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 const app = express();
+app.disable("x-powered-by");
 
-// Middleware
-app.use(cors());
+// Basic HTTP security headers
+app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    next();
+});
+
+// CORS configuration
+const allowedOrigins = (process.env.CLIENT_URL || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+app.use(
+    cors({
+        origin: (origin, callback) => {
+            if (!origin) return callback(null, true);
+            if (allowedOrigins.includes(origin)) return callback(null, true);
+            if (
+                process.env.NODE_ENV !== "production" &&
+                /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+            ) {
+                return callback(null, true);
+            }
+            return callback(new Error("Not allowed by CORS"));
+        },
+        credentials: true
+    })
+);
 
 // Webhook route MUST come before express.json()
 app.use("/api/webhooks", webhookRoutes);
 
-// Parse JSON for other API routes
-app.use(express.json());
+// Parse cookies & JSON for other API routes with safe size limit
+app.use(cookieParser());
+app.use(express.json({ limit: "1mb" }));
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+
+// Double-submit CSRF protection for cookie-authenticated API mutations
+app.use("/api", verifyCsrf);
 
 // API Routes
 app.use("/api/auth", authRoutes);
@@ -41,16 +81,67 @@ app.use("/api/addresses", addressRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/reviews", reviewRoutes);
+app.use("/api/coupons", couponRoutes);
+app.use("/api/newsletter", newsletterRoutes);
+app.use("/api/ai", aiRoutes);
 
 // Test route
 app.get("/", (req, res) => {
     res.send("Online Home Appliances API is Running!");
 });
 
+// 404 handler for unknown API routes
+app.use("/api", (req, res) => {
+    return res.status(404).json({
+        message: "API endpoint not found"
+    });
+});
+
+// Centralized error handler (Multer, JSON syntax, CORS, unexpected errors)
+app.use((err, req, res, next) => {
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    if (err instanceof multer.MulterError) {
+        const message =
+            err.code === "LIMIT_FILE_SIZE"
+                ? "Each image must be 5 MB or smaller"
+                : err.code === "LIMIT_UNEXPECTED_FILE"
+                    ? "Too many files uploaded in a single batch"
+                    : err.message;
+        return res.status(400).json({ message });
+    }
+
+    if (err.type === "entity.parse.failed") {
+        return res.status(400).json({
+            message: "Invalid JSON request body"
+        });
+    }
+
+    if (err.message === "Only JPG, PNG and WEBP images are allowed") {
+        return res.status(400).json({ message: err.message });
+    }
+
+    if (err.message === "Not allowed by CORS") {
+        return res.status(403).json({ message: "Origin not allowed by CORS" });
+    }
+
+    console.error("Unhandled Server Error:", err);
+    return res.status(err.statusCode || 500).json({
+        message: err.statusCode ? err.message : "Internal server error"
+    });
+});
+
 // Start server after database connection
 const startServer = async () => {
     try {
+        if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
+            throw new Error("Missing required environment variables (MONGO_URI or JWT_SECRET)");
+        }
+
         await connectDB();
+        startOrderCleanupScheduler();
 
         const PORT = process.env.PORT || 5000;
 

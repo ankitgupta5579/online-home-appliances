@@ -1,9 +1,41 @@
 import axios from "axios";
 
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
+/**
+ * Determine whether client mock mode should be enabled.
+ * Strictly opt-in in development only:
+ * - Production builds never allow mock mode, even if VITE_USE_MOCK="true".
+ * - Missing or non-"true" VITE_USE_MOCK defaults to false.
+ *
+ * @param {Record<string, unknown> | undefined} env
+ * @returns {boolean}
+ */
+export function resolveMockMode(env) {
+  if (!env || typeof env !== "object") {
+    return false;
+  }
+
+  const isProd = env.PROD === true || env.MODE === "production";
+  if (isProd) {
+    return false;
+  }
+
+  const isDev = env.DEV === true || env.MODE === "development";
+  if (!isDev) {
+    return false;
+  }
+
+  return String(env.VITE_USE_MOCK ?? "").trim().toLowerCase() === "true";
+}
+
+const runtimeEnv =
+  typeof import.meta !== "undefined" ? import.meta.env : undefined;
+
+export const USE_MOCK =
+  !runtimeEnv?.PROD && resolveMockMode(runtimeEnv);
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL: runtimeEnv?.VITE_API_URL || "http://localhost:5000/api",
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
@@ -11,33 +43,61 @@ const api = axios.create({
 });
 
 let unauthorizedHandler = null;
+let csrfTokenMemory = null;
 
 /**
- * Register a callback invoked whenever an API response returns 401 Unauthorized.
- * @param {() => void} handler
+ * Register a callback invoked whenever an authenticated API response returns 401.
+ * @param {(error: any) => void} handler
  */
 export function registerUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
 }
 
 /**
- * Attach or clear the Bearer token on the central Axios instance.
- * NOTE: localStorage is not a secure token store; HTTP-only secure cookies are the production goal.
+ * Store or clear the double-submit CSRF token in memory (never localStorage).
  * @param {string | null} token
  */
-export function setAuthToken(token) {
-  if (token) {
-    api.defaults.headers.common.Authorization = `Bearer ${token}`;
-  } else {
-    delete api.defaults.headers.common.Authorization;
-  }
+export function setCsrfToken(token) {
+  csrfTokenMemory = token || null;
 }
+
+function readCsrfCookie() {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("nivaas_csrf="));
+  return match ? decodeURIComponent(match.split("=").slice(1).join("=")) : null;
+}
+
+api.interceptors.request.use((config) => {
+  const method = String(config.method || "get").toLowerCase();
+  if (["post", "put", "patch", "delete"].includes(method)) {
+    const token = csrfTokenMemory || readCsrfCookie();
+    if (token) {
+      config.headers = config.headers || {};
+      config.headers["X-CSRF-Token"] = token;
+    }
+  }
+  return config;
+});
 
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && typeof unauthorizedHandler === "function") {
-      unauthorizedHandler();
+    const reqUrl = String(error.config?.url || "");
+    const skipHandler =
+      reqUrl.includes("/users/profile") ||
+      reqUrl.includes("/auth/login") ||
+      reqUrl.includes("/auth/register") ||
+      reqUrl.includes("/auth/reset-password");
+
+    if (
+      error.response?.status === 401 &&
+      !skipHandler &&
+      typeof unauthorizedHandler === "function"
+    ) {
+      unauthorizedHandler(error);
     }
     return Promise.reject(error);
   }
@@ -48,6 +108,10 @@ api.interceptors.response.use(
  * Set window.__MOCK_FORCE_ERROR__ = true in DevTools to test ErrorState flows.
  */
 export async function mockRequest(resolver) {
+  if (!USE_MOCK || runtimeEnv?.PROD) {
+    throw new Error("Mock mode is disabled outside opt-in development.");
+  }
+
   const delay = 300 + Math.floor(Math.random() * 300);
   await new Promise((resolve) => setTimeout(resolve, delay));
 

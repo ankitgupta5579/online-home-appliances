@@ -1,0 +1,446 @@
+
+const mongoose = require("mongoose");
+
+const Coupon = require("../models/Coupon");
+const Cart = require("../models/Cart");
+const CouponRedemption = require("../models/couponRedemption");
+
+const {
+  validateCouponForUser,
+} = require("../services/couponService");
+
+const isValidDate = (value) => {
+  const date = new Date(value);
+  return !Number.isNaN(date.getTime());
+};
+
+const validateCouponFields = (data, isUpdate = false) => {
+  const errors = [];
+
+  if (!isUpdate || data.discountType !== undefined) {
+    if (
+      data.discountType !== undefined &&
+      !["flat", "percent"].includes(data.discountType)
+    ) {
+      errors.push("Invalid discount type.");
+    }
+  }
+
+  if (data.value !== undefined) {
+    const value = Number(data.value);
+
+    if (!Number.isFinite(value) || value <= 0) {
+      errors.push("Discount value must be greater than zero.");
+    }
+
+    if (
+      data.discountType === "percent" &&
+      value > 100
+    ) {
+      errors.push("Percentage discount cannot exceed 100.");
+    }
+  }
+
+  if (data.minOrderAmount !== undefined) {
+    const amount = Number(data.minOrderAmount);
+
+    if (!Number.isFinite(amount) || amount < 0) {
+      errors.push("Minimum order amount cannot be negative.");
+    }
+  }
+
+  if (data.maxDiscount !== undefined && data.maxDiscount !== null && data.maxDiscount !== "") {
+    const maxDiscount = Number(data.maxDiscount);
+
+    if (!Number.isFinite(maxDiscount) || maxDiscount <= 0) {
+      errors.push("Maximum discount must be greater than zero.");
+    }
+  }
+
+  if (data.usageLimit !== undefined && data.usageLimit !== null && data.usageLimit !== "") {
+    const usageLimit = Number(data.usageLimit);
+
+    if (!Number.isInteger(usageLimit) || usageLimit <= 0) {
+      errors.push("Usage limit must be a positive whole number.");
+    }
+  }
+
+  if (data.perUserLimit !== undefined) {
+    const perUserLimit = Number(data.perUserLimit);
+
+    if (!Number.isInteger(perUserLimit) || perUserLimit <= 0) {
+      errors.push("Per-user limit must be a positive whole number.");
+    }
+  }
+
+  if (data.expiresAt !== undefined) {
+    if (!isValidDate(data.expiresAt)) {
+      errors.push("Please provide a valid expiry date.");
+    } else if (!isUpdate && new Date(data.expiresAt) <= new Date()) {
+      errors.push("Expiry date must be in the future.");
+    }
+  }
+
+  return errors;
+};
+
+// CUSTOMER: VALIDATE COUPON AGAINST DATABASE CART
+const validateCoupon = async (req, res) => {
+  try {
+    const code = String(req.body.code || "").trim().toUpperCase();
+
+    if (!code) {
+      return res.status(400).json({
+        message: "Please enter a coupon code.",
+      });
+    }
+
+    const cart = await Cart.findOne({
+      user: req.user._id,
+    }).populate("items.product");
+
+    if (!cart || !cart.items || cart.items.length === 0) {
+      return res.status(400).json({
+        message: "Your cart is empty.",
+      });
+    }
+
+    let subtotal = 0;
+
+    for (const item of cart.items) {
+      const product = item.product;
+
+      if (!product || !product.isActive) {
+        return res.status(400).json({
+          message: "A product in your cart is unavailable.",
+        });
+      }
+
+      if (product.stockQuantity < item.quantity) {
+        return res.status(409).json({
+          message: `${product.name} does not have enough stock.`,
+        });
+      }
+
+      subtotal += Number(product.price) * Number(item.quantity);
+    }
+
+    const result = await validateCouponForUser({
+      code,
+      userId: req.user._id,
+      subtotal,
+    });
+
+    return res.status(200).json({
+      message: "Coupon applied successfully",
+      coupon: {
+        _id: result.coupon._id,
+        code: result.coupon.code,
+        description: result.coupon.description,
+        discountType: result.coupon.discountType,
+        value: result.coupon.value,
+        maxDiscount: result.coupon.maxDiscount,
+      },
+      subtotal,
+      discount: result.discount,
+    });
+  } catch (error) {
+    console.error("Validate Coupon Error:", error);
+
+    return res.status(error.statusCode || 500).json({
+      message: error.message || "Coupon validation failed.",
+    });
+  }
+};
+
+// ADMIN: GET ALL COUPONS
+const getCoupons = async (req, res) => {
+  try {
+    const coupons = await Coupon.find().sort({ createdAt: -1 });
+
+    return res.status(200).json({
+      totalCoupons: coupons.length,
+      coupons,
+    });
+  } catch (error) {
+    console.error("Get Coupons Error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch coupons.",
+    });
+  }
+};
+
+// ADMIN: CREATE COUPON
+const createCoupon = async (req, res) => {
+  try {
+    const {
+      code,
+      description,
+      discountType,
+      value,
+      minOrderAmount,
+      maxDiscount,
+      expiresAt,
+      usageLimit,
+      perUserLimit,
+      isActive,
+    } = req.body;
+
+    if (!code || !description || !discountType || !expiresAt) {
+      return res.status(400).json({
+        message: "Please provide all required coupon fields.",
+      });
+    }
+
+    const validationErrors = validateCouponFields(req.body);
+
+    if (validationErrors.length > 0) {
+      return res.status(400).json({
+        message: validationErrors[0],
+        errors: validationErrors,
+      });
+    }
+
+    const coupon = await Coupon.create({
+      code: String(code).trim().toUpperCase(),
+      description: String(description).trim(),
+      discountType,
+      value: Number(value),
+      minOrderAmount: Number(minOrderAmount || 0),
+      maxDiscount:
+        maxDiscount === "" || maxDiscount == null
+          ? null
+          : Number(maxDiscount),
+      expiresAt: new Date(expiresAt),
+      usageLimit:
+        usageLimit === "" || usageLimit == null
+          ? null
+          : Number(usageLimit),
+      perUserLimit: Number(perUserLimit || 1),
+      isActive: isActive !== false,
+    });
+
+    return res.status(201).json({
+      message: "Coupon created successfully.",
+      coupon,
+    });
+  } catch (error) {
+    console.error("Create Coupon Error:", error);
+
+    return res.status(error.code === 11000 ? 409 : 400).json({
+      message:
+        error.code === 11000
+          ? "A coupon with this code already exists."
+          : error.message || "Could not create coupon.",
+    });
+  }
+};
+
+// ADMIN: UPDATE COUPON
+const updateCoupon = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: "Invalid coupon ID.",
+      });
+    }
+
+    const allowedFields = [
+      "code",
+      "description",
+      "discountType",
+      "value",
+      "minOrderAmount",
+      "maxDiscount",
+      "expiresAt",
+      "usageLimit",
+      "perUserLimit",
+      "isActive",
+    ];
+
+    const updates = {};
+
+    for (const field of allowedFields) {
+      if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        message: "No valid fields provided for update.",
+      });
+    }
+
+    if (updates.code !== undefined) {
+      updates.code = String(updates.code).trim().toUpperCase();
+
+      if (!updates.code) {
+        return res.status(400).json({
+          message: "Coupon code cannot be empty.",
+        });
+      }
+    }
+
+    if (updates.description !== undefined) {
+      updates.description = String(updates.description).trim();
+
+      if (!updates.description) {
+        return res.status(400).json({
+          message: "Coupon description cannot be empty.",
+        });
+      }
+    }
+
+    const currentCoupon = await Coupon.findById(id);
+
+    if (!currentCoupon) {
+      return res.status(404).json({
+        message: "Coupon not found.",
+      });
+    }
+
+    const validationData = {
+      discountType:
+        updates.discountType ?? currentCoupon.discountType,
+      value: updates.value ?? currentCoupon.value,
+      minOrderAmount:
+        updates.minOrderAmount ?? currentCoupon.minOrderAmount,
+      maxDiscount:
+        updates.maxDiscount !== undefined
+          ? updates.maxDiscount
+          : currentCoupon.maxDiscount,
+      usageLimit:
+        updates.usageLimit !== undefined
+          ? updates.usageLimit
+          : currentCoupon.usageLimit,
+      perUserLimit:
+        updates.perUserLimit ?? currentCoupon.perUserLimit,
+      expiresAt: updates.expiresAt ?? currentCoupon.expiresAt,
+    };
+
+    const shouldRequireFutureExpiry =
+      updates.expiresAt !== undefined || updates.isActive === true;
+
+    const validationErrors = validateCouponFields(
+      validationData,
+      !shouldRequireFutureExpiry
+    );
+
+    if (validationErrors.length > 0) {
+      return res.status(400).json({
+        message: validationErrors[0],
+        errors: validationErrors,
+      });
+    }
+
+    if (updates.value !== undefined) {
+      updates.value = Number(updates.value);
+    }
+
+    if (updates.minOrderAmount !== undefined) {
+      updates.minOrderAmount = Number(updates.minOrderAmount);
+    }
+
+    if (updates.maxDiscount !== undefined) {
+      updates.maxDiscount =
+        updates.maxDiscount === "" || updates.maxDiscount == null
+          ? null
+          : Number(updates.maxDiscount);
+    }
+
+    if (updates.usageLimit !== undefined) {
+      updates.usageLimit =
+        updates.usageLimit === "" || updates.usageLimit == null
+          ? null
+          : Number(updates.usageLimit);
+    }
+
+    if (updates.perUserLimit !== undefined) {
+      updates.perUserLimit = Number(updates.perUserLimit);
+    }
+
+    if (updates.expiresAt !== undefined) {
+      updates.expiresAt = new Date(updates.expiresAt);
+    }
+
+    const updatedCoupon = await Coupon.findByIdAndUpdate(
+      id,
+      { $set: updates },
+      {
+        new: true,
+        runValidators: true,
+      }
+    );
+
+    return res.status(200).json({
+      message: "Coupon updated successfully.",
+      coupon: updatedCoupon,
+    });
+  } catch (error) {
+    console.error("Update Coupon Error:", error);
+
+    return res.status(error.code === 11000 ? 409 : 400).json({
+      message:
+        error.code === 11000
+          ? "Coupon code already exists."
+          : error.message || "Could not update coupon.",
+    });
+  }
+};
+
+// ADMIN: DELETE COUPON
+const deleteCoupon = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: "Invalid coupon ID.",
+      });
+    }
+
+    const coupon = await Coupon.findById(id);
+
+    if (!coupon) {
+      return res.status(404).json({
+        message: "Coupon not found.",
+      });
+    }
+
+    const activeReservations = await CouponRedemption.countDocuments({
+      coupon: coupon._id,
+      status: "RESERVED",
+    });
+
+    if (activeReservations > 0) {
+      return res.status(409).json({
+        message:
+          "This coupon has active reservations. Deactivate it instead.",
+      });
+    }
+
+    await coupon.deleteOne();
+
+    return res.status(200).json({
+      message: "Coupon deleted successfully.",
+    });
+  } catch (error) {
+    console.error("Delete Coupon Error:", error);
+
+    return res.status(500).json({
+      message: "Failed to delete coupon.",
+    });
+  }
+};
+
+module.exports = {
+  validateCoupon,
+  getCoupons,
+  createCoupon,
+  updateCoupon,
+  deleteCoupon,
+};

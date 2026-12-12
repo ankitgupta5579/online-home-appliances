@@ -1,36 +1,39 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
+import "./utils/configureToasts";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { WishlistProvider } from "./context/WishlistContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import AdminRoute from "./routes/AdminRoute";
 import MainLayout from "./layouts/MainLayout";
-import AccountLayout from "./layouts/AccountLayout";
-import { TableSkeleton } from "./components/common/Loader";
+import { AdminFallback } from "./components/common/Loader";
 
-// Public & Customer pages
-import Home from "./pages/Home";
-import Products from "./pages/Products";
-import ProductDetails from "./pages/ProductDetails";
-import SearchResults from "./pages/SearchResults";
-import Cart from "./pages/Cart";
-import Wishlist from "./pages/Wishlist";
-import Checkout from "./pages/Checkout";
-import OrderSuccess from "./pages/OrderSuccess";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import ForgotPassword from "./pages/ForgotPassword";
-import NotFound from "./pages/NotFound";
+// Public & Customer pages (route-level code splitting)
+const Home = lazy(() => import("./pages/Home"));
+const Products = lazy(() => import("./pages/Products"));
+const ProductDetails = lazy(() => import("./pages/ProductDetails"));
+const SearchResults = lazy(() => import("./pages/SearchResults"));
+const Cart = lazy(() => import("./pages/Cart"));
+const Wishlist = lazy(() => import("./pages/Wishlist"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const NewsletterUnsubscribe = lazy(() => import("./pages/NewsletterUnsubscribe"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-import AccountDashboard from "./pages/account/AccountDashboard";
-import MyProfile from "./pages/account/MyProfile";
-import MyOrders from "./pages/account/MyOrders";
-import OrderDetails from "./pages/account/OrderDetails";
-import MyAddresses from "./pages/account/MyAddresses";
+const AccountLayout = lazy(() => import("./layouts/AccountLayout"));
+const AccountDashboard = lazy(() => import("./pages/account/AccountDashboard"));
+const MyProfile = lazy(() => import("./pages/account/MyProfile"));
+const MyOrders = lazy(() => import("./pages/account/MyOrders"));
+const OrderDetails = lazy(() => import("./pages/account/OrderDetails"));
+const MyAddresses = lazy(() => import("./pages/account/MyAddresses"));
 
-// Code-split Admin layout and pages (PRD Section 8)
+// Code-split Admin layout and pages (isolated from storefront routes)
 const AdminLayout = lazy(() => import("./layouts/AdminLayout"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminProducts = lazy(() => import("./pages/admin/AdminProducts"));
@@ -42,10 +45,10 @@ const AdminReviews = lazy(() => import("./pages/admin/AdminReviews"));
 const AdminCoupons = lazy(() => import("./pages/admin/AdminCoupons"));
 const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
 
-function AdminFallback() {
+function AdminShellFallback() {
   return (
     <div className="mx-auto max-w-7xl p-6">
-      <TableSkeleton rows={6} cols={5} />
+      <AdminFallback />
     </div>
   );
 }
@@ -58,6 +61,9 @@ export default function App() {
           <WishlistProvider>
             <Toaster
               position="top-right"
+              visibleToasts={3}
+              offset={{ top: 20, right: 20 }}
+              mobileOffset={{ top: 16, right: 16, left: 16 }}
               toastOptions={{
                 style: {
                   background: "#FFFFFF",
@@ -77,6 +83,10 @@ export default function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/reset-password/:token" element={<ResetPassword />} />
+                <Route path="/newsletter/unsubscribe" element={<NewsletterUnsubscribe />} />
+                <Route path="/newsletter/unsubscribe/:token" element={<NewsletterUnsubscribe />} />
 
                 {/* Customer Protected Routes */}
                 <Route element={<ProtectedRoute />}>
@@ -101,7 +111,7 @@ export default function App() {
                 path="/admin"
                 element={
                   <AdminRoute>
-                    <Suspense fallback={<AdminFallback />}>
+                    <Suspense fallback={<AdminShellFallback />}>
                       <AdminLayout />
                     </Suspense>
                   </AdminRoute>

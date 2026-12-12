@@ -1,15 +1,24 @@
+
 import { useCallback, useEffect, useState } from "react";
-import { Eye, Search } from "lucide-react";
+import { CheckCircle2, Eye, Search } from "lucide-react";
 import { toast } from "sonner";
+
 import {
   getAllOrders,
+  getAdminOrderById,
   updateOrderStatus,
+  markCodOrderAsPaid,
 } from "../../services/orderService";
+
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
+import { formatOrderStatus } from "../../utils/orderStatus";
 import { usePageTitle } from "../../utils/usePageTitle";
+
 import DataTable from "../../components/admin/DataTable";
 import Modal from "../../components/common/Modal";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
+import Pagination from "../../components/common/Pagination";
 import { TableSkeleton } from "../../components/common/Loader";
 import ErrorState from "../../components/common/ErrorState";
 
@@ -18,21 +27,63 @@ const ORDER_STATUSES = [
   "confirmed",
   "processing",
   "shipped",
+  "out_for_delivery",
   "delivered",
   "cancelled",
 ];
 
-const UPDATE_STATUSES = [
-  "confirmed",
-  "processing",
-  "shipped",
-  "delivered",
-];
+function getOrderStatus(order) {
+  return String(order?.orderStatus || "").toLowerCase();
+}
+
+function getPaymentStatus(order) {
+  return String(order?.paymentStatus || "").toUpperCase();
+}
+
+function getPaymentMethod(order) {
+  return String(order?.paymentMethod || "").toUpperCase();
+}
 
 function canCancelOrder(order) {
   return (
-    ["pending", "confirmed"].includes(order.orderStatus) &&
-    order.paymentStatus !== "paid"
+    ["pending", "confirmed"].includes(getOrderStatus(order)) &&
+    getPaymentStatus(order) !== "PAID"
+  );
+}
+
+// Only show valid next order statuses.
+function getAvailableStatuses(order) {
+  const currentStatus = getOrderStatus(order);
+  const paymentMethod = getPaymentMethod(order);
+  const paymentStatus = getPaymentStatus(order);
+
+  const transitions = {
+    pending: ["confirmed"],
+    confirmed: ["processing"],
+    processing: ["shipped"],
+    shipped: ["out_for_delivery"],
+    out_for_delivery: ["delivered"],
+    delivered: [],
+    cancelled: [],
+  };
+
+  let nextStatuses = transitions[currentStatus] || [];
+
+  // Razorpay orders must be paid before fulfilment.
+  if (
+    paymentMethod === "RAZORPAY" &&
+    paymentStatus !== "PAID"
+  ) {
+    nextStatuses = [];
+  }
+
+  return [
+    currentStatus,
+    ...nextStatuses,
+    ...(canCancelOrder(order) ? ["cancelled"] : []),
+  ].filter(
+    (status, index, array) =>
+      status && array.indexOf(status) === index
   );
 }
 
@@ -50,14 +101,24 @@ export default function AdminOrders() {
   const [dateTo, setDateTo] = useState("");
 
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+  const [paymentUpdating, setPaymentUpdating] = useState(false);
+  const [confirmCodOpen, setConfirmCodOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const PAGE_SIZE = 15;
 
+  // LOAD PAGINATED & FILTERED ORDERS FROM SERVER
   const loadOrders = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
-      const list = await getAllOrders({
+      const response = await getAllOrders({
+        page: currentPage,
+        limit: PAGE_SIZE,
         search,
         status: statusFilter,
         paymentStatus: paymentFilter,
@@ -65,7 +126,9 @@ export default function AdminOrders() {
         dateTo,
       });
 
-      setOrders(list || []);
+      setOrders(response?.orders || []);
+      setTotalOrders(Number(response?.totalOrders ?? 0));
+      setTotalPages(Math.max(1, Number(response?.totalPages ?? 1)));
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -75,7 +138,14 @@ export default function AdminOrders() {
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter, paymentFilter, dateFrom, dateTo]);
+  }, [
+    currentPage,
+    search,
+    statusFilter,
+    paymentFilter,
+    dateFrom,
+    dateTo,
+  ]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -85,6 +155,31 @@ export default function AdminOrders() {
     return () => clearTimeout(timer);
   }, [loadOrders]);
 
+  // FETCH COMPLETE ORDER DETAILS
+  const handleViewOrder = async (orderId) => {
+    setDetailsLoading(true);
+    setSelectedOrder(null);
+
+    try {
+      const order = await getAdminOrderById(orderId);
+
+      if (!order) {
+        throw new Error("Order not found.");
+      }
+
+      setSelectedOrder(order);
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          "Unable to load order details."
+      );
+    } finally {
+      setDetailsLoading(false);
+    }
+  };
+
+  // UPDATE ORDER STATUS
   const handleStatusChange = async (orderId, nextStatus) => {
     const currentOrder = orders.find(
       (order) => order._id === orderId
@@ -93,17 +188,10 @@ export default function AdminOrders() {
     if (!currentOrder || updatingOrderId) return;
 
     if (
-      nextStatus === "cancelled" &&
-      !canCancelOrder(currentOrder)
+      !getAvailableStatuses(currentOrder).includes(nextStatus) ||
+      nextStatus === getOrderStatus(currentOrder)
     ) {
-      toast.error(
-        "This order is not eligible for cancellation."
-      );
-      return;
-    }
-
-    if (currentOrder.orderStatus === "cancelled") {
-      toast.error("A cancelled order cannot be updated.");
+      toast.error("This order status transition is not allowed.");
       return;
     }
 
@@ -115,8 +203,6 @@ export default function AdminOrders() {
         nextStatus
       );
 
-      // The backend update response may contain an unpopulated
-      // user ObjectId. Preserve customer details from the list.
       const mergedOrder = {
         ...currentOrder,
         ...updated,
@@ -135,11 +221,13 @@ export default function AdminOrders() {
       );
 
       setSelectedOrder((previous) =>
-        previous?._id === orderId ? mergedOrder : previous
+        previous?._id === orderId
+          ? { ...previous, ...mergedOrder }
+          : previous
       );
 
       toast.success(
-        `Order status updated to ${nextStatus.toUpperCase()}`
+        `Order status updated to ${formatOrderStatus(nextStatus)}`
       );
     } catch (err) {
       toast.error(
@@ -152,6 +240,70 @@ export default function AdminOrders() {
     }
   };
 
+  // MARK COD PAYMENT AS PAID
+  const handleMarkCodAsPaid = async () => {
+    if (!selectedOrder || paymentUpdating) return;
+
+    if (getPaymentMethod(selectedOrder) !== "COD") {
+      toast.error("Only COD orders can be marked as paid.");
+      setConfirmCodOpen(false);
+      return;
+    }
+
+    if (getPaymentStatus(selectedOrder) !== "PENDING") {
+      toast.error("This order is not pending payment.");
+      setConfirmCodOpen(false);
+      return;
+    }
+
+    if (getOrderStatus(selectedOrder) === "cancelled") {
+      toast.error("Cancelled orders cannot be marked as paid.");
+      setConfirmCodOpen(false);
+      return;
+    }
+
+    const orderId = selectedOrder._id;
+
+    setPaymentUpdating(true);
+
+    try {
+      const updated = await markCodOrderAsPaid(orderId);
+
+      const mergedOrder = {
+        ...selectedOrder,
+        ...updated,
+        customerName:
+          updated.customerName || selectedOrder.customerName,
+        customerEmail:
+          updated.customerEmail || selectedOrder.customerEmail,
+        customerId:
+          updated.customerId || selectedOrder.customerId,
+      };
+
+      setSelectedOrder(mergedOrder);
+
+      setOrders((previous) =>
+        previous.map((order) =>
+          order._id === orderId
+            ? { ...order, ...mergedOrder }
+            : order
+        )
+      );
+
+      setConfirmCodOpen(false);
+      toast.success("COD payment marked as paid successfully.");
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not update COD payment status."
+      );
+    } finally {
+      setPaymentUpdating(false);
+    }
+  };
+
+  // TABLE COLUMNS
   const columns = [
     {
       key: "orderNumber",
@@ -167,6 +319,7 @@ export default function AdminOrders() {
         </div>
       ),
     },
+
     {
       key: "customerName",
       header: "Customer",
@@ -181,15 +334,16 @@ export default function AdminOrders() {
         </div>
       ),
     },
+
     {
       key: "paymentStatus",
       header: "Payment",
       render: (row) => (
         <span
           className={`inline-block rounded-[6px] px-2.5 py-1 text-xs font-semibold capitalize ${
-            row.paymentStatus === "paid"
+            getPaymentStatus(row) === "PAID"
               ? "bg-success/15 text-success"
-              : row.paymentStatus === "refunded"
+              : getPaymentStatus(row) === "REFUNDED"
               ? "bg-sale/10 text-sale"
               : "bg-bone text-ink"
           }`}
@@ -198,43 +352,44 @@ export default function AdminOrders() {
         </span>
       ),
     },
+
     {
       key: "orderStatus",
       header: "Order Status",
       render: (row) => {
         const isUpdating = updatingOrderId === row._id;
-        const isCancelled = row.orderStatus === "cancelled";
-        const canCancel = canCancelOrder(row);
+        const currentStatus = getOrderStatus(row);
+        const availableStatuses = getAvailableStatuses(row);
 
-        const availableStatuses = [
-          ...(ORDER_STATUSES.includes(row.orderStatus)
-            ? [row.orderStatus]
-            : []),
-          ...UPDATE_STATUSES.filter(
-            (status) => status !== row.orderStatus
-          ),
-          ...(canCancel ? ["cancelled"] : []),
-        ];
+        const hasNextStatus = availableStatuses.some(
+          (status) => status !== currentStatus
+        );
 
         return (
           <select
-            value={row.orderStatus}
-            disabled={isUpdating || isCancelled}
+            value={currentStatus}
+            disabled={isUpdating || !hasNextStatus}
             onChange={(event) =>
               handleStatusChange(row._id, event.target.value)
             }
             aria-label={`Status for ${row.orderNumber}`}
+            title={
+              !hasNextStatus
+                ? "No valid status updates available"
+                : "Update order status"
+            }
             className="h-9 rounded-[8px] border border-bone bg-surface px-2.5 text-xs font-medium capitalize text-ink focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           >
             {availableStatuses.map((status) => (
               <option key={status} value={status}>
-                {status}
+                {formatOrderStatus(status)}
               </option>
             ))}
           </select>
         );
       },
     },
+
     {
       key: "totalAmount",
       header: "Amount",
@@ -244,13 +399,14 @@ export default function AdminOrders() {
         </span>
       ),
     },
+
     {
       key: "actions",
       header: "Details",
       render: (row) => (
         <button
           type="button"
-          onClick={() => setSelectedOrder(row)}
+          onClick={() => handleViewOrder(row._id)}
           aria-label={`Inspect order ${row.orderNumber}`}
           className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] border border-bone text-ink hover:bg-bg"
         >
@@ -260,25 +416,37 @@ export default function AdminOrders() {
     },
   ];
 
+  const canMarkCodAsPaid =
+    selectedOrder &&
+    getPaymentMethod(selectedOrder) === "COD" &&
+    getPaymentStatus(selectedOrder) === "PENDING" &&
+    getOrderStatus(selectedOrder) !== "cancelled";
+
   return (
     <div className="space-y-6">
+      {/* PAGE HEADING */}
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Fulfilment
         </p>
+
         <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
-          Orders ({orders.length})
+          Orders ({totalOrders})
         </h1>
       </div>
 
-      {/* Filters */}
+      {/* FILTERS */}
       <div className="grid gap-3 rounded-[12px] border border-bone bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+
           <input
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setCurrentPage(1);
+            }}
             placeholder="Order #, customer..."
             aria-label="Search orders"
             className="h-11 w-full rounded-[8px] border border-bone bg-bg pl-9 pr-3 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none"
@@ -287,21 +455,28 @@ export default function AdminOrders() {
 
         <select
           value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value)}
+          onChange={(event) => {
+            setStatusFilter(event.target.value);
+            setCurrentPage(1);
+          }}
           aria-label="Filter by order status"
           className="h-11 rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:outline-none"
         >
           <option value="all">All order statuses</option>
+
           {ORDER_STATUSES.map((status) => (
             <option key={status} value={status}>
-              {status}
+              {formatOrderStatus(status)}
             </option>
           ))}
         </select>
 
         <select
           value={paymentFilter}
-          onChange={(event) => setPaymentFilter(event.target.value)}
+          onChange={(event) => {
+            setPaymentFilter(event.target.value);
+            setCurrentPage(1);
+          }}
           aria-label="Filter by payment status"
           className="h-11 rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:outline-none"
         >
@@ -315,7 +490,10 @@ export default function AdminOrders() {
         <input
           type="date"
           value={dateFrom}
-          onChange={(event) => setDateFrom(event.target.value)}
+          onChange={(event) => {
+            setDateFrom(event.target.value);
+            setCurrentPage(1);
+          }}
           aria-label="Filter from date"
           className="h-11 rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:outline-none"
         />
@@ -324,44 +502,68 @@ export default function AdminOrders() {
           type="date"
           value={dateTo}
           min={dateFrom || undefined}
-          onChange={(event) => setDateTo(event.target.value)}
+          onChange={(event) => {
+            setDateTo(event.target.value);
+            setCurrentPage(1);
+          }}
           aria-label="Filter to date"
           className="h-11 rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:outline-none"
         />
       </div>
 
+      {/* ORDERS TABLE */}
       {error ? (
-        <ErrorState message={error} onRetry={loadOrders} />
+        <ErrorState
+          message={error}
+          onRetry={loadOrders}
+        />
       ) : loading ? (
         <TableSkeleton rows={6} cols={6} />
       ) : (
-        <DataTable
-          columns={columns}
-          data={orders}
-          emptyMessage="No orders match your filters."
-        />
+        <>
+          <DataTable
+            columns={columns}
+            data={orders}
+            emptyMessage="No orders match your filters."
+          />
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+        </>
       )}
 
-      {/* Order details modal */}
+      {/* ORDER DETAILS MODAL */}
       <Modal
-        isOpen={Boolean(selectedOrder)}
-        onClose={() => setSelectedOrder(null)}
+        isOpen={Boolean(selectedOrder) || detailsLoading}
+        onClose={() => {
+          if (paymentUpdating) return;
+
+          setSelectedOrder(null);
+          setDetailsLoading(false);
+        }}
         title={
           selectedOrder
             ? `Order ${selectedOrder.orderNumber}`
-            : "Order"
+            : "Order Details"
         }
         maxWidthClass="max-w-xl"
       >
-        {selectedOrder && (
+        {detailsLoading ? (
+          <div className="py-10 text-center text-muted">
+            Loading order details...
+          </div>
+        ) : selectedOrder ? (
           <div className="space-y-4 text-sm">
+            {/* CUSTOMER AND PAYMENT */}
             <div className="flex flex-wrap justify-between gap-2 rounded-[8px] border border-bone bg-bg p-3.5">
               <div>
                 <p className="font-semibold text-ink">
-                  {selectedOrder.customerName}
+                  {selectedOrder.customerName || "Customer"}
                 </p>
                 <p className="text-xs text-muted">
-                  {selectedOrder.customerEmail}
+                  {selectedOrder.customerEmail || "No email available"}
                 </p>
               </div>
 
@@ -376,6 +578,38 @@ export default function AdminOrders() {
               </div>
             </div>
 
+            {/* ORDER INFORMATION */}
+            <div className="grid grid-cols-2 gap-3 rounded-[8px] border border-bone p-3.5">
+              <div>
+                <p className="text-xs text-muted">Order Number</p>
+                <p className="mt-1 font-medium text-ink">
+                  {selectedOrder.orderNumber}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-muted">Order Date</p>
+                <p className="mt-1 font-medium text-ink">
+                  {formatDate(selectedOrder.createdAt)}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-muted">Order Status</p>
+                <p className="mt-1 font-medium text-ink">
+                  {formatOrderStatus(selectedOrder.orderStatus)}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-muted">Payment Method</p>
+                <p className="mt-1 font-medium text-ink">
+                  {selectedOrder.paymentMethod}
+                </p>
+              </div>
+            </div>
+
+            {/* ITEMS */}
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                 Items
@@ -401,11 +635,13 @@ export default function AdminOrders() {
               </ul>
             </div>
 
+            {/* SHIPPING ADDRESS */}
             {selectedOrder.shippingAddress && (
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                   Shipping Address
                 </p>
+
                 <p className="mt-1 text-muted">
                   {selectedOrder.shippingAddress.fullName}
                   <br />
@@ -418,32 +654,131 @@ export default function AdminOrders() {
                   {selectedOrder.shippingAddress.state} —{" "}
                   {selectedOrder.shippingAddress.pincode}
                   <br />
-                  {selectedOrder.shippingAddress.phone}
+                  Phone: {selectedOrder.shippingAddress.phone}
                 </p>
               </div>
             )}
 
-            <div className="flex justify-between border-t border-bone pt-3">
-              <span className="text-muted">Subtotal</span>
-              <span>{formatCurrency(selectedOrder.subtotal)}</span>
+            {/* COUPON */}
+            {selectedOrder.couponCode && (
+              <div className="flex justify-between gap-3 rounded-[8px] border border-bone bg-bg p-3">
+                <div>
+                  <p className="text-xs text-muted">
+                    Applied Coupon
+                  </p>
+                  <p className="mt-1 font-semibold text-ink">
+                    {selectedOrder.couponCode}
+                  </p>
+                </div>
+
+                <span className="font-semibold text-success">
+                  -{formatCurrency(selectedOrder.discount)}
+                </span>
+              </div>
+            )}
+
+            {/* PRICE SUMMARY */}
+            <div className="space-y-3 border-t border-bone pt-3">
+              <div className="flex justify-between">
+                <span className="text-muted">Subtotal</span>
+                <span>
+                  {formatCurrency(selectedOrder.subtotal)}
+                </span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-muted">Shipping</span>
+                <span>
+                  {formatCurrency(
+                    selectedOrder.shippingFee ??
+                      selectedOrder.deliveryCharge ??
+                      0
+                  )}
+                </span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-muted">Discount</span>
+                <span className="text-success">
+                  -{formatCurrency(selectedOrder.discount)}
+                </span>
+              </div>
+
+              <div className="flex justify-between border-t border-bone pt-3 font-semibold text-ink">
+                <span>Total</span>
+                <span>
+                  {formatCurrency(selectedOrder.totalAmount)}
+                </span>
+              </div>
             </div>
 
-            <div className="flex justify-between">
-              <span className="text-muted">Shipping</span>
-              <span>
-                {formatCurrency(selectedOrder.deliveryCharge)}
-              </span>
-            </div>
+            {/* PAYMENT REFERENCE */}
+            {selectedOrder.paymentId && (
+              <div className="rounded-[8px] border border-bone p-3">
+                <p className="text-xs text-muted">Payment ID</p>
+                <p className="mt-1 break-all font-medium text-ink">
+                  {selectedOrder.paymentId}
+                </p>
+              </div>
+            )}
 
-            <div className="flex justify-between font-semibold text-ink">
-              <span>Total</span>
-              <span>
-                {formatCurrency(selectedOrder.totalAmount)}
-              </span>
-            </div>
+            {/* MARK COD AS PAID */}
+            {canMarkCodAsPaid && (
+              <div className="border-t border-bone pt-4">
+                <div className="mb-3 rounded-[8px] border border-bone bg-bg p-3">
+                  <p className="font-semibold text-ink">
+                    Cash on Delivery Payment Pending
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    Confirm payment only after receiving the cash.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setConfirmCodOpen(true)}
+                  disabled={paymentUpdating}
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-success px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {paymentUpdating
+                    ? "Updating payment..."
+                    : "Mark COD as Paid"}
+                </button>
+              </div>
+            )}
+
+            {/* PAID CONFIRMATION */}
+            {getPaymentStatus(selectedOrder) === "PAID" && (
+              <div className="flex items-center gap-2 rounded-[8px] border border-success/20 bg-success/10 p-3 text-success">
+                <CheckCircle2 className="h-5 w-5 shrink-0" />
+                <span className="font-semibold">
+                  Payment successfully received.
+                </span>
+              </div>
+            )}
           </div>
-        )}
+        ) : null}
       </Modal>
+
+      <ConfirmDialog
+        isOpen={confirmCodOpen}
+        onClose={() => {
+          if (!paymentUpdating) setConfirmCodOpen(false);
+        }}
+        onConfirm={handleMarkCodAsPaid}
+        isLoading={paymentUpdating}
+        variant="primary"
+        title="Confirm COD Payment"
+        message={
+          selectedOrder
+            ? `Confirm that you have received ${formatCurrency(
+                selectedOrder.totalAmount
+              )} for order ${selectedOrder.orderNumber}?`
+            : ""
+        }
+        confirmLabel="Mark as Paid"
+      />
     </div>
   );
 }

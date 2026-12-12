@@ -1,11 +1,14 @@
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const Order = require("../models/Order");
+const { ensureCsrfCookie } = require("../middleware/csrfMiddleware");
 
 const getUserProfile = async (req, res) => {
   try {
+    const csrfToken = ensureCsrfCookie(req, res);
     return res.status(200).json({
       message: "User profile fetched successfully",
+      csrfToken,
       user: req.user
     });
   } catch (error) {
@@ -13,6 +16,58 @@ const getUserProfile = async (req, res) => {
 
     return res.status(500).json({
       message: "Server error while fetching profile"
+    });
+  }
+};
+
+// Update logged-in user's own profile (name & phone only)
+const updateUserProfile = async (req, res) => {
+  try {
+    const { name, phone } = req.body;
+
+    if (typeof name !== "string" || name.trim().length < 2) {
+      return res.status(400).json({
+        message: "Full name must be at least 2 characters"
+      });
+    }
+
+    let normalizedPhone = req.user.phone || "";
+    if (phone !== undefined) {
+      const trimmedPhone = String(phone || "").trim();
+      if (trimmedPhone && !/^[6-9]\d{9}$/.test(trimmedPhone)) {
+        return res.status(400).json({
+          message: "Enter a valid 10-digit Indian mobile number"
+        });
+      }
+      normalizedPhone = trimmedPhone;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        $set: {
+          name: name.trim(),
+          phone: normalizedPhone
+        }
+      },
+      { new: true, runValidators: true }
+    ).select("-password -__v");
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        message: "User not found"
+      });
+    }
+
+    return res.status(200).json({
+      message: "Profile updated successfully",
+      user: updatedUser
+    });
+  } catch (error) {
+    console.error("Update Profile Error:", error);
+
+    return res.status(500).json({
+      message: "Server error while updating profile"
     });
   }
 };
@@ -41,7 +96,12 @@ const getAllCustomers = async (req, res) => {
                 totalSpent: {
                   $sum: {
                     $cond: [
-                      { $eq: ["$paymentStatus", "PAID"] },
+                      {
+                        $and: [
+                          { $eq: ["$paymentStatus", "PAID"] },
+                          { $ne: ["$orderStatus", "CANCELLED"] }
+                        ]
+                      },
                       "$totalAmount",
                       0
                     ]
@@ -197,6 +257,7 @@ const toggleCustomerStatus = async (req, res) => {
 
 module.exports = {
   getUserProfile,
+  updateUserProfile,
   getAllCustomers,
   getCustomerDetails,
   toggleCustomerStatus

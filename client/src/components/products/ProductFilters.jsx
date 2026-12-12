@@ -1,6 +1,7 @@
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import Button from "../common/Button";
-import { categories } from "../../data/categories";
+import { getCategories } from "../../services/productService";
 
 const PRICE_RANGES = [
   { label: "Under ₹10,000", min: "", max: "10000" },
@@ -27,6 +28,19 @@ export default function ProductFilters({
   onCloseDrawer,
 }) {
   const activePriceKey = `${minPrice || ""}-${maxPrice || ""}`;
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    let ignore = false;
+    getCategories()
+      .then((list) => {
+        if (!ignore && Array.isArray(list)) setCategories(list);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   return (
     <div className="space-y-6">

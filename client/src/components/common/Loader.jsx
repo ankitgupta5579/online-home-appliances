@@ -70,4 +70,59 @@ export function DetailSkeleton() {
   );
 }
 
+export function PageFallback({ label = "Loading NIVAAS" }) {
+  return (
+    <div
+      className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-12"
+      aria-busy="true"
+      aria-label={label}
+    >
+      <div className="mb-6 flex items-center gap-3">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">
+          NIVAAS
+        </span>
+        <span className="h-px flex-1 bg-bone" aria-hidden="true" />
+      </div>
+      <div className="space-y-6">
+        <SkeletonBlock className="h-10 w-64 max-w-full" />
+        <SkeletonBlock className="h-56 w-full rounded-[12px]" />
+        <ProductGridSkeleton count={4} />
+      </div>
+    </div>
+  );
+}
+
+export function AccountFallback() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading account section">
+      <SkeletonBlock className="h-8 w-52" />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SkeletonBlock className="h-28 w-full rounded-[12px]" />
+        <SkeletonBlock className="h-28 w-full rounded-[12px]" />
+      </div>
+      <SkeletonBlock className="h-48 w-full rounded-[12px]" />
+    </div>
+  );
+}
+
+export function AdminFallback() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="Loading admin panel">
+      <div className="flex items-center gap-3">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">
+          NIVAAS ADMIN
+        </span>
+        <span className="h-px flex-1 bg-bone" aria-hidden="true" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <SkeletonBlock className="h-24 w-full rounded-[12px]" />
+        <SkeletonBlock className="h-24 w-full rounded-[12px]" />
+        <SkeletonBlock className="h-24 w-full rounded-[12px]" />
+        <SkeletonBlock className="h-24 w-full rounded-[12px]" />
+      </div>
+      <TableSkeleton rows={6} cols={5} />
+    </div>
+  );
+}
+
 export default ProductGridSkeleton;

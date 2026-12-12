@@ -5,6 +5,8 @@ import ProductImage from "../common/ProductImage";
 export default function ProductGallery({
   images = [],
   productName = "Appliance",
+  brand = "",
+  category = "",
 }) {
   // Convert backend image objects into URL strings.
   // Also supports existing mock images stored as strings.
@@ -37,8 +39,11 @@ export default function ProductGallery({
         >
           <ProductImage
             src={displayImages[activeIndex]}
-            alt={`${productName} view ${activeIndex + 1}`}
-            aspectClass="aspect-[4/3]"
+            alt={productName}
+            brand={brand}
+            category={category}
+            aspectClass="aspect-square sm:aspect-[4/3]"
+            paddingClass="p-6 sm:p-8"
             priority
           />
         </div>
@@ -79,7 +84,9 @@ export default function ProductGallery({
               <ProductImage
                 src={img}
                 alt={`${productName} thumbnail ${idx + 1}`}
-                aspectClass="aspect-[4/3]"
+                aspectClass="aspect-square"
+                paddingClass="p-1.5"
+                size="sm"
               />
             </button>
           ))}

@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { MessageSquare, Send, X, RefreshCw } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+
 import { brand } from "../../config/brand";
 import { sendChatMessage } from "../../services/aiService";
+import {
+  applyFailureState,
+  buildChatHistory,
+  createInitialMessages,
+  prepareRetryState,
+} from "./chatHistory";
 
 const SUGGESTED_PROMPTS = [
   "Best 1.5 Ton 5-star split AC?",
@@ -15,62 +23,107 @@ export default function AIChatWidget() {
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [lastFailedText, setLastFailedText] = useState("");
-  const [messages, setMessages] = useState([
-    {
-      id: "welcome",
-      role: "assistant",
-      text: brand.assistantGreeting,
-    },
-  ]);
+
+  const [messages, setMessages] = useState(() =>
+    createInitialMessages(brand.assistantGreeting)
+  );
 
   const listRef = useRef(null);
+  const msgSeqRef = useRef(0);
+  const messagesRef = useRef(messages);
 
+  const commitMessages = (updater) => {
+    const next =
+      typeof updater === "function" ? updater(messagesRef.current) : updater;
+    messagesRef.current = next;
+    setMessages(next);
+  };
+
+  const nextId = (prefix) => {
+    msgSeqRef.current += 1;
+    return `${prefix}-${msgSeqRef.current}`;
+  };
+
+  // Automatically scroll to the latest message
   useEffect(() => {
     if (isOpen && listRef.current) {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
   }, [messages, isTyping, isOpen]);
 
+  // Close chatbot when Escape key is pressed
   useEffect(() => {
     if (!isOpen) return;
+
     const onKey = (e) => {
-      if (e.key === "Escape") setIsOpen(false);
+      if (e.key === "Escape") {
+        setIsOpen(false);
+      }
     };
+
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+
+    return () => {
+      window.removeEventListener("keydown", onKey);
+    };
   }, [isOpen]);
 
-  async function submitPrompt(rawText) {
+  // Send customer message to Gemini backend (supports retrying failed turns without duplicating)
+  async function submitPrompt(rawText, { failedUserId = null, errorId = null } = {}) {
     const text = rawText.trim();
+
     if (!text || isTyping) return;
 
     setLastFailedText("");
-    const userMsg = { id: `u-${Date.now()}`, role: "user", text };
-    setMessages((prev) => [...prev, userMsg]);
-    setInput("");
+
+    let activeUserId = failedUserId;
+    let historySnapshot;
+
+    if (failedUserId) {
+      historySnapshot = buildChatHistory(messagesRef.current, failedUserId);
+      commitMessages((prev) => prepareRetryState(prev, failedUserId, errorId));
+    } else {
+      historySnapshot = buildChatHistory(messagesRef.current);
+      activeUserId = nextId("u");
+      const userMsg = {
+        id: activeUserId,
+        role: "user",
+        text,
+        failed: false,
+      };
+      commitMessages((prev) => [
+        ...prev.filter((msg) => msg.role !== "error"),
+        userMsg,
+      ]);
+      setInput("");
+    }
+
     setIsTyping(true);
 
     try {
-      const history = messages.map((m) => ({ role: m.role, text: m.text }));
-      const res = await sendChatMessage(text, history);
-      setMessages((prev) => [
+      const res = await sendChatMessage(text, historySnapshot);
+
+      commitMessages((prev) => [
         ...prev,
         {
-          id: `a-${Date.now()}`,
+          id: nextId("a"),
           role: "assistant",
           text: res.reply || "I am here to help you compare appliances.",
         },
       ]);
-    } catch {
+    } catch (error) {
+      console.error("AI chat request failed:", error);
+
       setLastFailedText(text);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `e-${Date.now()}`,
+
+      commitMessages((prev) =>
+        applyFailureState(prev, activeUserId, {
+          id: nextId("e"),
           role: "error",
+          failedUserId: activeUserId,
           text: "Could not reach the assistant right now.",
-        },
-      ]);
+        })
+      );
     } finally {
       setIsTyping(false);
     }
@@ -90,20 +143,27 @@ export default function AIChatWidget() {
               <p className="font-serif text-base font-semibold text-surface">
                 {brand.assistantName}
               </p>
-              <p className="text-[11px] text-bone/80">Appliance guide & comparisons</p>
+
+              <p className="text-[11px] text-bone/80">
+                Appliance guide & comparisons
+              </p>
             </div>
+
             <button
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label={`Close ${brand.assistantName}`}
-              className="flex h-9 w-9 items-center justify-center rounded-[8px] text-bone/80 transition-colors hover:bg-primary-hover hover:text-surface cursor-pointer"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] text-bone/80 transition-colors hover:bg-primary-hover hover:text-surface"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
           {/* Messages */}
-          <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-bg p-4">
+          <div
+            ref={listRef}
+            className="flex-1 space-y-3 overflow-y-auto bg-bg p-4"
+          >
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -112,20 +172,101 @@ export default function AIChatWidget() {
                 }`}
               >
                 <div
-                  className={`max-w-[85%] whitespace-pre-line rounded-[12px] px-3.5 py-2.5 text-xs leading-relaxed ${
+                  className={`max-w-[85%] rounded-[12px] px-3.5 py-2.5 text-xs leading-relaxed ${
                     msg.role === "user"
-                      ? "bg-primary text-surface"
+                      ? "whitespace-pre-line bg-primary text-surface"
                       : msg.role === "error"
-                      ? "border border-sale/30 bg-sale/5 text-sale"
+                      ? "whitespace-pre-line border border-sale/30 bg-sale/5 text-sale"
                       : "border border-bone bg-surface text-ink"
                   }`}
                 >
-                  {msg.text}
+                  {/* Render customer and error messages as plain text */}
+                  {msg.role === "user" || msg.role === "error" ? (
+                    msg.text
+                  ) : (
+                    /* Render Gemini responses using Markdown */
+                    <ReactMarkdown
+                      components={{
+                        p: ({ children }) => (
+                          <p className="mb-2 last:mb-0">
+                            {children}
+                          </p>
+                        ),
+
+                        h1: ({ children }) => (
+                          <h1 className="mb-2 mt-3 text-base font-bold">
+                            {children}
+                          </h1>
+                        ),
+
+                        h2: ({ children }) => (
+                          <h2 className="mb-2 mt-3 text-sm font-bold">
+                            {children}
+                          </h2>
+                        ),
+
+                        h3: ({ children }) => (
+                          <h3 className="mb-2 mt-3 text-sm font-bold">
+                            {children}
+                          </h3>
+                        ),
+
+                        strong: ({ children }) => (
+                          <strong className="font-bold">
+                            {children}
+                          </strong>
+                        ),
+
+                        ul: ({ children }) => (
+                          <ul className="mb-2 list-disc space-y-1 pl-4">
+                            {children}
+                          </ul>
+                        ),
+
+                        ol: ({ children }) => (
+                          <ol className="mb-2 list-decimal space-y-1 pl-4">
+                            {children}
+                          </ol>
+                        ),
+
+                        li: ({ children }) => (
+                          <li className="pl-0.5">
+                            {children}
+                          </li>
+                        ),
+
+                        hr: () => (
+                          <hr className="my-3 border-bone" />
+                        ),
+
+                        blockquote: ({ children }) => (
+                          <blockquote className="my-2 border-l-2 border-primary pl-3 text-muted">
+                            {children}
+                          </blockquote>
+                        ),
+
+                        code: ({ children }) => (
+                          <code className="rounded bg-bg px-1 py-0.5 text-[11px]">
+                            {children}
+                          </code>
+                        ),
+                      }}
+                    >
+                      {msg.text}
+                    </ReactMarkdown>
+                  )}
+
+                  {/* Retry button */}
                   {msg.role === "error" && lastFailedText && (
                     <button
                       type="button"
-                      onClick={() => submitPrompt(lastFailedText)}
-                      className="mt-2 inline-flex items-center gap-1 font-semibold underline cursor-pointer"
+                      onClick={() =>
+                        submitPrompt(lastFailedText, {
+                          failedUserId: msg.failedUserId,
+                          errorId: msg.id,
+                        })
+                      }
+                      className="mt-2 inline-flex cursor-pointer items-center gap-1 font-semibold underline"
                     >
                       <RefreshCw className="h-3 w-3" />
                       Retry
@@ -135,14 +276,16 @@ export default function AIChatWidget() {
               </div>
             ))}
 
+            {/* Loading indicator */}
             {isTyping && (
               <div className="flex justify-start">
                 <div className="rounded-[12px] border border-bone bg-surface px-3.5 py-2 text-xs text-muted">
-                  Thinking…
+                  Thinking...
                 </div>
               </div>
             )}
 
+            {/* Suggested prompts */}
             {messages.length <= 2 && !isTyping && (
               <div className="flex flex-wrap gap-1.5 pt-2">
                 {SUGGESTED_PROMPTS.map((prompt) => (
@@ -150,7 +293,7 @@ export default function AIChatWidget() {
                     key={prompt}
                     type="button"
                     onClick={() => submitPrompt(prompt)}
-                    className="rounded-[8px] border border-bone bg-surface px-2.5 py-1.5 text-left text-[11px] font-medium text-ink transition-colors hover:border-primary hover:bg-bone/30 cursor-pointer"
+                    className="cursor-pointer rounded-[8px] border border-bone bg-surface px-2.5 py-1.5 text-left text-[11px] font-medium text-ink transition-colors hover:border-primary hover:bg-bone/30"
                   >
                     {prompt}
                   </button>
@@ -165,23 +308,30 @@ export default function AIChatWidget() {
               e.preventDefault();
               submitPrompt(input);
             }}
-            className="flex items-center gap-2 border-t border-bone bg-surface p-2.5"
+            className="flex items-end gap-2 border-t border-bone bg-surface p-2.5"
           >
-            <input
+            <textarea
               id="assistant-prompt"
               name="assistantPrompt"
-              type="text"
+              rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  submitPrompt(input);
+                }
+              }}
               placeholder="Ask about capacity, specs, offers..."
               aria-label="Ask Nivaas Assistant"
-              className="h-10 flex-1 rounded-[8px] border border-bone bg-bg px-3 text-xs text-ink placeholder:text-muted focus:border-primary focus:bg-surface focus:outline-none"
+              className="min-h-10 max-h-24 flex-1 resize-none rounded-[8px] border border-bone bg-bg px-3 py-2.5 text-xs leading-relaxed text-ink placeholder:text-muted focus:border-primary focus:bg-surface focus:outline-none"
             />
+
             <button
               type="submit"
               disabled={!input.trim() || isTyping}
               aria-label="Send message"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-primary text-surface transition-colors hover:bg-primary-hover disabled:opacity-45 cursor-pointer"
+              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-primary text-surface transition-colors hover:bg-primary-hover disabled:opacity-45"
             >
               <Send className="h-4 w-4" />
             </button>
@@ -192,10 +342,12 @@ export default function AIChatWidget() {
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label={`Open ${brand.assistantName}`}
-          className="flex h-12 items-center gap-2.5 rounded-full border border-bone bg-primary px-4 text-sm font-medium text-surface shadow-md transition-colors hover:bg-primary-hover cursor-pointer"
+          className="flex h-12 cursor-pointer items-center gap-2.5 rounded-full border border-bone bg-primary px-4 text-sm font-medium text-surface shadow-md transition-colors hover:bg-primary-hover"
         >
           <MessageSquare className="h-4 w-4 text-bone" />
-          <span className="hidden sm:inline">{brand.assistantName}</span>
+          <span className="hidden sm:inline">
+            {brand.assistantName}
+          </span>
         </button>
       )}
     </div>

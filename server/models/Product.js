@@ -23,6 +23,19 @@ const productSchema = new mongoose.Schema(
       trim: true,
     },
 
+    modelNumber: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+
+    sku: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxlength: 80,
+    },
+
     category: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",
@@ -57,8 +70,8 @@ const productSchema = new mongoose.Schema(
 
         publicId: {
           type: String,
-          required: true,
           trim: true,
+          default: "",
         },
 
         altText: {
@@ -117,7 +130,10 @@ const productSchema = new mongoose.Schema(
 // Database indexes
 productSchema.index({ category: 1, isActive: 1 });
 productSchema.index({ brand: 1 });
+productSchema.index({ sku: 1 }, { unique: true, sparse: true });
+productSchema.index({ modelNumber: 1 });
 productSchema.index({ isFeatured: 1 });
+productSchema.index({ isActive: 1, createdAt: -1 });
 
 const Product = mongoose.model("Product", productSchema);
 

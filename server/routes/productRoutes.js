@@ -13,6 +13,7 @@ const {
 
 const {
     protect,
+    optionalProtect,
     authorizeRoles
 } = require("../middleware/authMiddleware");
 
@@ -20,15 +21,15 @@ const {
 // PUBLIC ROUTES
 // ========================================
 
-// Get all active products
-router.get("/", getAllProducts);
+// Get all active products (admins may include inactive)
+router.get("/", optionalProtect, getAllProducts);
 
 // Get featured products
 // Keep this route BEFORE /:id
 router.get("/featured", getFeaturedProducts);
 
 // Get a single product by ID
-router.get("/:id", getProductById);
+router.get("/:id", optionalProtect, getProductById);
 
 
 // ========================================

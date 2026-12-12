@@ -5,6 +5,112 @@ import { categories as initialCategories } from "../data/categories";
 let productsStore = [...mockProducts];
 let categoriesStore = [...initialCategories];
 
+function mapBackendProduct(product) {
+  if (!product) return null;
+  const categoryObj =
+    product.category && typeof product.category === "object"
+      ? product.category
+      : null;
+
+  const price = Number(product.price || 0);
+  const originalPrice = Number(product.originalPrice || 0);
+  const discount =
+    originalPrice > price
+      ? Math.round(((originalPrice - price) / originalPrice) * 100)
+      : 0;
+
+  return {
+    ...product,
+    categoryId: categoryObj?._id || (typeof product.category === "string" ? product.category : ""),
+    category: categoryObj?.name || (typeof product.category === "string" ? product.category : ""),
+    reviewCount: product.numReviews ?? product.reviewCount ?? 0,
+    discount,
+  };
+}
+
+export async function uploadProductImages(files, options = {}) {
+  if (USE_MOCK) {
+    return Array.from(files).map((file) => ({
+      url: URL.createObjectURL(file),
+      publicId: `mock-${Date.now()}`,
+    }));
+  }
+
+  const formData = new FormData();
+  Array.from(files).forEach((file) => {
+    formData.append("images", file);
+  });
+
+  if (options.categoryId) formData.append("categoryId", options.categoryId);
+  if (options.categorySlug) formData.append("categorySlug", options.categorySlug);
+  if (options.targetType) formData.append("targetType", options.targetType);
+
+  const { data } = await api.post("/uploads/products", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+
+  return data.images || [];
+}
+
+export async function bulkUploadImages({
+  files,
+  categoryId = "",
+  categorySlug = "",
+  targetType = "products",
+  mode = "append",
+  productId = "",
+  productIds = [],
+} = {}) {
+  if (USE_MOCK) {
+    return {
+      message: `Uploaded ${files?.length || 0} mock image(s).`,
+      folder: `nivaas/${targetType}/${categorySlug || "general"}`,
+      mode,
+      targetType,
+      summary: {
+        total: files?.length || 0,
+        uploaded: files?.length || 0,
+        failed: 0,
+      },
+      results: Array.from(files || []).map((file, idx) => ({
+        originalName: file.name,
+        status: "uploaded",
+        url: URL.createObjectURL(file),
+        publicId: `mock-${Date.now()}-${idx}`,
+        productId: productIds[idx] || productId || null,
+      })),
+    };
+  }
+
+  const formData = new FormData();
+  Array.from(files || []).forEach((file) => {
+    formData.append("images", file);
+  });
+
+  formData.append("targetType", targetType);
+  formData.append("mode", mode);
+  if (categoryId) formData.append("categoryId", categoryId);
+  if (categorySlug) formData.append("categorySlug", categorySlug);
+  if (productId) formData.append("productId", productId);
+  if (Array.isArray(productIds) && productIds.some(Boolean)) {
+    formData.append("productIds", JSON.stringify(productIds));
+  }
+
+  const { data } = await api.post("/uploads/bulk", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+
+  return data;
+}
+
+export async function deleteProductImage(publicId) {
+  if (USE_MOCK || !publicId) return { deleted: true };
+  const { data } = await api.delete("/uploads/products", {
+    data: { publicId },
+  });
+  return data;
+}
+
 export async function getCategories() {
   if (!USE_MOCK) {
     const { data } = await api.get("/categories");
@@ -56,45 +162,36 @@ export async function deleteCategory(id) {
 
 export async function getProducts(params = {}) {
   if (!USE_MOCK) {
-    const { data } = await api.get("/products", { params });
+    const cleanParams = {};
+    Object.entries(params).forEach(([key, value]) => {
+      if (
+        value === "" ||
+        value === null ||
+        value === undefined ||
+        value === Infinity ||
+        value === false
+      ) {
+        return;
+      }
+      if (key === "minPrice" && Number(value) === 0) return;
+      if (key === "minRating" && Number(value) === 0) return;
+      cleanParams[key] = value;
+    });
 
-    const products = Array.isArray(data.products)
-      ? data.products
-      : [];
+    const { data } = await api.get("/products", { params: cleanParams });
 
-    // Convert backend response into the format Products.jsx expects.
-    const items = products.map((product) => ({
-      ...product,
-
-      // Backend provides category as an object.
-      // Frontend filters and components expect a category name.
-      category:
-        typeof product.category === "object"
-          ? product.category?.name || ""
-          : product.category || "",
-
-      // Backend uses numReviews; frontend uses reviewCount.
-      reviewCount: product.numReviews ?? product.reviewCount ?? 0,
-
-      // Calculate discount for the product card.
-      discount:
-        product.originalPrice > product.price
-          ? Math.round(
-              ((product.originalPrice - product.price) /
-                product.originalPrice) *
-                100
-            )
-          : 0,
-    }));
+    const products = Array.isArray(data.products) ? data.products : [];
+    const items = products.map(mapBackendProduct).filter(Boolean);
 
     return {
       items,
       total: data.totalProducts ?? items.length,
       page: data.currentPage ?? 1,
       totalPages: data.totalPages ?? 1,
-      availableBrands: [
-        ...new Set(items.map((product) => product.brand).filter(Boolean)),
-      ].sort(),
+      availableBrands:
+        Array.isArray(data.availableBrands) && data.availableBrands.length > 0
+          ? data.availableBrands
+          : [...new Set(items.map((product) => product.brand).filter(Boolean))].sort(),
     };
   }
 
@@ -232,16 +329,15 @@ export async function getFeaturedProducts() {
   if (!USE_MOCK) {
     const { data } = await api.get("/products/featured");
 
-    const products = Array.isArray(data.products)
-      ? data.products
-      : [];
+    const mapList = (arr) =>
+      Array.isArray(arr) ? arr.map(mapBackendProduct).filter(Boolean) : [];
 
     return {
-      featured: products,
-      bestSellers: [],
-      trending: [],
-      offers: [],
-      recommended: [],
+      featured: mapList(data.featured || data.products),
+      bestSellers: mapList(data.bestSellers),
+      trending: mapList(data.trending),
+      offers: mapList(data.offers),
+      recommended: mapList(data.recommended),
     };
   }
 
@@ -270,8 +366,14 @@ export async function getFeaturedProducts() {
 
 export async function searchProducts(query) {
   if (!USE_MOCK) {
-    const { data } = await api.get("/products/search", { params: { q: query } });
-    return data;
+    const { data } = await api.get("/products", {
+      params: { keyword: query, limit: 24 },
+    });
+    const products = Array.isArray(data.products) ? data.products : [];
+    return {
+      items: products.map(mapBackendProduct).filter(Boolean),
+      total: data.totalProducts ?? products.length,
+    };
   }
   return getProducts({ search: query, limit: 24 });
 }
@@ -279,7 +381,12 @@ export async function searchProducts(query) {
 export async function getProductById(id) {
   if (!USE_MOCK) {
     const { data } = await api.get(`/products/${id}`);
-    return data;
+    return {
+      product: mapBackendProduct(data.product),
+      related: Array.isArray(data.related)
+        ? data.related.map(mapBackendProduct).filter(Boolean)
+        : [],
+    };
   }
 
   return mockRequest(() => {

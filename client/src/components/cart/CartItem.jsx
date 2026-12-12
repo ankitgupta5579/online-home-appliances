@@ -12,7 +12,9 @@ export default function CartItem({ item, onUpdateQuantity, onRemove }) {
         <ProductImage
           src={item.image}
           alt={item.name}
-          aspectClass="aspect-[4/3]"
+          aspectClass="aspect-square"
+          paddingClass="p-2"
+          size="sm"
           className="rounded-[8px]"
         />
       </Link>

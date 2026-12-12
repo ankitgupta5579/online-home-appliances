@@ -15,15 +15,33 @@ function normalizeCart(cart) {
   const items = (cart.items || []).map((item) => {
     const product = item.product;
 
+    const rawImage = product?.images?.[0];
+    const image =
+      typeof rawImage === "string"
+        ? rawImage
+        : rawImage?.url || "";
+
+    const category =
+      typeof product?.category === "object"
+        ? product.category?.name || ""
+        : "";
+
+    const price = Number(product?.price || 0);
+    const originalPrice = Number(product?.originalPrice || 0);
+    const discount =
+      originalPrice > price
+        ? Math.round(((originalPrice - price) / originalPrice) * 100)
+        : 0;
+
     return {
       _id: product?._id,
       name: product?.name || "Unknown product",
       brand: product?.brand || "",
-      category: product?.category || "",
-      price: product?.price || 0,
+      category,
+      price,
       originalPrice: product?.originalPrice,
-      discount: product?.discount || 0,
-      image: product?.images?.[0] || "",
+      discount,
+      image,
       stockQuantity: product?.stockQuantity ?? 0,
       quantity: item.quantity,
     };

@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -6,9 +7,12 @@ const {
   getOrderPreview,
   getMyOrders,
   getOrderById,
+  getAdminOrderById,
   cancelOrder,
   getAllOrders,
-  updateOrderStatus
+  getAdminAnalytics,
+  updateOrderStatus,
+  markCodOrderAsPaid
 } = require("../controllers/orderController");
 
 const {
@@ -26,9 +30,21 @@ router.get("/my-orders", getMyOrders);
 
 // Admin routes
 router.get(
+  "/admin/analytics",
+  authorizeRoles("admin"),
+  getAdminAnalytics
+);
+
+router.get(
   "/admin/all",
   authorizeRoles("admin"),
   getAllOrders
+);
+
+router.get(
+  "/admin/:orderId",
+  authorizeRoles("admin"),
+  getAdminOrderById
 );
 
 router.patch(
@@ -37,6 +53,14 @@ router.patch(
   updateOrderStatus
 );
 
+// Admin: Mark COD order payment as paid
+router.patch(
+  "/admin/:orderId/mark-paid",
+  authorizeRoles("admin"),
+  markCodOrderAsPaid
+);
+
+// Customer order routes
 // Keep dynamic order route after specific routes
 router.get("/:orderId", getOrderById);
 router.patch("/:orderId/cancel", cancelOrder);

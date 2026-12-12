@@ -1,0 +1,4 @@
+# Exclude environment secret files from git archives
+.env export-ignore
+.env.* export-ignore
+.env.example -export-ignore

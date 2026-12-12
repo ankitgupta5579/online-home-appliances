@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Grid,
@@ -11,7 +11,7 @@ import {
   LayoutDashboard,
 } from "lucide-react";
 import Logo from "../common/Logo";
-import { categories } from "../../data/categories";
+import { getCategories } from "../../services/productService";
 import { useCart } from "../../hooks/useCart";
 import { useAuth } from "../../hooks/useAuth";
 
@@ -19,6 +19,19 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
   const { pathname } = useLocation();
   const { itemCount } = useCart();
   const { isAuthenticated, isAdmin } = useAuth();
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    let ignore = false;
+    getCategories()
+      .then((list) => {
+        if (!ignore && Array.isArray(list)) setCategories(list);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isDrawerOpen) return;

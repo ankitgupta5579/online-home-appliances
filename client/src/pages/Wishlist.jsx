@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Heart, ShoppingBag, Trash2 } from "lucide-react";
-import { useWishlist } from "../context/WishlistContext";
+import { useWishlist } from "../hooks/useWishlist";
 import { useCart } from "../hooks/useCart";
 import { formatCurrency } from "../utils/formatCurrency";
 import { usePageTitle } from "../utils/usePageTitle";
@@ -41,11 +41,17 @@ export default function Wishlist() {
                 key={product._id}
                 className="flex flex-col overflow-hidden rounded-[12px] border border-bone bg-surface"
               >
-                <Link to={`/products/${product._id}`}>
+                <Link
+                  to={`/products/${product._id}`}
+                  className="block overflow-hidden border-b border-bone/70"
+                >
                   <ProductImage
                     src={product.images?.[0]}
                     alt={product.name}
-                    aspectClass="aspect-[4/3]"
+                    brand={product.brand}
+                    category={product.category}
+                    aspectClass="aspect-square"
+                    paddingClass="p-6"
                   />
                 </Link>
                 <div className="flex flex-1 flex-col p-4">

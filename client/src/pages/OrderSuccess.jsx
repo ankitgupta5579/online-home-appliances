@@ -18,8 +18,10 @@ export default function OrderSuccess() {
   const location = useLocation();
   const order = location.state?.order;
 
-  const isCOD = order?.paymentMethod === "COD";
-  const isPaid = order?.paymentStatus === "PAID";
+  const isCOD = String(order?.paymentMethod || "").toUpperCase() === "COD";
+  const isPaid = String(order?.paymentStatus || "").toUpperCase() === "PAID";
+  const isCancelled =
+    String(order?.orderStatus || "").toUpperCase() === "CANCELLED";
 
   const address = order?.shippingAddress;
 
@@ -42,19 +44,19 @@ export default function OrderSuccess() {
           </div>
 
           <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-success">
-            {order?.orderStatus === "CANCELLED"
+            {isCancelled
               ? "Order Cancelled"
               : "Order Confirmed"}
           </p>
 
           <h1 className="mt-2 font-serif text-3xl font-semibold text-ink">
-            {order?.orderStatus === "CANCELLED"
+            {isCancelled
               ? "Your order was cancelled"
               : `Thank you for shopping with ${brand.name}`}
           </h1>
 
           <p className="mt-2 max-w-md text-sm text-muted">
-            {order?.orderStatus === "CANCELLED"
+            {isCancelled
               ? "Your order has been cancelled. Please contact support if you need assistance."
               : isCOD
                 ? "Your order has been received. Please pay when your appliance is delivered."

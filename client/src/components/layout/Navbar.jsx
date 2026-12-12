@@ -14,7 +14,7 @@ import {
 import Logo from "../common/Logo";
 import { useAuth } from "../../hooks/useAuth";
 import { useCart } from "../../hooks/useCart";
-import { useWishlist } from "../../context/WishlistContext";
+import { useWishlist } from "../../hooks/useWishlist";
 import { searchProducts } from "../../services/productService";
 import { formatCurrency } from "../../utils/formatCurrency";
 
@@ -57,7 +57,6 @@ export default function Navbar({ onOpenMobileMenu }) {
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
-      setSuggestions([]);
       return;
     }
     let active = true;
@@ -118,7 +117,11 @@ export default function Navbar({ onOpenMobileMenu }) {
               type="search"
               value={query}
               onChange={(e) => {
-                setQuery(e.target.value);
+                const next = e.target.value;
+                setQuery(next);
+                if (next.trim().length < 2) {
+                  setSuggestions([]);
+                }
                 setShowSuggestions(true);
               }}
               onFocus={() => setShowSuggestions(true)}

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Outlet } from "react-router-dom";
 import AdminSidebar from "../components/admin/AdminSidebar";
 import AdminNavbar from "../components/admin/AdminNavbar";
+import { AdminFallback } from "../components/common/Loader";
 
 export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
@@ -22,7 +23,9 @@ export default function AdminLayout() {
         />
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-7xl">
-            <Outlet />
+            <Suspense fallback={<AdminFallback />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

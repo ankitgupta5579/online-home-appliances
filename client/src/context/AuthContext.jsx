@@ -1,142 +1,114 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { toast } from "sonner";
 
 import { AuthContext } from "./AuthContextDefinition";
 import * as authService from "../services/authService";
-
 import {
   USE_MOCK,
   registerUnauthorizedHandler,
-  setAuthToken,
+  setCsrfToken,
 } from "../services/api";
 
 export function AuthProvider({ children }) {
-  const [token, setToken] = useState(
-    () => authService.getStoredToken()
-  );
+  const [user, setUser] = useState(null);
+  const [isInitializing, setIsInitializing] = useState(() => !USE_MOCK);
+  const userRef = useRef(user);
 
-  const [user, setUser] = useState(
-    () => authService.getStoredUser()
-  );
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
-  const [isInitializing, setIsInitializing] = useState(
-    () => Boolean(authService.getStoredToken()) && !USE_MOCK
-  );
-
-  // Logout customer.
-  const logout = useCallback((silent = false) => {
-    authService.clearSession();
-    setAuthToken(null);
-    setToken(null);
-    setUser(null);
-
-    if (!silent) {
-      toast.success("Signed out");
+  // Clear any legacy localStorage auth keys from earlier versions.
+  useEffect(() => {
+    try {
+      localStorage.removeItem("nivaas_auth_token");
+      localStorage.removeItem("nivaas_auth_user");
+    } catch {
+      // ignore storage errors
     }
   }, []);
 
-  // Update API authorization token.
-  useEffect(() => {
-    setAuthToken(token || null);
-  }, [token]);
+  // Logout customer/admin and clear HTTP-only cookie on server.
+  const logout = useCallback(async (silent = false) => {
+    try {
+      await authService.logout();
+    } catch {
+      setCsrfToken(null);
+    } finally {
+      setUser(null);
+      if (!silent) {
+        toast.success("Signed out");
+      }
+    }
+  }, []);
 
-  // Handle unauthorized API responses.
+  // Handle mid-session 401 expiration cleanly.
   useEffect(() => {
     registerUnauthorizedHandler(() => {
-      authService.clearSession();
-      setAuthToken(null);
-      setToken(null);
+      const wasSignedIn = Boolean(userRef.current);
+      setCsrfToken(null);
       setUser(null);
 
-      toast.error(
-        "Your session expired. Please sign in again."
-      );
+      if (wasSignedIn) {
+        toast.error("Your session expired. Please sign in again.");
+      }
     });
   }, []);
 
-  // Verify stored login session.
+  // Verify HTTP-only cookie session on app mount.
   useEffect(() => {
+    if (USE_MOCK) return;
+
     let active = true;
 
-    async function verifySession() {
-      if (!token || USE_MOCK) {
-        setIsInitializing(false);
-        return;
-      }
-
-      setIsInitializing(true);
-
-      try {
-        const res = await authService.getProfile();
-
+    authService
+      .getProfile()
+      .then((res) => {
         if (active && res?.user) {
           setUser(res.user);
-          authService.persistSession(token, res.user);
         }
-      } catch {
+      })
+      .catch(() => {
         if (active) {
-          authService.clearSession();
-          setAuthToken(null);
-          setToken(null);
+          setCsrfToken(null);
           setUser(null);
         }
-      } finally {
+      })
+      .finally(() => {
         if (active) {
           setIsInitializing(false);
         }
-      }
-    }
-
-    verifySession();
+      });
 
     return () => {
       active = false;
     };
-  }, [token]);
+  }, []);
 
-  // Login customer.
   const login = useCallback(async (credentials) => {
     const res = await authService.login(credentials);
-
-    authService.persistSession(res.token, res.user);
-    setAuthToken(res.token);
-    setToken(res.token);
     setUser(res.user);
-
     return res.user;
   }, []);
 
-  // Register customer.
   const register = useCallback(async (payload) => {
     const res = await authService.register(payload);
-
-    authService.persistSession(res.token, res.user);
-    setAuthToken(res.token);
-    setToken(res.token);
     setUser(res.user);
-
     return res.user;
   }, []);
 
-  // Update customer profile.
   const updateUser = useCallback((updatedUser) => {
     setUser(updatedUser);
-
-    const currentToken = authService.getStoredToken();
-
-    if (currentToken) {
-      authService.persistSession(currentToken, updatedUser);
-    }
   }, []);
 
   const value = {
     user,
-    token,
-    isAuthenticated: Boolean(token && user),
+    isAuthenticated: Boolean(user),
     isAdmin: user?.role === "admin",
     isInitializing,
     login,

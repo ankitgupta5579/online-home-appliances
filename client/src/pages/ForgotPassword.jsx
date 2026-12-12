@@ -28,9 +28,13 @@ export default function ForgotPassword() {
     try {
       const res = await forgotPassword(values.email);
       setSentMessage(res.message);
-      toast.success("Reset instructions sent");
+      toast.success("Password reset request processed");
     } catch (err) {
-      toast.error(err.message || "Could not process request.");
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not process request."
+      );
     }
   };
 

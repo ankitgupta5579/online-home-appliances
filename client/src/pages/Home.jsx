@@ -9,6 +9,7 @@ import "swiper/css/pagination";
 import { toast } from "sonner";
 import { brand } from "../config/brand";
 import { getCategories, getFeaturedProducts } from "../services/productService";
+import { subscribeNewsletter } from "../services/newsletterService";
 import { usePageTitle } from "../utils/usePageTitle";
 import ProductGrid from "../components/products/ProductGrid";
 import ProductCard from "../components/products/ProductCard";
@@ -62,8 +63,10 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterLoading, setNewsletterLoading] = useState(false);
+  const [newsletterFeedback, setNewsletterFeedback] = useState(null);
 
-  async function loadHome() {
+  const loadHome = async () => {
     setLoading(true);
     setError(null);
     try {
@@ -78,20 +81,69 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
-    loadHome();
+    let ignore = false;
+    Promise.all([getCategories(), getFeaturedProducts()])
+      .then(([cats, featuredData]) => {
+        if (ignore) return;
+        setCategories(cats);
+        setSections(featuredData);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!ignore) {
+          setError(err.message || "Could not load storefront catalog.");
+        }
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
   }, []);
 
-  const handleNewsletterSubmit = (e) => {
+  const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
-    if (!newsletterEmail.trim() || !newsletterEmail.includes("@")) {
+    if (newsletterLoading) return;
+
+    const trimmed = newsletterEmail.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setNewsletterFeedback({
+        type: "error",
+        text: "Please enter a valid email address.",
+      });
       toast.error("Please enter a valid email address.");
       return;
     }
-    toast.success(`Subscribed ${newsletterEmail.trim()} to ${brand.name} updates.`);
-    setNewsletterEmail("");
+
+    setNewsletterLoading(true);
+    setNewsletterFeedback(null);
+
+    try {
+      const res = await subscribeNewsletter(trimmed, "homepage");
+      const msg = res?.message || `Subscribed ${trimmed} to ${brand.name} updates.`;
+      toast.success(msg);
+      setNewsletterFeedback({ type: "success", text: msg });
+      setNewsletterEmail("");
+    } catch (err) {
+      const status = err.response?.status;
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        "Could not subscribe right now. Please try again.";
+      if (status === 409) {
+        toast.info(msg);
+        setNewsletterFeedback({ type: "info", text: msg });
+      } else {
+        toast.error(msg);
+        setNewsletterFeedback({ type: "error", text: msg });
+      }
+    } finally {
+      setNewsletterLoading(false);
+    }
   };
 
   return (
@@ -125,7 +177,7 @@ export default function Home() {
             <div className="grid grid-cols-1 gap-3 border-t border-bone pt-6 text-xs text-muted sm:grid-cols-3">
               <div className="flex items-center gap-2">
                 <Truck className="h-4 w-4 shrink-0 text-primary" />
-                <span>Free delivery ₹5,000+</span>
+                <span>Free delivery ₹1,000+</span>
               </div>
               <div className="flex items-center gap-2">
                 <Wrench className="h-4 w-4 shrink-0 text-primary" />
@@ -382,24 +434,50 @@ export default function Home() {
               Receive buying notes, energy-efficiency tips, and early access to festival offers from {brand.name}.
             </p>
           </div>
-          <form
-            onSubmit={handleNewsletterSubmit}
-            className="flex w-full max-w-md flex-col gap-3 sm:flex-row"
-          >
-            <input
-              id="newsletter-email"
-              name="newsletterEmail"
-              type="email"
-              value={newsletterEmail}
-              onChange={(e) => setNewsletterEmail(e.target.value)}
-              placeholder="Enter your email address"
-              aria-label="Email address for newsletter"
-              className="h-11 flex-1 rounded-[8px] border border-bone bg-surface px-4 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none"
-            />
-            <Button type="submit" variant="primary" className="shrink-0">
-              Subscribe
-            </Button>
-          </form>
+          <div className="w-full max-w-md">
+            <form
+              onSubmit={handleNewsletterSubmit}
+              className="flex w-full flex-col gap-3 sm:flex-row"
+              noValidate
+            >
+              <input
+                id="newsletter-email"
+                name="newsletterEmail"
+                type="email"
+                value={newsletterEmail}
+                disabled={newsletterLoading}
+                onChange={(e) => {
+                  setNewsletterEmail(e.target.value);
+                  if (newsletterFeedback) setNewsletterFeedback(null);
+                }}
+                placeholder="Enter your email address"
+                aria-label="Email address for newsletter"
+                className="h-11 flex-1 rounded-[8px] border border-bone bg-surface px-4 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none disabled:opacity-60"
+              />
+              <Button
+                type="submit"
+                variant="primary"
+                className="shrink-0"
+                isLoading={newsletterLoading}
+                disabled={newsletterLoading}
+              >
+                Subscribe
+              </Button>
+            </form>
+            {newsletterFeedback && (
+              <p
+                className={`mt-2 text-xs font-medium ${
+                  newsletterFeedback.type === "error"
+                    ? "text-sale"
+                    : newsletterFeedback.type === "info"
+                      ? "text-primary"
+                      : "text-success"
+                }`}
+              >
+                {newsletterFeedback.text}
+              </p>
+            )}
+          </div>
         </div>
       </section>
     </div>

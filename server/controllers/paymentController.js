@@ -1,3 +1,4 @@
+
 const crypto = require("crypto");
 const mongoose = require("mongoose");
 
@@ -5,7 +6,6 @@ const { finalizePayment } = require("../services/paymentService");
 const razorpay = require("../config/razorpay");
 const Order = require("../models/Order");
 
-// CREATE RAZORPAY PAYMENT ORDER
 const createPaymentOrder = async (req, res) => {
   try {
     const { orderId } = req.body;
@@ -43,7 +43,12 @@ const createPaymentOrder = async (req, res) => {
       });
     }
 
-    // Reuse an existing Razorpay order if available
+    if (order.paymentExpiresAt && order.paymentExpiresAt <= new Date()) {
+      return res.status(409).json({
+        message: "This payment session has expired. Please place a new order."
+      });
+    }
+
     if (!order.razorpayOrderId) {
       const razorpayOrder = await razorpay.orders.create({
         amount: Math.round(order.totalAmount * 100),
@@ -67,7 +72,6 @@ const createPaymentOrder = async (req, res) => {
       currency: "INR",
       orderId: order._id
     });
-
   } catch (error) {
     console.error("Create Payment Order Error:", error);
 
@@ -77,8 +81,6 @@ const createPaymentOrder = async (req, res) => {
   }
 };
 
-
-// VERIFY RAZORPAY PAYMENT
 const verifyPayment = async (req, res) => {
   try {
     const {
@@ -88,7 +90,6 @@ const verifyPayment = async (req, res) => {
       razorpay_signature
     } = req.body;
 
-    // 1. Validate required fields
     if (
       !orderId ||
       !mongoose.Types.ObjectId.isValid(orderId) ||
@@ -102,7 +103,6 @@ const verifyPayment = async (req, res) => {
       });
     }
 
-    // 2. Find the customer's matching local order
     const order = await Order.findOne({
       _id: orderId,
       user: req.user._id,
@@ -117,13 +117,27 @@ const verifyPayment = async (req, res) => {
       });
     }
 
-    // 3. Generate expected Razorpay signature
+    const secret = process.env.RAZORPAY_KEY_SECRET;
+
+    if (!secret) {
+      throw new Error("Razorpay key secret is not configured");
+    }
+
+    if (
+      typeof razorpay_signature !== "string" ||
+      !/^[a-fA-F0-9]+$/.test(razorpay_signature)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payment signature"
+      });
+    }
+
     const generatedSignature = crypto
-      .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
+      .createHmac("sha256", secret)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest("hex");
 
-    // 4. Compare signatures safely
     const signatureBuffer = Buffer.from(generatedSignature, "hex");
     const receivedBuffer = Buffer.from(razorpay_signature, "hex");
 
@@ -137,12 +151,10 @@ const verifyPayment = async (req, res) => {
       });
     }
 
-    // 5. Fetch payment details directly from Razorpay
     const payment = await razorpay.payments.fetch(
       razorpay_payment_id
     );
 
-    // 6. Verify order, amount, currency and capture status
     if (
       payment.order_id !== razorpay_order_id ||
       payment.status !== "captured" ||
@@ -155,7 +167,6 @@ const verifyPayment = async (req, res) => {
       });
     }
 
-    // 7. Finalize payment using the shared payment service
     const result = await finalizePayment({
       orderId: order._id,
       razorpayOrderId: razorpay_order_id,
@@ -172,7 +183,6 @@ const verifyPayment = async (req, res) => {
       order: result.order,
       refund: result.refund
     });
-
   } catch (error) {
     console.error("Payment Verification Error:", error);
 
@@ -182,7 +192,6 @@ const verifyPayment = async (req, res) => {
     });
   }
 };
-
 
 module.exports = {
   createPaymentOrder,

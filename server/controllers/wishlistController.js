@@ -2,15 +2,27 @@ const mongoose = require("mongoose");
 const Wishlist = require("../models/Wishlist");
 const Product = require("../models/Product");
 
+const WISHLIST_PRODUCT_SELECT =
+  "name brand price originalPrice images rating numReviews stockQuantity isActive";
+
+const formatWishlist = (wishlist) => {
+  const availableProducts = (wishlist?.products || []).filter(
+    (product) => product && product.isActive
+  );
+
+  return {
+    _id: wishlist?._id,
+    products: availableProducts,
+    totalProducts: availableProducts.length,
+  };
+};
+
 // GET: View wishlist
 const getWishlist = async (req, res) => {
   try {
     const wishlist = await Wishlist.findOne({
       user: req.user._id,
-    }).populate(
-      "products",
-      "name brand price originalPrice images rating numReviews isActive"
-    );
+    }).populate("products", WISHLIST_PRODUCT_SELECT);
 
     if (!wishlist) {
       return res.status(200).json({
@@ -22,18 +34,9 @@ const getWishlist = async (req, res) => {
       });
     }
 
-    // Hide products that are no longer active
-    const availableProducts = wishlist.products.filter(
-      (product) => product && product.isActive
-    );
-
     return res.status(200).json({
       message: "Wishlist fetched successfully",
-      wishlist: {
-        _id: wishlist._id,
-        products: availableProducts,
-        totalProducts: availableProducts.length,
-      },
+      wishlist: formatWishlist(wishlist),
     });
   } catch (error) {
     console.error("Get wishlist error:", error);
@@ -82,8 +85,10 @@ const addToWishlist = async (req, res) => {
     );
 
     if (alreadyExists) {
+      await wishlist.populate("products", WISHLIST_PRODUCT_SELECT);
       return res.status(409).json({
         message: "Product is already in your wishlist",
+        wishlist: formatWishlist(wishlist),
       });
     }
 
@@ -91,14 +96,11 @@ const addToWishlist = async (req, res) => {
 
     await wishlist.save();
 
-    await wishlist.populate(
-      "products",
-      "name brand price originalPrice images rating numReviews isActive"
-    );
+    await wishlist.populate("products", WISHLIST_PRODUCT_SELECT);
 
     return res.status(201).json({
       message: "Product added to wishlist successfully",
-      wishlist,
+      wishlist: formatWishlist(wishlist),
     });
   } catch (error) {
     console.error("Add wishlist error:", error);
@@ -143,10 +145,11 @@ const removeFromWishlist = async (req, res) => {
     }
 
     await wishlist.save();
+    await wishlist.populate("products", WISHLIST_PRODUCT_SELECT);
 
     return res.status(200).json({
       message: "Product removed from wishlist successfully",
-      wishlist,
+      wishlist: formatWishlist(wishlist),
     });
   } catch (error) {
     console.error("Remove wishlist error:", error);

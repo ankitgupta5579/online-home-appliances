@@ -1,31 +1,41 @@
+
+const { sendOrderNotification } = require("../services/emailService");
 const mongoose = require("mongoose");
 const crypto = require("crypto");
 
 const Order = require("../models/Order");
 const Cart = require("../models/Cart");
-const Product = require("../models/Product");
 const Address = require("../models/Address");
+const Product = require("../models/Product");
+const User = require("../models/User");
 
 const {
   reserveStock,
   restoreStock
 } = require("../services/stockService");
 
-// Generate a unique-looking order number
-const generateOrderNumber = () => {
-  return `ORD-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-};
+const {
+  validateCouponForUser,
+  reserveCouponForOrder,
+  releaseCouponForOrder
+} = require("../services/couponService");
 
+const generateOrderNumber = () => {
+  return `ORD-${Date.now()}-${crypto
+    .randomBytes(3)
+    .toString("hex")
+    .toUpperCase()}`;
+};
 
 // ORDER PRICE PREVIEW
 const getOrderPreview = async (req, res) => {
   try {
-    // 1. Fetch the logged-in customer's cart
+    const { couponCode } = req.body;
+
     const cart = await Cart.findOne({
       user: req.user._id
     }).populate("items.product");
 
-    // 2. Check whether cart exists
     if (!cart || cart.items.length === 0) {
       return res.status(400).json({
         message: "Your cart is empty"
@@ -34,7 +44,6 @@ const getOrderPreview = async (req, res) => {
 
     let subtotal = 0;
 
-    // 3. Validate products and calculate subtotal
     for (const item of cart.items) {
       const product = item.product;
 
@@ -44,10 +53,7 @@ const getOrderPreview = async (req, res) => {
         });
       }
 
-      if (
-        !Number.isInteger(item.quantity) ||
-        item.quantity <= 0
-      ) {
+      if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
         return res.status(400).json({
           message: "Invalid product quantity"
         });
@@ -62,26 +68,47 @@ const getOrderPreview = async (req, res) => {
       subtotal += product.price * item.quantity;
     }
 
-    // 4. Calculate delivery charge
     const deliveryCharge = subtotal >= 1000 ? 0 : 50;
 
-    // 5. Coupon support is not implemented yet
-    const discount = 0;
+    let discount = 0;
+    let appliedCoupon = null;
+    let couponError = null;
 
-    // 6. Calculate final amount
-    const totalAmount = subtotal + deliveryCharge - discount;
+    if (couponCode) {
+      try {
+        const result = await validateCouponForUser({
+          code: couponCode,
+          userId: req.user._id,
+          subtotal
+        });
 
-    // 7. Return preview
+        discount = result.discount;
+
+        appliedCoupon = {
+          code: result.coupon.code,
+          description: result.coupon.description,
+          discountType: result.coupon.discountType,
+          value: result.coupon.value
+        };
+      } catch (error) {
+        couponError = error.message;
+      }
+    }
+
+    const totalAmount = Math.max(
+      0,
+      subtotal + deliveryCharge - discount
+    );
+
     return res.status(200).json({
       message: "Order preview calculated successfully",
       subtotal,
       discount,
       deliveryCharge,
       totalAmount,
-      appliedCoupon: null,
-      couponError: null
+      appliedCoupon,
+      couponError
     });
-
   } catch (error) {
     console.error("Order Preview Error:", error);
 
@@ -91,22 +118,19 @@ const getOrderPreview = async (req, res) => {
   }
 };
 
-
 // CREATE ORDER
 const createOrder = async (req, res) => {
   const session = await mongoose.startSession();
 
   try {
-    const { addressId, paymentMethod } = req.body;
+    const { addressId, paymentMethod, couponCode } = req.body;
 
-    // 1. Validate address ID
     if (!addressId || !mongoose.Types.ObjectId.isValid(addressId)) {
       return res.status(400).json({
         message: "Please provide a valid address ID"
       });
     }
 
-    // 2. Validate payment method
     if (!["COD", "RAZORPAY"].includes(paymentMethod)) {
       return res.status(400).json({
         message: "Payment method must be COD or RAZORPAY"
@@ -115,10 +139,7 @@ const createOrder = async (req, res) => {
 
     let createdOrder;
 
-    // 3. Start MongoDB transaction
     await session.withTransaction(async () => {
-
-      // 4. Find address belonging to logged-in customer
       const address = await Address.findOne({
         _id: addressId,
         user: req.user._id
@@ -130,7 +151,6 @@ const createOrder = async (req, res) => {
         throw error;
       }
 
-      // 5. Get customer's cart
       const cart = await Cart.findOne({
         user: req.user._id
       })
@@ -149,7 +169,6 @@ const createOrder = async (req, res) => {
       let subtotal = 0;
       const orderItems = [];
 
-      // 6. Validate products and calculate prices
       for (const cartItem of cart.items) {
         const product = cartItem.product;
 
@@ -179,7 +198,6 @@ const createOrder = async (req, res) => {
         }
 
         const lineTotal = product.price * cartItem.quantity;
-
         subtotal += lineTotal;
 
         orderItems.push({
@@ -193,12 +211,28 @@ const createOrder = async (req, res) => {
         });
       }
 
-      // 7. Calculate shipping and total
       const shippingFee = subtotal >= 1000 ? 0 : 50;
-      const discount = 0;
-      const totalAmount = subtotal + shippingFee - discount;
 
-      // 8. Save address snapshot
+      let discount = 0;
+      let appliedCoupon = null;
+
+      if (couponCode) {
+        const result = await validateCouponForUser({
+          code: couponCode,
+          userId: req.user._id,
+          subtotal,
+          session
+        });
+
+        appliedCoupon = result.coupon;
+        discount = result.discount;
+      }
+
+      const totalAmount = Math.max(
+        0,
+        subtotal + shippingFee - discount
+      );
+
       const shippingAddress = {
         fullName: address.fullName,
         phone: address.phone,
@@ -210,7 +244,16 @@ const createOrder = async (req, res) => {
         country: address.country
       };
 
-      // 9. Create order inside transaction
+      const expiryMinutes = Math.max(
+        5,
+        Number(process.env.PAYMENT_EXPIRY_MINUTES || 30)
+      );
+
+      const paymentExpiresAt =
+        paymentMethod === "RAZORPAY"
+          ? new Date(Date.now() + expiryMinutes * 60 * 1000)
+          : null;
+
       const order = new Order({
         orderNumber: generateOrderNumber(),
         user: req.user._id,
@@ -219,22 +262,34 @@ const createOrder = async (req, res) => {
         subtotal,
         shippingFee,
         discount,
+        couponCode: appliedCoupon?.code || null,
+        couponDescription: appliedCoupon?.description || null,
         totalAmount,
         paymentMethod,
         paymentStatus: "PENDING",
         orderStatus:
           paymentMethod === "COD" ? "CONFIRMED" : "PENDING",
+        razorpayOrderId: null,
+        paymentExpiresAt,
         stockDeducted: false,
         stockRestored: false
       });
 
       await order.save({ session });
 
-      // 10. Reserve stock inside the same transaction
+      if (appliedCoupon) {
+        await reserveCouponForOrder({
+          coupon: appliedCoupon,
+          userId: req.user._id,
+          order,
+          discount,
+          paymentMethod,
+          session
+        });
+      }
+
       await reserveStock(order, session);
 
-      // 11. Clear cart only for COD orders
-      // Razorpay orders retain their cart until payment succeeds.
       if (paymentMethod === "COD") {
         cart.items = [];
         await cart.save({ session });
@@ -243,7 +298,34 @@ const createOrder = async (req, res) => {
       createdOrder = order;
     });
 
-    // 12. Return successful response after transaction commits
+    // COD ORDER CONFIRMATION EMAIL
+    // This runs only after the database transaction commits.
+    if (createdOrder.paymentMethod === "COD") {
+      try {
+        const orderWithUser = await Order.findById(createdOrder._id)
+          .populate("user", "name email");
+
+        if (orderWithUser?.user?.email) {
+          await sendOrderNotification({
+            to: orderWithUser.user.email,
+            name: orderWithUser.user.name,
+            order: orderWithUser,
+            event: "ORDER_CONFIRMED"
+          });
+        } else {
+          console.warn(
+            "COD order confirmation email skipped: customer email not found",
+            createdOrder.orderNumber
+          );
+        }
+      } catch (emailError) {
+        console.error(
+          "COD Order Confirmation Email Error:",
+          emailError
+        );
+      }
+    }
+
     return res.status(201).json({
       message: "Order created and stock reserved successfully",
       order: createdOrder
@@ -257,12 +339,10 @@ const createOrder = async (req, res) => {
         ? error.message
         : "Failed to create order"
     });
-
   } finally {
     await session.endSession();
   }
 };
-
 
 // GET LOGGED-IN CUSTOMER'S ORDERS
 const getMyOrders = async (req, res) => {
@@ -275,7 +355,6 @@ const getMyOrders = async (req, res) => {
       totalOrders: orders.length,
       orders
     });
-
   } catch (error) {
     console.error("Get My Orders Error:", error);
 
@@ -285,8 +364,7 @@ const getMyOrders = async (req, res) => {
   }
 };
 
-
-// GET SINGLE ORDER
+// GET SINGLE ORDER FOR CUSTOMER
 const getOrderById = async (req, res) => {
   try {
     const { orderId } = req.params;
@@ -297,7 +375,6 @@ const getOrderById = async (req, res) => {
       });
     }
 
-    // Customers can only access their own orders
     const order = await Order.findOne({
       _id: orderId,
       user: req.user._id
@@ -310,7 +387,6 @@ const getOrderById = async (req, res) => {
     }
 
     return res.status(200).json({ order });
-
   } catch (error) {
     console.error("Get Order Error:", error);
 
@@ -320,6 +396,38 @@ const getOrderById = async (req, res) => {
   }
 };
 
+// ADMIN: GET SINGLE ORDER WITH CUSTOMER DETAILS
+const getAdminOrderById = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({
+        message: "Invalid order ID"
+      });
+    }
+
+    const order = await Order.findById(orderId)
+      .populate("user", "name email");
+
+    if (!order) {
+      return res.status(404).json({
+        message: "Order not found"
+      });
+    }
+
+    return res.status(200).json({
+      message: "Order details fetched successfully",
+      order
+    });
+  } catch (error) {
+    console.error("Admin Get Order Error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch order details"
+    });
+  }
+};
 
 // CANCEL ORDER
 const cancelOrder = async (req, res) => {
@@ -328,7 +436,6 @@ const cancelOrder = async (req, res) => {
   try {
     const { orderId } = req.params;
 
-    // 1. Validate order ID
     if (!mongoose.Types.ObjectId.isValid(orderId)) {
       return res.status(400).json({
         message: "Invalid order ID"
@@ -337,10 +444,7 @@ const cancelOrder = async (req, res) => {
 
     let cancelledOrder;
 
-    // 2. Start transaction
     await session.withTransaction(async () => {
-
-      // 3. Find order belonging to logged-in customer
       const order = await Order.findOne({
         _id: orderId,
         user: req.user._id
@@ -352,7 +456,6 @@ const cancelOrder = async (req, res) => {
         throw error;
       }
 
-      // 4. Check whether order can be cancelled
       if (!["PENDING", "CONFIRMED"].includes(order.orderStatus)) {
         const error = new Error(
           "This order can no longer be cancelled"
@@ -361,7 +464,6 @@ const cancelOrder = async (req, res) => {
         throw error;
       }
 
-      // 5. Prevent cancellation of paid orders
       if (order.paymentStatus === "PAID") {
         const error = new Error(
           "Paid orders require a refund process before cancellation"
@@ -370,23 +472,19 @@ const cancelOrder = async (req, res) => {
         throw error;
       }
 
-      // 6. Restore previously deducted stock
       await restoreStock(order, session);
+      await releaseCouponForOrder(order._id, session);
 
-      // 7. Update order status
       order.orderStatus = "CANCELLED";
-
       await order.save({ session });
 
       cancelledOrder = order;
     });
 
-    // 8. Send response after transaction commits
     return res.status(200).json({
-      message: "Order cancelled and stock restored successfully",
+      message: "Order cancelled, stock restored and coupon released",
       order: cancelledOrder
     });
-
   } catch (error) {
     console.error("Cancel Order Error:", error);
 
@@ -395,34 +493,159 @@ const cancelOrder = async (req, res) => {
         ? error.message
         : "Failed to cancel order"
     });
-
   } finally {
     await session.endSession();
   }
 };
 
+const ORDER_STATUS_FILTERS = [
+  "PENDING",
+  "CONFIRMED",
+  "PROCESSING",
+  "SHIPPED",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+  "CANCELLED"
+];
 
-// ADMIN: GET ALL ORDERS
+const PAYMENT_STATUS_FILTERS = ["PENDING", "PAID", "FAILED", "REFUNDED"];
+
+const escapeRegex = (value) =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const parseDateBound = (rawDate, endOfDay = false) => {
+  if (typeof rawDate !== "string" || !rawDate.trim()) return null;
+  const trimmed = rawDate.trim();
+  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(trimmed);
+  const parsed = isDateOnly
+    ? new Date(`${trimmed}${endOfDay ? "T23:59:59.999" : "T00:00:00.000"}`)
+    : new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+// Pure helper for unit-testable admin order filtering & pagination bounds
+const buildAdminOrderFilter = (query = {}, matchedUserIds = []) => {
+  const filter = {};
+  const status = typeof query.status === "string" ? query.status.trim() : "";
+  const paymentStatus =
+    typeof query.paymentStatus === "string" ? query.paymentStatus.trim() : "";
+  const search = typeof query.search === "string" ? query.search.trim() : "";
+
+  if (status && status.toLowerCase() !== "all") {
+    const normalizedStatus = status.toUpperCase();
+    if (!ORDER_STATUS_FILTERS.includes(normalizedStatus)) {
+      const error = new Error("Invalid order status filter");
+      error.statusCode = 400;
+      throw error;
+    }
+    filter.orderStatus = normalizedStatus;
+  }
+
+  if (paymentStatus && paymentStatus.toLowerCase() !== "all") {
+    const normalizedPaymentStatus = paymentStatus.toUpperCase();
+    if (!PAYMENT_STATUS_FILTERS.includes(normalizedPaymentStatus)) {
+      const error = new Error("Invalid payment status filter");
+      error.statusCode = 400;
+      throw error;
+    }
+    filter.paymentStatus = normalizedPaymentStatus;
+  }
+
+  const fromDate = parseDateBound(query.dateFrom, false);
+  if (query.dateFrom && !fromDate) {
+    const error = new Error("Invalid dateFrom filter");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const toDate = parseDateBound(query.dateTo, true);
+  if (query.dateTo && !toDate) {
+    const error = new Error("Invalid dateTo filter");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (fromDate || toDate) {
+    filter.createdAt = {};
+    if (fromDate) filter.createdAt.$gte = fromDate;
+    if (toDate) filter.createdAt.$lte = toDate;
+  }
+
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), "i");
+    const orClauses = [
+      { orderNumber: regex },
+      { "shippingAddress.fullName": regex },
+      { "shippingAddress.phone": regex }
+    ];
+    if (Array.isArray(matchedUserIds) && matchedUserIds.length > 0) {
+      orClauses.push({ user: { $in: matchedUserIds } });
+    }
+    filter.$or = orClauses;
+  }
+
+  const parsedPage = Number.parseInt(query.page, 10);
+  const parsedLimit = Number.parseInt(query.limit, 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const limit =
+    Number.isFinite(parsedLimit) && parsedLimit > 0
+      ? Math.min(100, parsedLimit)
+      : 20;
+
+  return { filter, page, limit };
+};
+
+// ADMIN: GET PAGINATED & FILTERED ORDERS
 const getAllOrders = async (req, res) => {
   try {
-    const orders = await Order.find()
+    const search =
+      typeof req.query.search === "string" ? req.query.search.trim() : "";
+
+    let matchedUserIds = [];
+    if (search) {
+      const searchRegex = new RegExp(escapeRegex(search), "i");
+      const matchedUsers = await User.find({
+        $or: [{ name: searchRegex }, { email: searchRegex }]
+      })
+        .select("_id")
+        .lean();
+      matchedUserIds = matchedUsers.map((u) => u._id);
+    }
+
+    const { filter, page, limit } = buildAdminOrderFilter(
+      req.query,
+      matchedUserIds
+    );
+
+    const totalOrders = await Order.countDocuments(filter);
+    const totalPages = Math.max(1, Math.ceil(totalOrders / limit));
+    const currentPage = Math.min(page, totalPages);
+    const skip = (currentPage - 1) * limit;
+
+    const orders = await Order.find(filter)
       .populate("user", "name email")
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
 
     return res.status(200).json({
-      totalOrders: orders.length,
+      totalOrders,
+      currentPage,
+      totalPages,
+      limit,
       orders
     });
-
   } catch (error) {
     console.error("Get All Orders Error:", error);
 
-    return res.status(500).json({
-      message: "Failed to fetch all orders"
+    return res.status(error.statusCode || 500).json({
+      message: error.statusCode
+        ? error.message
+        : "Failed to fetch all orders"
     });
   }
 };
-
 
 // ADMIN: UPDATE ORDER STATUS
 const updateOrderStatus = async (req, res) => {
@@ -430,24 +653,25 @@ const updateOrderStatus = async (req, res) => {
 
   try {
     const { orderId } = req.params;
-    const { orderStatus } = req.body;
+    const orderStatus = String(
+      req.body.orderStatus || ""
+    ).toUpperCase();
 
     const allowedStatuses = [
       "CONFIRMED",
       "PROCESSING",
       "SHIPPED",
+      "OUT_FOR_DELIVERY",
       "DELIVERED",
       "CANCELLED"
     ];
 
-    // 1. Validate order ID
     if (!mongoose.Types.ObjectId.isValid(orderId)) {
       return res.status(400).json({
         message: "Invalid order ID"
       });
     }
 
-    // 2. Validate requested status
     if (!allowedStatuses.includes(orderStatus)) {
       return res.status(400).json({
         message: "Invalid order status"
@@ -456,10 +680,7 @@ const updateOrderStatus = async (req, res) => {
 
     let updatedOrder;
 
-    // 3. Start transaction
     await session.withTransaction(async () => {
-
-      // 4. Find order
       const order = await Order.findById(orderId).session(session);
 
       if (!order) {
@@ -468,8 +689,10 @@ const updateOrderStatus = async (req, res) => {
         throw error;
       }
 
-      // 5. Prevent updating cancelled orders
-      if (order.orderStatus === "CANCELLED") {
+      const currentStatus = order.orderStatus;
+
+      // Prevent updates to cancelled orders
+      if (currentStatus === "CANCELLED") {
         const error = new Error(
           "A cancelled order cannot be updated"
         );
@@ -477,9 +700,26 @@ const updateOrderStatus = async (req, res) => {
         throw error;
       }
 
-      // 6. Handle admin cancellation
-      if (orderStatus === "CANCELLED") {
+      // Prevent updates to delivered orders
+      if (currentStatus === "DELIVERED") {
+        const error = new Error(
+          "A delivered order cannot be updated"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
 
+      // Prevent changing to the same status
+      if (currentStatus === orderStatus) {
+        const error = new Error(
+          "Order already has this status"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      // CANCEL ORDER
+      if (orderStatus === "CANCELLED") {
         if (order.paymentStatus === "PAID") {
           const error = new Error(
             "Paid orders require a refund process before cancellation"
@@ -488,7 +728,7 @@ const updateOrderStatus = async (req, res) => {
           throw error;
         }
 
-        if (!["PENDING", "CONFIRMED"].includes(order.orderStatus)) {
+        if (!["PENDING", "CONFIRMED"].includes(currentStatus)) {
           const error = new Error(
             "This order can no longer be cancelled"
           );
@@ -496,11 +736,49 @@ const updateOrderStatus = async (req, res) => {
           throw error;
         }
 
-        // Restore stock inside the transaction
         await restoreStock(order, session);
+        await releaseCouponForOrder(order._id, session);
+
+        order.orderStatus = "CANCELLED";
+
+        await order.save({ session });
+
+        updatedOrder = order;
+        return;
       }
 
-      // 7. Update order status
+      // RAZORPAY PAYMENT VALIDATION
+      // COD orders are allowed to proceed with pending payment.
+      if (
+        order.paymentMethod === "RAZORPAY" &&
+        order.paymentStatus !== "PAID"
+      ) {
+        const error = new Error(
+          "Razorpay payment must be completed before order fulfilment"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      // VALID ORDER STATUS TRANSITIONS
+      const validTransitions = {
+        PENDING: ["CONFIRMED"],
+        CONFIRMED: ["PROCESSING"],
+        PROCESSING: ["SHIPPED"],
+        SHIPPED: ["OUT_FOR_DELIVERY"],
+        OUT_FOR_DELIVERY: ["DELIVERED"]
+      };
+
+      const nextStatuses = validTransitions[currentStatus] || [];
+
+      if (!nextStatuses.includes(orderStatus)) {
+        const error = new Error(
+          `Invalid order status transition: ${currentStatus} to ${orderStatus}`
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
       order.orderStatus = orderStatus;
 
       await order.save({ session });
@@ -508,11 +786,11 @@ const updateOrderStatus = async (req, res) => {
       updatedOrder = order;
     });
 
-    // 8. Send response after transaction commits
     return res.status(200).json({
-      message: orderStatus === "CANCELLED"
-        ? "Order cancelled and stock restored successfully"
-        : "Order status updated successfully",
+      message:
+        orderStatus === "CANCELLED"
+          ? "Order cancelled, stock restored and coupon released"
+          : "Order status updated successfully",
       order: updatedOrder
     });
 
@@ -530,13 +808,446 @@ const updateOrderStatus = async (req, res) => {
   }
 };
 
+// ADMIN: MARK A COD ORDER AS PAID
+const markCodOrderAsPaid = async (req, res) => {
+  const session = await mongoose.startSession();
+
+  try {
+    const { orderId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({
+        message: "Invalid order ID"
+      });
+    }
+
+    let updatedOrder;
+
+    await session.withTransaction(async () => {
+      const order = await Order.findById(orderId).session(session);
+
+      if (!order) {
+        const error = new Error("Order not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (order.paymentMethod !== "COD") {
+        const error = new Error(
+          "Only Cash on Delivery orders can be manually marked as paid"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if (order.orderStatus === "CANCELLED") {
+        const error = new Error(
+          "A cancelled order cannot be marked as paid"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if (order.paymentStatus === "PAID") {
+        const error = new Error("This order is already marked as paid");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      order.paymentStatus = "PAID";
+      await order.save({ session });
+
+      updatedOrder = order;
+    });
+
+    return res.status(200).json({
+      message: "COD payment marked as paid successfully",
+      order: updatedOrder
+    });
+  } catch (error) {
+    console.error("Mark COD Order As Paid Error:", error);
+
+    return res.status(error.statusCode || 500).json({
+      message: error.statusCode
+        ? error.message
+        : "Failed to mark COD payment as paid"
+    });
+  } finally {
+    await session.endSession();
+  }
+};
+
+// ADMIN: GET STORE ANALYTICS FROM REAL DATABASE RECORDS
+const getAdminAnalytics = async (req, res) => {
+  try {
+    const range = ["30d", "90d", "180d"].includes(req.query.range)
+      ? req.query.range
+      : "180d";
+
+    const now = new Date();
+    let startDate;
+    let buckets = [];
+
+    if (range === "30d") {
+      startDate = new Date(now);
+      startDate.setDate(startDate.getDate() - 28);
+      startDate.setHours(0, 0, 0, 0);
+
+      buckets = Array.from({ length: 4 }, (_, index) => {
+        const bucketStart = new Date(startDate);
+        bucketStart.setDate(startDate.getDate() + index * 7);
+        const bucketEnd = new Date(bucketStart);
+        bucketEnd.setDate(bucketStart.getDate() + 7);
+        return {
+          label: `Wk ${index + 1}`,
+          start: bucketStart,
+          end: bucketEnd,
+          revenue: 0,
+          orders: 0
+        };
+      });
+    } else {
+      const monthCount = range === "90d" ? 3 : 6;
+      startDate = new Date(
+        now.getFullYear(),
+        now.getMonth() - (monthCount - 1),
+        1
+      );
+
+      buckets = Array.from({ length: monthCount }, (_, index) => {
+        const date = new Date(
+          now.getFullYear(),
+          now.getMonth() - (monthCount - 1 - index),
+          1
+        );
+        const nextMonth = new Date(
+          date.getFullYear(),
+          date.getMonth() + 1,
+          1
+        );
+
+        return {
+          label: date.toLocaleString("en-IN", { month: "short" }),
+          start: date,
+          end: nextMonth,
+          revenue: 0,
+          orders: 0
+        };
+      });
+    }
+
+    const ordersInRange = await Order.find({
+      createdAt: { $gte: startDate }
+    })
+      .select("totalAmount paymentMethod paymentStatus orderStatus items createdAt")
+      .lean();
+
+    const productUnitsMap = new Map();
+
+    const summary = {
+      paidRevenue: 0,
+      pendingCodAmount: 0,
+      totalOrders: 0,
+      activeOrders: 0,
+      cancelledOrders: 0,
+      paidOrders: 0,
+      pendingOrders: 0
+    };
+
+    const paymentBreakdown = {
+      cod: { orders: 0, paidRevenue: 0, pendingRevenue: 0 },
+      razorpay: { orders: 0, paidRevenue: 0, pendingRevenue: 0 }
+    };
+
+    const statusBreakdown = {
+      PENDING: 0,
+      CONFIRMED: 0,
+      PROCESSING: 0,
+      SHIPPED: 0,
+      OUT_FOR_DELIVERY: 0,
+      DELIVERED: 0,
+      CANCELLED: 0
+    };
+
+    for (const order of ordersInRange) {
+      summary.totalOrders += 1;
+
+      const statusKey = String(
+        order.orderStatus || "PENDING"
+      ).toUpperCase();
+
+      if (Object.prototype.hasOwnProperty.call(statusBreakdown, statusKey)) {
+        statusBreakdown[statusKey] += 1;
+      }
+
+      if (statusKey === "CANCELLED") {
+        summary.cancelledOrders += 1;
+        continue;
+      }
+
+      summary.activeOrders += 1;
+
+      const amount = Number(order.totalAmount || 0);
+      const isPaid = order.paymentStatus === "PAID";
+      const isPending = order.paymentStatus === "PENDING";
+      const isCod = order.paymentMethod === "COD";
+      const isRazorpay = order.paymentMethod === "RAZORPAY";
+
+      if (isPaid) {
+        summary.paidRevenue += amount;
+        summary.paidOrders += 1;
+      } else if (isPending) {
+        summary.pendingOrders += 1;
+
+        if (isCod) {
+          summary.pendingCodAmount += amount;
+        }
+      }
+
+      if (isCod) {
+        paymentBreakdown.cod.orders += 1;
+
+        if (isPaid) {
+          paymentBreakdown.cod.paidRevenue += amount;
+        } else if (isPending) {
+          paymentBreakdown.cod.pendingRevenue += amount;
+        }
+      } else if (isRazorpay) {
+        paymentBreakdown.razorpay.orders += 1;
+
+        if (isPaid) {
+          paymentBreakdown.razorpay.paidRevenue += amount;
+        } else if (isPending) {
+          paymentBreakdown.razorpay.pendingRevenue += amount;
+        }
+      }
+
+      const createdAt = new Date(order.createdAt);
+
+      const bucket = buckets.find(
+        (b) => createdAt >= b.start && createdAt < b.end
+      );
+
+      if (bucket) {
+        bucket.orders += 1;
+
+        if (isPaid) {
+          bucket.revenue += amount;
+        }
+      }
+
+      if (isPaid || (isCod && isPending)) {
+        for (const item of order.items || []) {
+          const prodId = String(item.product || "");
+
+          if (!prodId) continue;
+
+          const prev = productUnitsMap.get(prodId) || {
+            productId: prodId,
+            name: item.name || "Product",
+            units: 0,
+            paidRevenue: 0
+          };
+
+          prev.units += Number(item.quantity || 0);
+
+          if (isPaid) {
+            prev.paidRevenue += Number(
+              item.lineTotal ?? item.price * item.quantity ?? 0
+            );
+          }
+
+          productUnitsMap.set(prodId, prev);
+        }
+      }
+    }
+
+    const bestSelling = [...productUnitsMap.values()]
+      .sort((a, b) => b.units - a.units)
+      .slice(0, 5)
+      .map(({ name, units }) => ({ name, units }));
+
+    const productIds = [...productUnitsMap.keys()].filter((id) =>
+      mongoose.Types.ObjectId.isValid(id)
+    );
+
+    const productDocs = productIds.length
+      ? await Product.find({ _id: { $in: productIds } })
+          .populate("category", "name")
+          .select("category")
+          .lean()
+      : [];
+
+    const categoryByProductId = new Map();
+
+    for (const prod of productDocs) {
+      categoryByProductId.set(
+        String(prod._id),
+        prod.category?.name || "Uncategorized"
+      );
+    }
+
+    const categorySalesMap = new Map();
+
+    for (const entry of productUnitsMap.values()) {
+      if (entry.paidRevenue <= 0) continue;
+
+      const catName =
+        categoryByProductId.get(entry.productId) || "Other Appliances";
+
+      categorySalesMap.set(
+        catName,
+        (categorySalesMap.get(catName) || 0) + entry.paidRevenue
+      );
+    }
+
+    const categorySales = [...categorySalesMap.entries()]
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+
+    // Store-wide dashboard overview & top/recent summaries executed in MongoDB
+    const [
+      overviewAgg,
+      totalCustomers,
+      totalProducts,
+      mostReviewedDocs,
+      recentOrders,
+      recentCustomerDocs
+    ] = await Promise.all([
+      Order.aggregate([
+        {
+          $group: {
+            _id: null,
+            totalOrders: { $sum: 1 },
+            pendingOrders: {
+              $sum: {
+                $cond: [{ $eq: ["$orderStatus", "PENDING"] }, 1, 0]
+              }
+            },
+            paidRevenue: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: ["$paymentStatus", "PAID"] },
+                      { $ne: ["$orderStatus", "CANCELLED"] }
+                    ]
+                  },
+                  "$totalAmount",
+                  0
+                ]
+              }
+            }
+          }
+        }
+      ]),
+      User.countDocuments({ role: "customer" }),
+      Product.countDocuments(),
+      Product.find()
+        .sort({ numReviews: -1, rating: -1, createdAt: -1 })
+        .limit(5)
+        .select("name brand price numReviews rating")
+        .lean(),
+      Order.find()
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .populate("user", "name email")
+        .select(
+          "orderNumber user shippingAddress orderStatus paymentStatus paymentMethod totalAmount createdAt"
+        )
+        .lean(),
+      User.find({ role: "customer" })
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .select("name email createdAt")
+        .lean()
+    ]);
+
+    const recentCustomerIds = recentCustomerDocs.map((c) => c._id);
+    const customerOrderStats = recentCustomerIds.length
+      ? await Order.aggregate([
+          { $match: { user: { $in: recentCustomerIds } } },
+          { $sort: { createdAt: -1 } },
+          {
+            $group: {
+              _id: "$user",
+              ordersCount: { $sum: 1 },
+              city: { $first: "$shippingAddress.city" }
+            }
+          }
+        ])
+      : [];
+
+    const statsByCustomerId = new Map(
+      customerOrderStats.map((entry) => [String(entry._id), entry])
+    );
+
+    const recentCustomers = recentCustomerDocs.map((customer) => {
+      const stats = statsByCustomerId.get(String(customer._id));
+      return {
+        _id: customer._id,
+        name: customer.name,
+        email: customer.email,
+        joinedAt: customer.createdAt,
+        ordersCount: stats?.ordersCount ?? 0,
+        city: stats?.city || ""
+      };
+    });
+
+    const mostReviewedProducts = mostReviewedDocs.map((product) => ({
+      _id: product._id,
+      name: product.name,
+      brand: product.brand,
+      price: product.price,
+      rating: product.rating ?? 0,
+      reviewCount: product.numReviews ?? 0
+    }));
+
+    const overviewStats = overviewAgg[0] || {};
+    const overview = {
+      paidRevenue: Number(overviewStats.paidRevenue || 0),
+      totalOrders: Number(overviewStats.totalOrders || 0),
+      pendingOrders: Number(overviewStats.pendingOrders || 0),
+      totalCustomers,
+      totalProducts
+    };
+
+    return res.status(200).json({
+      range,
+      summary,
+      overview,
+      paymentBreakdown,
+      statusBreakdown,
+      series: buckets.map(({ label, revenue, orders }) => ({
+        label,
+        revenue,
+        orders
+      })),
+      bestSelling,
+      categorySales,
+      mostReviewedProducts,
+      recentOrders,
+      recentCustomers
+    });
+  } catch (error) {
+    console.error("Admin Analytics Error:", error);
+
+    return res.status(500).json({
+      message: "Failed to load analytics"
+    });
+  }
+};
 
 module.exports = {
   createOrder,
   getOrderPreview,
   getMyOrders,
   getOrderById,
+  getAdminOrderById,
   cancelOrder,
   getAllOrders,
-  updateOrderStatus
+  getAdminAnalytics,
+  updateOrderStatus,
+  markCodOrderAsPaid,
+  buildAdminOrderFilter
 };

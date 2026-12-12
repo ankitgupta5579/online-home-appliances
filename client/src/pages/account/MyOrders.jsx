@@ -6,19 +6,14 @@ import { useAuth } from "../../hooks/useAuth";
 import { getMyOrders } from "../../services/orderService";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
+import {
+  formatOrderStatus,
+  getOrderStatusBadgeClass,
+} from "../../utils/orderStatus";
 import { usePageTitle } from "../../utils/usePageTitle";
 import { SkeletonBlock } from "../../components/common/Loader";
 import EmptyState from "../../components/common/EmptyState";
 import ErrorState from "../../components/common/ErrorState";
-
-const STATUS_BADGE = {
-  delivered: "bg-success/15 text-success",
-  cancelled: "bg-sale/10 text-sale",
-  shipped: "bg-primary/10 text-primary",
-  processing: "bg-accent/15 text-accent",
-  confirmed: "bg-bone text-ink",
-  pending: "bg-bone text-muted",
-};
 
 export default function MyOrders() {
   usePageTitle("My Orders");
@@ -148,11 +143,11 @@ export default function MyOrders() {
 
               <div className="flex flex-wrap items-center gap-3">
                 <span
-                  className={`rounded-[6px] px-2.5 py-1 text-xs font-semibold capitalize ${
-                    STATUS_BADGE[status] || "bg-bone text-ink"
-                  }`}
+                  className={`rounded-[6px] px-2.5 py-1 text-xs font-semibold ${getOrderStatusBadgeClass(
+                    status
+                  )}`}
                 >
-                  {status}
+                  {formatOrderStatus(status)}
                 </span>
 
                 <span className="text-sm font-bold text-ink">

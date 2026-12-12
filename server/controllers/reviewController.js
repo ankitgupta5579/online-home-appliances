@@ -4,6 +4,35 @@ const Review = require("../models/Review");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
 
+const recalculateProductRating = async (productId) => {
+    const ratingStats = await Review.aggregate([
+        {
+            $match: {
+                product: new mongoose.Types.ObjectId(productId),
+                status: "approved",
+            },
+        },
+        {
+            $group: {
+                _id: "$product",
+                averageRating: { $avg: "$rating" },
+                totalReviews: { $sum: 1 },
+            },
+        },
+    ]);
+
+    const stats = ratingStats[0];
+    const rating = stats ? Number(stats.averageRating.toFixed(1)) : 0;
+    const numReviews = stats ? stats.totalReviews : 0;
+
+    await Product.findByIdAndUpdate(productId, {
+        rating,
+        numReviews,
+    });
+
+    return { rating, numReviews };
+};
+
 // ==========================================
 // GET ALL REVIEWS FOR A PRODUCT
 // ==========================================
@@ -219,42 +248,19 @@ const createReview = async (req, res) => {
         });
 
         // ======================================
-        // RECALCULATE PRODUCT RATING
+        // RECALCULATE APPROVED PRODUCT RATING
         // ======================================
 
-        const ratingStats = await Review.aggregate([
-            {
-                $match: {
-                    product: new mongoose.Types.ObjectId(productId),
-                },
-            },
-            {
-                $group: {
-                    _id: "$product",
-                    averageRating: {
-                        $avg: "$rating",
-                    },
-                    totalReviews: {
-                        $sum: 1,
-                    },
-                },
-            },
-        ]);
-
-        const stats = ratingStats[0];
-
-        await Product.findByIdAndUpdate(productId, {
-            rating: Number(stats.averageRating.toFixed(1)),
-            numReviews: stats.totalReviews,
-        });
+        const { rating: avgRating, numReviews } =
+            await recalculateProductRating(productId);
 
         await review.populate("user", "name");
 
         return res.status(201).json({
-            message: "Review submitted successfully",
+            message: "Review submitted successfully for moderation",
             review,
-            rating: Number(stats.averageRating.toFixed(1)),
-            numReviews: stats.totalReviews,
+            rating: avgRating,
+            numReviews,
         });
     } catch (error) {
         if (error.code === 11000) {
@@ -339,6 +345,10 @@ const updateReviewStatus = async (req, res) => {
       });
     }
 
+    if (review.product?._id) {
+      await recalculateProductRating(review.product._id);
+    }
+
     return res.status(200).json({
       message: `Review ${status} successfully`,
       review: {
@@ -376,6 +386,10 @@ const deleteReview = async (req, res) => {
       return res.status(404).json({
         message: "Review not found",
       });
+    }
+
+    if (review.product) {
+      await recalculateProductRating(review.product);
     }
 
     return res.status(200).json({

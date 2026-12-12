@@ -31,7 +31,7 @@ import {
 
 import { usePageTitle } from "../utils/usePageTitle";
 import { useCart } from "../hooks/useCart";
-import { useWishlist } from "../context/WishlistContext";
+import { useWishlist } from "../hooks/useWishlist";
 import { useAuth } from "../hooks/useAuth";
 
 import ProductGallery from "../components/products/ProductGallery";
@@ -195,25 +195,21 @@ export default function ProductDetails() {
 
       const createdReview = response.review;
 
-      // Add newly created review to the page
-      setReviews((prev) => [createdReview, ...prev]);
-
-      // Update product rating and review count
-      setProduct((prev) => ({
-        ...prev,
-        rating: response.rating,
-        numReviews: response.numReviews,
-        reviewCount: response.numReviews,
-      }));
-
-      // Hide the review form after successful submission
-      setReviewEligibility({
-        canReview: false,
-        reason: "ALREADY_REVIEWED",
-        message: "You have already reviewed this product.",
-      });
-
-      toast.success("Thank you for sharing your review.");
+      if (createdReview?.status === "approved") {
+        setReviews((prev) => [createdReview, ...prev]);
+        setProduct((prev) => ({
+          ...prev,
+          rating: response.rating,
+          numReviews: response.numReviews,
+          reviewCount: response.numReviews,
+        }));
+        toast.success("Thank you for sharing your review.");
+      } else {
+        toast.success(
+          response.message ||
+            "Thank you! Your review has been submitted for moderation."
+        );
+      }
 
       reset({
         rating: 5,
@@ -319,6 +315,12 @@ export default function ProductDetails() {
           <ProductGallery
             images={product.images}
             productName={product.name}
+            brand={product.brand}
+            category={
+              typeof product.category === "object"
+                ? product.category?.name || ""
+                : product.category || ""
+            }
           />
         </div>
 
@@ -463,9 +465,11 @@ export default function ProductDetails() {
               size="lg"
               disabled={!inStock}
               className="w-full"
-              onClick={() => {
-                addItem(product, quantity);
-                navigate("/checkout");
+              onClick={async () => {
+                const added = await addItem(product, quantity);
+                if (added) {
+                  navigate("/checkout");
+                }
               }}
             >
               Buy now

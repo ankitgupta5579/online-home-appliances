@@ -1,17 +1,26 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { TOKEN_COOKIE_NAME } = require("./csrfMiddleware");
+
+const extractToken = (req) => {
+    if (req.cookies && req.cookies[TOKEN_COOKIE_NAME]) {
+        return req.cookies[TOKEN_COOKIE_NAME];
+    }
+
+    if (
+        req.headers.authorization &&
+        req.headers.authorization.startsWith("Bearer ")
+    ) {
+        return req.headers.authorization.split(" ")[1];
+    }
+
+    return null;
+};
 
 // Verify user authentication
 const protect = async (req, res, next) => {
     try {
-        let token;
-        // Check authorization header
-        if (
-            req.headers.authorization &&
-            req.headers.authorization.startsWith("Bearer ")
-        ) {
-            token = req.headers.authorization.split(" ")[1];
-        }
+        const token = extractToken(req);
 
         if (!token) {
             return res.status(401).json({
@@ -28,16 +37,23 @@ const protect = async (req, res, next) => {
         // Find user from database
         const user = await User.findById(decoded.id).select("-password");
 
-        // Block suspended customers, including users with existing JWT tokens
-            if (user.role === "customer" && !user.isActive) {
-                return res.status(403).json({
-                    message: "Your account has been suspended. Please contact support."
-                });
-            }
-
         if (!user) {
             return res.status(401).json({
                 message: "User no longer exists"
+            });
+        }
+
+        // Invalidate tokens issued prior to a password reset
+        if ((decoded.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
+            return res.status(401).json({
+                message: "Session invalidated. Please sign in again."
+            });
+        }
+
+        // Block suspended accounts, including users with existing JWT tokens
+        if (user.isActive === false) {
+            return res.status(403).json({
+                message: "Your account has been suspended. Please contact support."
             });
         }
 
@@ -46,7 +62,7 @@ const protect = async (req, res, next) => {
 
         next();
 
-    } catch (error) {
+    } catch {
         return res.status(401).json({
             message: "Not authorized. Invalid or expired token."
         });
@@ -67,7 +83,34 @@ const authorizeRoles = (...allowedRoles) => {
     };
 };
 
+// Attach user if a valid token is present; otherwise continue anonymously
+const optionalProtect = async (req, res, next) => {
+    try {
+        const token = extractToken(req);
+
+        if (!token) {
+            return next();
+        }
+
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const user = await User.findById(decoded.id).select("-password");
+
+        if (
+            user &&
+            user.isActive !== false &&
+            (decoded.tokenVersion ?? 0) === (user.tokenVersion ?? 0)
+        ) {
+            req.user = user;
+        }
+    } catch {
+        // Ignore invalid/expired optional tokens on public routes
+    }
+
+    return next();
+};
+
 module.exports = {
     protect,
+    optionalProtect,
     authorizeRoles
 };

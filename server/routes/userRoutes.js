@@ -8,6 +8,7 @@ const {
 
 const {
   getUserProfile,
+  updateUserProfile,
   getAllCustomers,
   getCustomerDetails,
   toggleCustomerStatus
@@ -15,6 +16,7 @@ const {
 
 // Logged-in user profile
 router.get("/profile", protect, getUserProfile);
+router.put("/profile", protect, updateUserProfile);
 
 // Admin-only customer management
 router.get(

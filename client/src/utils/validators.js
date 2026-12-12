@@ -5,7 +5,10 @@ export const indianPinRegex = /^[1-9]\d{5}$/;
 
 export const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .max(128, "Password is too long"),
 });
 
 export const registerSchema = z
@@ -18,8 +21,8 @@ export const registerSchema = z
       .regex(indianPhoneRegex, "Enter a valid 10-digit Indian mobile number"),
     password: z
       .string()
-      .min(6, "Password must be at least 6 characters")
-      .max(64, "Password is too long"),
+      .min(8, "Password must be at least 8 characters")
+      .max(128, "Password must be at most 128 characters"),
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -30,6 +33,19 @@ export const registerSchema = z
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
 });
+
+export const resetPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters")
+      .max(128, "Password must be at most 128 characters"),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
 
 export const addressSchema = z.object({
   label: z.string().trim().min(2, "Label is required (e.g., Home, Office)"),
@@ -67,21 +83,51 @@ export const profileSchema = z.object({
     .regex(indianPhoneRegex, "Enter a valid 10-digit Indian mobile number"),
 });
 
+
 export const couponSchema = z.object({
   code: z
     .string()
     .trim()
     .min(3, "Code must be at least 3 characters")
     .max(20)
-    .transform((v) => v.toUpperCase()),
-  description: z.string().trim().min(5, "Description is required"),
+    .transform((value) => value.toUpperCase()),
+
+  description: z
+    .string()
+    .min(5, "Description is required"),
+
   discountType: z.enum(["percent", "flat"]),
-  value: z.coerce.number().positive("Value must be greater than 0"),
-  minOrderAmount: z.coerce.number().min(0, "Minimum order cannot be negative"),
-  maxDiscount: z.coerce.number().min(0).optional(),
+
+  value: z.coerce
+    .number()
+    .positive("Value must be greater than 0"),
+
+  minOrderAmount: z.coerce
+    .number()
+    .min(0, "Minimum order cannot be negative"),
+
+  maxDiscount: z.preprocess(
+    (value) =>
+      value === "" || value == null ? null : Number(value),
+    z.number().positive().nullable()
+  ).optional(),
+
+  usageLimit: z.preprocess(
+    (value) =>
+      value === "" || value == null ? null : Number(value),
+    z.number().int().positive().nullable()
+  ).optional(),
+
+  perUserLimit: z.coerce
+    .number()
+    .int()
+    .positive(),
+
   expiresAt: z.string().min(1, "Expiry date is required"),
+
   isActive: z.boolean().default(true),
 });
+
 
 export const productFormSchema = z.object({
   name: z.string().trim().min(3, "Product name is required"),
@@ -91,5 +137,6 @@ export const productFormSchema = z.object({
   price: z.coerce.number().positive("Price must be positive"),
   originalPrice: z.coerce.number().positive("Original price must be positive"),
   stockQuantity: z.coerce.number().int().min(0, "Stock cannot be negative"),
+  isFeatured: z.boolean().default(false),
   isActive: z.boolean().default(true),
 });

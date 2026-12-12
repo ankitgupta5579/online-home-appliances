@@ -1,3 +1,4 @@
+
 import {
   useCallback,
   useEffect,
@@ -48,6 +49,8 @@ export function CartProvider({ children }) {
     async function synchronizeCart() {
       if (!isAuthenticated) {
         setItems(readInitialCart());
+        setAppliedCoupon(null);
+        setCouponDiscount(0);
         return;
       }
 
@@ -131,6 +134,7 @@ export function CartProvider({ children }) {
     }
   }, [appliedCoupon]);
 
+  // Calculate subtotal.
   const subtotal = useMemo(
     () =>
       items.reduce(
@@ -140,7 +144,7 @@ export function CartProvider({ children }) {
     [items]
   );
 
-  // Validate the coupon whenever the subtotal changes.
+  // Revalidate the coupon whenever the subtotal changes.
   useEffect(() => {
     let active = true;
 
@@ -150,10 +154,15 @@ export function CartProvider({ children }) {
         return;
       }
 
+      // Coupon validation requires an authenticated customer.
+      if (!isAuthenticated || isInitializing) {
+        setCouponDiscount(0);
+        return;
+      }
+
       try {
         const res = await couponService.validateCoupon(
-          appliedCoupon.code,
-          subtotal
+          appliedCoupon.code
         );
 
         if (!active) return;
@@ -164,8 +173,11 @@ export function CartProvider({ children }) {
           setCouponDiscount(0);
           setAppliedCoupon(null);
         }
-      } catch {
-        if (active) setCouponDiscount(0);
+      } catch (error) {
+        if (active) {
+          setCouponDiscount(0);
+          console.error("Coupon revalidation failed:", error);
+        }
       }
     }
 
@@ -174,7 +186,12 @@ export function CartProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [appliedCoupon?.code, subtotal]);
+  }, [
+    appliedCoupon?.code,
+    subtotal,
+    isAuthenticated,
+    isInitializing,
+  ]);
 
   const itemCount = useMemo(
     () =>
@@ -192,7 +209,7 @@ export function CartProvider({ children }) {
 
       if (maxStock <= 0) {
         toast.error("This appliance is currently out of stock.");
-        return;
+        return false;
       }
 
       if (isAuthenticated) {
@@ -204,15 +221,23 @@ export function CartProvider({ children }) {
 
           setItems(cart.items || []);
           toast.success("Added to cart");
+          return true;
         } catch (error) {
           toast.error(
             error.response?.data?.message ||
               "Unable to add product to cart."
           );
+          return false;
         }
-
-        return;
       }
+
+      const rawImage = product.images?.[0];
+      const normalizedImage =
+        typeof rawImage === "string" ? rawImage : rawImage?.url || "";
+      const normalizedCategory =
+        typeof product.category === "object"
+          ? product.category?.name || ""
+          : product.category || "";
 
       setItems((prev) => {
         const existing = prev.find(
@@ -242,16 +267,17 @@ export function CartProvider({ children }) {
             _id: product._id,
             name: product.name,
             brand: product.brand,
-            category: product.category,
+            category: normalizedCategory,
             price: product.price,
             originalPrice: product.originalPrice,
             discount: product.discount,
-            image: product.images?.[0] || "",
+            image: normalizedImage,
             stockQuantity: maxStock,
             quantity: Math.min(maxStock, quantity),
           },
         ];
       });
+      return true;
     },
     [isAuthenticated]
   );
@@ -349,10 +375,15 @@ export function CartProvider({ children }) {
   // Apply a coupon.
   const applyCoupon = useCallback(
     async (code) => {
-      const res = await couponService.validateCoupon(
-        code,
-        subtotal
-      );
+      if (!isAuthenticated) {
+        throw new Error("Please log in to apply a coupon.");
+      }
+
+      if (subtotal <= 0) {
+        throw new Error("Add products to your cart first.");
+      }
+
+      const res = await couponService.validateCoupon(code);
 
       if (!res.valid) {
         throw new Error(res.message || "Invalid coupon");
@@ -361,11 +392,11 @@ export function CartProvider({ children }) {
       setAppliedCoupon(res.coupon);
       setCouponDiscount(res.discountAmount);
 
-      toast.success(res.message);
+      toast.success(res.message || "Coupon applied successfully");
 
       return res;
     },
-    [subtotal]
+    [subtotal, isAuthenticated]
   );
 
   // Remove an applied coupon.
@@ -375,9 +406,9 @@ export function CartProvider({ children }) {
     toast.success("Coupon removed");
   }, []);
 
-  // Existing frontend delivery calculation.
+  // Match backend shipping rule: free above ₹1,000, else ₹50.
   const estimatedDelivery =
-    subtotal >= 5000 || subtotal === 0 ? 0 : 299;
+    subtotal >= 1000 || subtotal === 0 ? 0 : 50;
 
   const estimatedTotal = Math.max(
     0,

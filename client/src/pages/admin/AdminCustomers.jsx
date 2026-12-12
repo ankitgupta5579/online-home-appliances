@@ -10,6 +10,7 @@ import {
 
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDate } from "../../utils/formatDate";
+import { formatOrderStatus } from "../../utils/orderStatus";
 import { usePageTitle } from "../../utils/usePageTitle";
 
 import DataTable from "../../components/admin/DataTable";
@@ -341,7 +342,8 @@ export default function AdminCustomers() {
                         </p>
 
                         <p className="text-xs text-muted">
-                          {formatDate(order.createdAt)} · {order.orderStatus}
+                          {formatDate(order.createdAt)} ·{" "}
+                          {formatOrderStatus(order.orderStatus)}
                         </p>
                       </div>
 

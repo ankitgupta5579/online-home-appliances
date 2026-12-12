@@ -37,12 +37,37 @@ const userSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true
+    },
+
+    // Password reset & session invalidation fields
+    resetPasswordToken: {
+      type: String,
+      default: null,
+      select: false
+    },
+
+    resetPasswordExpires: {
+      type: Date,
+      default: null,
+      select: false
+    },
+
+    tokenVersion: {
+      type: Number,
+      default: 0
+    },
+
+    passwordChangedAt: {
+      type: Date,
+      default: null
     }
   },
   {
     timestamps: true
   }
 );
+
+userSchema.index({ resetPasswordToken: 1 }, { sparse: true });
 
 const User = mongoose.model("User", userSchema);
 

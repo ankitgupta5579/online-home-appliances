@@ -1,10 +1,7 @@
-import api, { USE_MOCK, mockRequest, setAuthToken } from "./api";
 
-// NOTE: localStorage is not a secure token store; HTTP-only secure cookies are the production goal.
-const TOKEN_KEY = "nivaas_auth_token";
-const USER_KEY = "nivaas_auth_user";
+import api, { USE_MOCK, mockRequest, setCsrfToken } from "./api";
 
-// In-memory mock user registry (passwords are never persisted to browser storage)
+// In-memory mock user registry (only used when VITE_USE_MOCK=true)
 const MOCK_ACCOUNTS = [
   {
     id: "cust-1",
@@ -24,64 +21,57 @@ const MOCK_ACCOUNTS = [
   },
 ];
 
-export function getStoredToken() {
-  try {
-    return localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
+let mockSessionUser = null;
 
-export function getStoredUser() {
-  try {
-    const raw = localStorage.getItem(USER_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
+const isValidPasswordLength = (password) =>
+  typeof password === "string" &&
+  password.length >= 8 &&
+  password.length <= 128;
 
-export function persistSession(token, user) {
-  try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
-  } catch {
-    // Ignore storage quota errors
-  }
-  setAuthToken(token);
-}
-
-export function clearSession() {
-  try {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-  } catch {
-    // Ignore storage errors
-  }
-  setAuthToken(null);
-}
+const isValidLoginPassword = (password) =>
+  typeof password === "string" &&
+  password.length > 0 &&
+  password.length <= 128;
 
 export async function login({ email, password }) {
   if (!USE_MOCK) {
     const { data } = await api.post("/auth/login", { email, password });
+
+    if (data?.csrfToken) {
+      setCsrfToken(data.csrfToken);
+    }
+
     return data;
   }
 
   return mockRequest(() => {
-    const normalized = email.trim().toLowerCase();
-    const matched = MOCK_ACCOUNTS.find((u) => u.email.toLowerCase() === normalized);
+    if (
+      typeof email !== "string" ||
+      !email.trim() ||
+      !isValidLoginPassword(password)
+    ) {
+      const error = new Error("Please enter a valid email and password.");
+      error.status = 400;
+      throw error;
+    }
 
-    if (!matched || !password || password.length < 6) {
+    const normalized = email.trim().toLowerCase();
+
+    const matched = MOCK_ACCOUNTS.find(
+      (user) => user.email.toLowerCase() === normalized
+    );
+
+    if (!matched) {
       const error = new Error("Invalid email or password.");
       error.status = 401;
       throw error;
     }
 
-    const token = `mock-jwt-${matched.role}-${Date.now()}`;
+    mockSessionUser = { ...matched };
+
     return {
       message: "Login successful",
-      token,
-      user: { ...matched },
+      user: mockSessionUser,
     };
   });
 }
@@ -94,35 +84,84 @@ export async function register({ name, email, phone, password }) {
       phone,
       password,
     });
+
+    if (data?.csrfToken) {
+      setCsrfToken(data.csrfToken);
+    }
+
     return data;
   }
 
   return mockRequest(() => {
+    if (
+      typeof name !== "string" ||
+      name.trim().length < 2 ||
+      typeof email !== "string" ||
+      !email.trim() ||
+      !isValidPasswordLength(password)
+    ) {
+      const error = new Error(
+        "Please provide valid details. Password must be between 8 and 128 characters."
+      );
+      error.status = 400;
+      throw error;
+    }
+
+    if (
+      phone !== undefined &&
+      phone !== null &&
+      phone !== "" &&
+      typeof phone !== "string"
+    ) {
+      const error = new Error("Please provide a valid phone number.");
+      error.status = 400;
+      throw error;
+    }
+
     const normalized = email.trim().toLowerCase();
-    const exists = MOCK_ACCOUNTS.some((u) => u.email.toLowerCase() === normalized);
+
+    const exists = MOCK_ACCOUNTS.some(
+      (user) => user.email.toLowerCase() === normalized
+    );
+
     if (exists) {
-      const error = new Error("An account with this email already exists.");
+      const error = new Error(
+        "An account with this email already exists."
+      );
       error.status = 409;
       throw error;
     }
 
-    // Security rule: role is always assigned as customer on registration, never admin.
     const newUser = {
       id: `cust-${Date.now()}`,
       name: name.trim(),
       email: normalized,
-      phone: phone.trim(),
+      phone: typeof phone === "string" ? phone.trim() : "",
       role: "customer",
     };
+
     MOCK_ACCOUNTS.push(newUser);
-    const token = `mock-jwt-customer-${Date.now()}`;
+    mockSessionUser = { ...newUser };
 
     return {
       message: "Registration successful",
-      token,
-      user: { ...newUser },
+      user: mockSessionUser,
     };
   });
+}
+
+export async function logout() {
+  if (!USE_MOCK) {
+    try {
+      await api.post("/auth/logout");
+    } finally {
+      setCsrfToken(null);
+    }
+
+    return;
+  }
+
+  mockSessionUser = null;
 }
 
 export async function forgotPassword(email) {
@@ -132,24 +171,77 @@ export async function forgotPassword(email) {
   }
 
   return mockRequest(() => ({
-    message: `If an account exists for ${email}, a password reset link has been sent.`,
+    message: `If an account exists for ${email}, password reset instructions have been sent.`,
   }));
+}
+
+export async function validateResetToken(token) {
+  if (!USE_MOCK) {
+    const { data } = await api.get(
+      `/auth/reset-password/${encodeURIComponent(token)}`
+    );
+
+    return data;
+  }
+
+  return mockRequest(() => ({
+    valid: Boolean(token && token.length >= 20),
+  }));
+}
+
+export async function resetPassword({ token, password }) {
+  if (!USE_MOCK) {
+    const { data } = await api.post("/auth/reset-password", {
+      token,
+      password,
+    });
+
+    setCsrfToken(null);
+
+    return data;
+  }
+
+  return mockRequest(() => {
+    if (!isValidPasswordLength(password)) {
+      const error = new Error(
+        "Password must be between 8 and 128 characters."
+      );
+      error.status = 400;
+      throw error;
+    }
+
+    if (typeof token !== "string" || token.length < 20) {
+      const error = new Error("Invalid or expired password reset token.");
+      error.status = 400;
+      throw error;
+    }
+
+    return {
+      message:
+        "Your password has been reset. Please sign in with your new password.",
+    };
+  });
 }
 
 export async function getProfile() {
   if (!USE_MOCK) {
     const { data } = await api.get("/users/profile");
+
+    if (data?.csrfToken) {
+      setCsrfToken(data.csrfToken);
+    }
+
     return data;
   }
 
   return mockRequest(() => {
-    const stored = getStoredUser();
-    if (!stored) {
-      const err = new Error("Unauthorized");
-      err.status = 401;
-      throw err;
+    if (!mockSessionUser) {
+      const error = new Error("Unauthorized");
+      error.status = 401;
+      throw error;
     }
-    return { user: stored };
+
+    return { user: mockSessionUser };
   });
 }
 
@@ -160,14 +252,16 @@ export async function updateProfile(updates) {
   }
 
   return mockRequest(() => {
-    const stored = getStoredUser();
-    if (!stored) throw new Error("Not authenticated");
-    const updated = {
-      ...stored,
-      name: updates.name ?? stored.name,
-      phone: updates.phone ?? stored.phone,
+    if (!mockSessionUser) {
+      throw new Error("Not authenticated");
+    }
+
+    mockSessionUser = {
+      ...mockSessionUser,
+      name: updates.name ?? mockSessionUser.name,
+      phone: updates.phone ?? mockSessionUser.phone,
     };
-    persistSession(getStoredToken(), updated);
-    return { user: updated };
+
+    return { user: mockSessionUser };
   });
 }
