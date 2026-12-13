@@ -32,9 +32,26 @@ const hashResetToken = (rawToken) => {
         .digest("hex");
 };
 
-const getPrimaryClientOrigin = () => {
-    const raw = process.env.CLIENT_URL || "http://localhost:5173";
-    return raw.split(",")[0].trim().replace(/\/+$/, "");
+const getPrimaryClientOrigin = (req) => {
+    const configured = String(process.env.CLIENT_URL || "")
+        .split(",")
+        .map((entry) => entry.trim().replace(/\/+$/, ""))
+        .filter(Boolean);
+
+    const requestOrigin = String(req?.get?.("origin") || "")
+        .trim()
+        .replace(/\/+$/, "");
+
+    if (requestOrigin && configured.includes(requestOrigin)) {
+        return requestOrigin;
+    }
+
+    const httpsOrigin = configured.find((origin) => origin.startsWith("https://"));
+    if (httpsOrigin) {
+        return httpsOrigin;
+    }
+
+    return configured[0] || requestOrigin || "http://localhost:5173";
 };
 
 // Register a new user
@@ -346,7 +363,7 @@ const forgotPassword = async (req, res) => {
             user.resetPasswordExpires = new Date(Date.now() + RESET_TOKEN_TTL_MS);
             await user.save();
 
-            const resetUrl = `${getPrimaryClientOrigin()}/reset-password?token=${encodeURIComponent(
+            const resetUrl = `${getPrimaryClientOrigin(req)}/reset-password?token=${encodeURIComponent(
                 rawToken
             )}`;
 

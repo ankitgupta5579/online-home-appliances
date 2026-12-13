@@ -4,7 +4,15 @@ const nodemailer = require("nodemailer");
 // 1. NIVAAS EMAIL CONFIGURATION
 // ================================================
 
-const isEmailConfigured = () => {
+const hasBrevoConfig = () => {
+  return Boolean(process.env.BREVO_API_KEY && process.env.BREVO_API_KEY.trim());
+};
+
+const hasResendConfig = () => {
+  return Boolean(process.env.RESEND_API_KEY && process.env.RESEND_API_KEY.trim());
+};
+
+const hasSmtpConfig = () => {
   return Boolean(
     process.env.EMAIL_HOST &&
       process.env.EMAIL_USER &&
@@ -12,8 +20,12 @@ const isEmailConfigured = () => {
   );
 };
 
+const isEmailConfigured = () => {
+  return hasBrevoConfig() || hasResendConfig() || hasSmtpConfig();
+};
+
 const createTransporter = () => {
-  if (!isEmailConfigured()) return null;
+  if (!hasSmtpConfig()) return null;
 
   const port = Number(process.env.EMAIL_PORT || 465);
 
@@ -21,6 +33,9 @@ const createTransporter = () => {
     host: process.env.EMAIL_HOST,
     port,
     secure: process.env.EMAIL_SECURE === "true" || port === 465,
+    connectionTimeout: 7000,
+    greetingTimeout: 7000,
+    socketTimeout: 9000,
     auth: {
       user: process.env.EMAIL_USER.trim(),
       pass: process.env.EMAIL_PASS.replace(/\s/g, "").trim(),
@@ -30,6 +45,44 @@ const createTransporter = () => {
 
 const getEmailSender = () => {
   return process.env.EMAIL_FROM || `"Nivaas" <${process.env.EMAIL_USER}>`;
+};
+
+const getResendSender = () => {
+  if (process.env.RESEND_FROM && process.env.RESEND_FROM.trim()) {
+    return process.env.RESEND_FROM.trim();
+  }
+
+  const emailFrom = process.env.EMAIL_FROM ? process.env.EMAIL_FROM.trim() : "";
+  if (emailFrom && !/@(gmail|yahoo|outlook|hotmail)\./i.test(emailFrom)) {
+    return emailFrom;
+  }
+
+  return "Nivaas Support <onboarding@resend.dev>";
+};
+
+const getBrevoSender = () => {
+  const raw =
+    process.env.BREVO_FROM?.trim() ||
+    process.env.EMAIL_FROM?.trim() ||
+    process.env.EMAIL_USER?.trim() ||
+    "";
+
+  if (!raw) {
+    throw new Error("Brevo sender email missing. Set BREVO_FROM or EMAIL_FROM.");
+  }
+
+  const formattedMatch = raw.match(/^"?([^"<]+?)"?\s*<([^>]+)>$/);
+  if (formattedMatch) {
+    return {
+      name: formattedMatch[1].trim() || "Nivaas Support",
+      email: formattedMatch[2].trim(),
+    };
+  }
+
+  return {
+    name: "Nivaas Support",
+    email: raw.replace(/^["']|["']$/g, "").trim(),
+  };
 };
 
 // ================================================
@@ -248,15 +301,98 @@ const getLayout = ({ content, preheader }) => {
 // 3. COMMON EMAIL SENDER
 // ================================================
 
+const sendViaBrevo = async ({ to, subject, text, html }) => {
+  const apiKey = process.env.BREVO_API_KEY.trim();
+  const recipients = (Array.isArray(to) ? to : [to])
+    .filter(Boolean)
+    .map((email) => ({ email: String(email).trim() }));
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "api-key": apiKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: getBrevoSender(),
+      to: recipients,
+      subject,
+      ...(html ? { htmlContent: html } : {}),
+      ...(text ? { textContent: text } : {}),
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      payload?.message || `Brevo email API failed with status ${response.status}`
+    );
+  }
+
+  console.log("Nivaas email sent via Brevo:", payload?.messageId || "ok");
+
+  return {
+    sent: true,
+    configured: true,
+    provider: "brevo",
+    messageId: payload?.messageId,
+  };
+};
+
+const sendViaResend = async ({ to, subject, text, html }) => {
+  const apiKey = process.env.RESEND_API_KEY.trim();
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: getResendSender(),
+      to: Array.isArray(to) ? to : [to],
+      subject,
+      text,
+      html,
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      payload?.message || `Resend email API failed with status ${response.status}`
+    );
+  }
+
+  console.log("Nivaas email sent via Resend:", payload?.id || "ok");
+
+  return {
+    sent: true,
+    configured: true,
+    provider: "resend",
+    messageId: payload?.id,
+  };
+};
+
 const sendEmail = async ({ to, subject, text, html }) => {
   if (!to || !subject) {
     throw new Error("Recipient email and subject are required");
   }
 
+  if (hasBrevoConfig()) {
+    return sendViaBrevo({ to, subject, text, html });
+  }
+
+  if (hasResendConfig()) {
+    return sendViaResend({ to, subject, text, html });
+  }
+
   const transporter = createTransporter();
 
   if (!transporter) {
-    console.warn("Nivaas email not sent: SMTP not configured");
+    console.warn("Nivaas email not sent: Email provider not configured");
 
     return {
       sent: false,
@@ -277,6 +413,7 @@ const sendEmail = async ({ to, subject, text, html }) => {
   return {
     sent: true,
     configured: true,
+    provider: "smtp",
     messageId: result.messageId,
   };
 };

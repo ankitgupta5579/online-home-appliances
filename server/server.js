@@ -26,6 +26,7 @@ const newsletterRoutes = require("./routes/newsletterRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 const app = express();
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 
 // Basic HTTP security headers
 app.use((req, res, next) => {
@@ -145,7 +146,7 @@ const startServer = async () => {
 
         const PORT = process.env.PORT || 5000;
 
-        app.listen(PORT, () => {
+        app.listen(PORT, "0.0.0.0", () => {
             console.log(`Server running on port ${PORT}`);
         });
 

@@ -199,6 +199,33 @@ test("Firebase Google Sign-In validation, user creation/linking, and Forgot/Rese
     const dbLinkedUser = await User.findOne({ email: localEmail });
     assert.equal(dbLinkedUser.firebaseUid, localGoogleUid);
     assert.ok(dbLinkedUser.password);
+
+    // 10. Multi-origin CLIENT_URL selects matching HTTPS Origin for password reset link
+    const prevClientUrl = process.env.CLIENT_URL;
+    try {
+      process.env.CLIENT_URL = "http://localhost:5173,https://nivaas-one.vercel.app";
+      const multiOriginRes = await fetch(`${baseUrl}/forgot-password`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://nivaas-one.vercel.app",
+        },
+        body: JSON.stringify({ email: localEmail }),
+      });
+      assert.equal(multiOriginRes.status, 200);
+      const lastResetEmail = capturedResetEmails[capturedResetEmails.length - 1];
+      assert.ok(
+        lastResetEmail.resetUrl.startsWith(
+          "https://nivaas-one.vercel.app/reset-password?token="
+        )
+      );
+    } finally {
+      if (prevClientUrl === undefined) {
+        delete process.env.CLIENT_URL;
+      } else {
+        process.env.CLIENT_URL = prevClientUrl;
+      }
+    }
   } finally {
     firebaseAdmin.verifyFirebaseIdToken = originalVerify;
     emailService.sendPasswordResetEmail = originalSendPasswordResetEmail;
@@ -214,5 +241,101 @@ test("Firebase Google Sign-In validation, user creation/linking, and Forgot/Rese
     if (mongoose.connection.readyState !== 0) {
       await mongoose.disconnect();
     }
+  }
+});
+
+test("emailService uses Resend HTTPS API when RESEND_API_KEY is configured", async () => {
+  const prevKey = process.env.RESEND_API_KEY;
+  const prevResendFrom = process.env.RESEND_FROM;
+  const originalFetch = global.fetch;
+
+  let fetchCall = null;
+  try {
+    process.env.RESEND_API_KEY = "re_test_mock_key";
+    delete process.env.RESEND_FROM;
+
+    global.fetch = async (url, init) => {
+      fetchCall = { url, init };
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return { id: "resend_msg_123" };
+        },
+      };
+    };
+
+    assert.equal(emailService.isEmailConfigured(), true);
+    const result = await emailService.sendEmail({
+      to: "customer@example.com",
+      subject: "Reset your NIVAAS password",
+      text: "Reset link",
+      html: "<p>Reset link</p>",
+    });
+
+    assert.equal(result.sent, true);
+    assert.equal(result.provider, "resend");
+    assert.equal(result.messageId, "resend_msg_123");
+    assert.equal(fetchCall.url, "https://api.resend.com/emails");
+    const parsedBody = JSON.parse(fetchCall.init.body);
+    assert.deepEqual(parsedBody.to, ["customer@example.com"]);
+    assert.match(parsedBody.from, /onboarding@resend\.dev/i);
+  } finally {
+    global.fetch = originalFetch;
+    if (prevKey === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = prevKey;
+    if (prevResendFrom === undefined) delete process.env.RESEND_FROM;
+    else process.env.RESEND_FROM = prevResendFrom;
+  }
+});
+
+test("emailService uses Brevo HTTPS API when BREVO_API_KEY is configured", async () => {
+  const prevBrevoKey = process.env.BREVO_API_KEY;
+  const prevBrevoFrom = process.env.BREVO_FROM;
+  const originalFetch = global.fetch;
+
+  let fetchCall = null;
+  try {
+    process.env.BREVO_API_KEY = "xkeysib_test_mock_key";
+    process.env.BREVO_FROM = "Nivaas Support <nivaas.sender@gmail.com>";
+
+    global.fetch = async (url, init) => {
+      fetchCall = { url, init };
+      return {
+        ok: true,
+        status: 201,
+        async json() {
+          return { messageId: "<brevo-msg-456@smtp-relay.mailin.fr>" };
+        },
+      };
+    };
+
+    assert.equal(emailService.isEmailConfigured(), true);
+    const result = await emailService.sendEmail({
+      to: "customer@example.com",
+      subject: "Reset your NIVAAS password",
+      text: "Reset link",
+      html: "<p>Reset link</p>",
+    });
+
+    assert.equal(result.sent, true);
+    assert.equal(result.provider, "brevo");
+    assert.equal(result.messageId, "<brevo-msg-456@smtp-relay.mailin.fr>");
+    assert.equal(fetchCall.url, "https://api.brevo.com/v3/smtp/email");
+    assert.equal(fetchCall.init.headers["api-key"], "xkeysib_test_mock_key");
+    const parsedBody = JSON.parse(fetchCall.init.body);
+    assert.deepEqual(parsedBody.sender, {
+      name: "Nivaas Support",
+      email: "nivaas.sender@gmail.com",
+    });
+    assert.deepEqual(parsedBody.to, [{ email: "customer@example.com" }]);
+    assert.equal(parsedBody.htmlContent, "<p>Reset link</p>");
+    assert.equal(parsedBody.textContent, "Reset link");
+  } finally {
+    global.fetch = originalFetch;
+    if (prevBrevoKey === undefined) delete process.env.BREVO_API_KEY;
+    else process.env.BREVO_API_KEY = prevBrevoKey;
+    if (prevBrevoFrom === undefined) delete process.env.BREVO_FROM;
+    else process.env.BREVO_FROM = prevBrevoFrom;
   }
 });
