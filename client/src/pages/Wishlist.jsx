@@ -59,21 +59,21 @@ export default function Wishlist() {
                   />
                 </Link>
                 <div className="flex flex-1 flex-col p-4">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium uppercase tracking-wider text-muted">
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span className="font-semibold uppercase tracking-[0.12em] text-gold-text">
                       {product.brand}
                     </span>
-                    <span className={inStock ? "font-medium text-success" : "font-medium text-sale"}>
+                    <span className={inStock ? "text-[14px] font-medium text-success" : "text-[14px] font-medium text-sale"}>
                       {inStock ? "In stock" : "Out of stock"}
                     </span>
                   </div>
                   <Link
                     to={`/products/${product._id}`}
-                    className="mt-1.5 line-clamp-2 text-sm font-semibold text-ink hover:text-primary"
+                    className="mt-1.5 line-clamp-2 text-[17px] font-semibold leading-snug text-ink hover:text-navy"
                   >
                     {product.name}
                   </Link>
-                  <p className="mt-2 text-base font-bold text-ink">
+                  <p className="mt-2 font-sans text-[22px] font-bold text-ink tabular-nums">
                     {formatCurrency(product.price)}
                   </p>
 

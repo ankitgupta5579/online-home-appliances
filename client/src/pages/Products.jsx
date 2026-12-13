@@ -130,7 +130,7 @@ export default function Products() {
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
             Appliance Catalogue
           </p>
-          <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
+          <h1 className="mt-1 font-serif text-[clamp(2rem,3.8vw,3rem)] font-semibold leading-[1.1] text-ink">
             {category || (brand ? `${brand} Appliances` : "All Home Appliances")}
           </h1>
           <p className="mt-1 text-sm text-muted">

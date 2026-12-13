@@ -87,7 +87,7 @@ export default function Navbar({ onOpenMobileMenu }) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-bone bg-surface/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 border-b border-bone bg-cream/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2">
           <button
@@ -111,7 +111,7 @@ export default function Navbar({ onOpenMobileMenu }) {
               className="block h-[38px] w-[38px] shrink-0"
             />
             <span
-              className="hidden font-serif text-[22px] font-semibold uppercase tracking-[0.28em] leading-none text-[#111A2C] select-none sm:inline"
+              className="hidden font-serif text-[22px] font-semibold uppercase tracking-[0.28em] leading-none text-navy select-none sm:inline"
               aria-hidden="true"
             >
               NIVAAS
@@ -142,7 +142,7 @@ export default function Navbar({ onOpenMobileMenu }) {
               onFocus={() => setShowSuggestions(true)}
               placeholder="Search refrigerators, washers, TVs, brands..."
               aria-label="Search appliances"
-              className="h-11 w-full rounded-[8px] border border-bone bg-bg pl-10 pr-9 text-sm text-ink placeholder:text-muted/75 focus:border-primary focus:bg-surface focus:outline-none"
+              className="h-11 w-full rounded-[8px] border border-bone bg-surface pl-10 pr-10 text-sm text-ink placeholder:text-muted focus:border-gold focus:outline-none"
             />
             {query && (
               <button
@@ -202,7 +202,7 @@ export default function Navbar({ onOpenMobileMenu }) {
           >
             <Heart className="h-5 w-5" />
             {wishlistCount > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold text-surface">
+              <span className="absolute right-1 top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-navy px-1 text-[12px] font-semibold text-ivory">
                 {wishlistCount}
               </span>
             )}
@@ -215,7 +215,7 @@ export default function Navbar({ onOpenMobileMenu }) {
           >
             <ShoppingBag className="h-5 w-5" />
             {itemCount > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-surface">
+              <span className="absolute right-1 top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gold px-1 text-[12px] font-bold text-navy-deep">
                 {itemCount}
               </span>
             )}
@@ -316,7 +316,7 @@ export default function Navbar({ onOpenMobileMenu }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search appliances or brands..."
             aria-label="Search appliances"
-            className="h-11 w-full rounded-[8px] border border-bone bg-bg pl-9 pr-3 text-sm text-ink placeholder:text-muted/75 focus:border-primary focus:bg-surface focus:outline-none"
+            className="h-11 w-full rounded-[8px] border border-bone bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-muted focus:border-gold focus:outline-none"
           />
         </form>
       </div>
@@ -324,14 +324,14 @@ export default function Navbar({ onOpenMobileMenu }) {
       {/* Desktop Category Sub-Nav */}
       <nav
         aria-label="Primary categories"
-        className="hidden border-t border-bone/70 bg-surface lg:block"
+        className="hidden border-t border-bone/70 bg-cream lg:block"
       >
-        <div className="mx-auto flex max-w-7xl items-center gap-6 px-6 py-2.5 text-sm">
+        <div className="mx-auto flex max-w-7xl items-center gap-6 px-6 py-2.5 text-[15px]">
           {QUICK_NAV.map((item) => (
             <Link
               key={item.label}
               to={item.to}
-              className="whitespace-nowrap font-medium text-muted transition-colors hover:text-primary"
+              className="whitespace-nowrap font-medium text-muted transition-colors hover:text-navy"
             >
               {item.label}
             </Link>

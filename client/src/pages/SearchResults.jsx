@@ -61,7 +61,7 @@ export default function SearchResults() {
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Search Results
         </p>
-        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
+        <h1 className="mt-1 font-serif text-[clamp(2rem,3.8vw,3rem)] font-semibold leading-[1.1] text-ink">
           {query ? `Results for "${query}"` : "All Appliances"}
         </h1>
         {!loading && !error && (

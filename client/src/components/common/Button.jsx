@@ -3,11 +3,11 @@ import { Loader2 } from "lucide-react";
 
 const VARIANT_CLASSES = {
   primary:
-    "bg-primary text-surface hover:bg-primary-hover active:bg-primary-hover border border-transparent",
+    "bg-navy text-ivory hover:bg-gold hover:text-navy active:bg-gold border border-transparent",
   secondary:
-    "bg-surface text-ink border border-bone hover:bg-bg active:bg-bone/40",
+    "bg-surface text-ink border border-bone hover:border-gold hover:bg-cream active:bg-bone/40",
   outline:
-    "bg-transparent text-primary border border-primary hover:bg-primary hover:text-surface",
+    "bg-transparent text-navy border border-navy hover:bg-navy hover:text-ivory",
   ghost:
     "bg-transparent text-ink border border-transparent hover:bg-bone/40",
   danger:
@@ -15,9 +15,9 @@ const VARIANT_CLASSES = {
 };
 
 const SIZE_CLASSES = {
-  sm: "min-h-[38px] px-3.5 py-2 text-xs font-medium",
-  md: "min-h-[44px] px-5 py-2.5 text-sm font-medium",
-  lg: "min-h-[48px] px-6 py-3 text-sm font-semibold",
+  sm: "min-h-[40px] px-3.5 py-2 text-[14px] font-medium",
+  md: "min-h-[44px] px-5 py-2.5 text-[15px] font-medium",
+  lg: "min-h-[52px] px-7 py-3 text-[15px] font-semibold",
 };
 
 const Button = forwardRef(function Button(

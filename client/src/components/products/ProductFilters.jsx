@@ -45,7 +45,7 @@ export default function ProductFilters({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-bone pb-3">
-        <h2 className="font-sans text-sm font-semibold uppercase tracking-wider text-ink">
+        <h2 className="font-serif text-[22px] font-semibold text-ink">
           Filters
         </h2>
         <div className="flex items-center gap-2">

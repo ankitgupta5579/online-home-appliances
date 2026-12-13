@@ -85,7 +85,7 @@ export function PageFallback({ label = "Loading NIVAAS" }) {
           height={56}
           className="block h-14 w-14 shrink-0"
         />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">
+        <span className="text-[14px] font-semibold uppercase tracking-[0.22em] text-muted">
           NIVAAS
         </span>
         <span className="h-px flex-1 bg-bone" aria-hidden="true" />
@@ -123,7 +123,7 @@ export function AdminFallback() {
           height={56}
           className="block h-14 w-14 shrink-0"
         />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">
+        <span className="text-[14px] font-semibold uppercase tracking-[0.22em] text-muted">
           NIVAAS ADMIN
         </span>
         <span className="h-px flex-1 bg-bone" aria-hidden="true" />

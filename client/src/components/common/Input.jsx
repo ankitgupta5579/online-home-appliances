@@ -32,7 +32,7 @@ const Input = forwardRef(function Input(
           id={inputId}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className={`w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 transition-colors duration-150 focus:outline-none ${
+          className={`w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 text-[15px] text-ink placeholder:text-muted transition-colors duration-150 focus:outline-none ${
             error
               ? "border-sale focus:border-sale"
               : "border-bone focus:border-primary"

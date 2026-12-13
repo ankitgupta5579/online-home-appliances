@@ -157,7 +157,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-bone bg-surface lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-bone bg-cream lg:hidden"
       >
         <div className="grid grid-cols-4">
           {bottomTabs.map((tab) => {
@@ -168,14 +168,14 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
               <Link
                 key={tab.label}
                 to={tab.to}
-                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
-                  active ? "text-primary" : "text-muted hover:text-ink"
+                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 text-[14px] font-medium transition-colors ${
+                  active ? "text-navy font-semibold" : "text-muted hover:text-ink"
                 }`}
               >
                 <div className="relative">
                   <Icon className="h-5 w-5" />
                   {tab.badge > 0 && (
-                    <span className="absolute -right-2 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-surface">
+                    <span className="absolute -right-2.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gold px-1 text-[12px] font-bold text-navy-deep">
                       {tab.badge}
                     </span>
                   )}

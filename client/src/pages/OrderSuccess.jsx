@@ -128,7 +128,7 @@ export default function OrderSuccess() {
 
             {/* ITEMS ORDERED */}
             <div>
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+              <h2 className="font-serif text-[22px] font-semibold text-ink">
                 Items Ordered
               </h2>
 
