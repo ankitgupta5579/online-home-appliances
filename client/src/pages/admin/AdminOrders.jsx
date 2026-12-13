@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Eye, Search } from "lucide-react";
+import { CheckCircle2, Download, Eye, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -8,6 +8,7 @@ import {
   getAdminOrderById,
   updateOrderStatus,
   markCodOrderAsPaid,
+  downloadOrderInvoice,
 } from "../../services/orderService";
 
 import { formatCurrency } from "../../utils/formatCurrency";
@@ -104,6 +105,7 @@ export default function AdminOrders() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
   const [paymentUpdating, setPaymentUpdating] = useState(false);
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
   const [confirmCodOpen, setConfirmCodOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -848,6 +850,41 @@ export default function AdminOrders() {
                 </span>
               </div>
             )}
+
+            {/* DOWNLOAD PDF INVOICE */}
+            <div className="border-t border-border pt-3">
+              <button
+                type="button"
+                disabled={downloadingInvoice}
+                onClick={async () => {
+                  if (!selectedOrder?._id || downloadingInvoice) return;
+                  setDownloadingInvoice(true);
+                  try {
+                    await downloadOrderInvoice(
+                      selectedOrder._id,
+                      selectedOrder.orderNumber
+                    );
+                    toast.success("Invoice downloaded");
+                  } catch (err) {
+                    toast.error(
+                      err.response?.data?.message ||
+                        err.message ||
+                        "Could not download invoice."
+                    );
+                  } finally {
+                    setDownloadingInvoice(false);
+                  }
+                }}
+                className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-primary bg-white px-4 py-2.5 text-[14px] font-medium text-primary transition hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                {downloadingInvoice ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                )}
+                {downloadingInvoice ? "Preparing PDF..." : "Download PDF Invoice"}
+              </button>
+            </div>
           </div>
         ) : null}
       </Modal>

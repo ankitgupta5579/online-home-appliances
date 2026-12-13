@@ -293,11 +293,30 @@ const getLayout = ({ content, preheader }) => {
 // 3. COMMON EMAIL SENDER
 // ================================================
 
-const sendViaBrevo = async ({ to, subject, text, html }) => {
+const normalizeAttachments = (attachments) => {
+  if (!Array.isArray(attachments)) return [];
+  return attachments
+    .filter((item) => item && item.filename && item.content)
+    .map((item) => ({
+      filename: String(item.filename).trim(),
+      content: item.content,
+      contentType: item.contentType || "application/pdf",
+    }));
+};
+
+const toBase64Content = (content) => {
+  if (Buffer.isBuffer(content)) {
+    return content.toString("base64");
+  }
+  return String(content);
+};
+
+const sendViaBrevo = async ({ to, subject, text, html, attachments = [] }) => {
   const apiKey = process.env.BREVO_API_KEY.trim();
   const recipients = (Array.isArray(to) ? to : [to])
     .filter(Boolean)
     .map((email) => ({ email: String(email).trim() }));
+  const normalized = normalizeAttachments(attachments);
 
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
@@ -312,8 +331,16 @@ const sendViaBrevo = async ({ to, subject, text, html }) => {
       subject,
       ...(html ? { htmlContent: html } : {}),
       ...(text ? { textContent: text } : {}),
+      ...(normalized.length > 0
+        ? {
+            attachment: normalized.map((item) => ({
+              name: item.filename,
+              content: toBase64Content(item.content),
+            })),
+          }
+        : {}),
     }),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(12000),
   });
 
   const payload = await response.json().catch(() => ({}));
@@ -333,8 +360,10 @@ const sendViaBrevo = async ({ to, subject, text, html }) => {
   };
 };
 
-const sendViaResend = async ({ to, subject, text, html }) => {
+const sendViaResend = async ({ to, subject, text, html, attachments = [] }) => {
   const apiKey = process.env.RESEND_API_KEY.trim();
+  const normalized = normalizeAttachments(attachments);
+
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -347,8 +376,16 @@ const sendViaResend = async ({ to, subject, text, html }) => {
       subject,
       text,
       html,
+      ...(normalized.length > 0
+        ? {
+            attachments: normalized.map((item) => ({
+              filename: item.filename,
+              content: toBase64Content(item.content),
+            })),
+          }
+        : {}),
     }),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(12000),
   });
 
   const payload = await response.json().catch(() => ({}));
@@ -368,17 +405,19 @@ const sendViaResend = async ({ to, subject, text, html }) => {
   };
 };
 
-const sendEmail = async ({ to, subject, text, html }) => {
+const sendEmail = async ({ to, subject, text, html, attachments = [] }) => {
   if (!to || !subject) {
     throw new Error("Recipient email and subject are required");
   }
 
+  const normalized = normalizeAttachments(attachments);
+
   if (hasBrevoConfig()) {
-    return sendViaBrevo({ to, subject, text, html });
+    return sendViaBrevo({ to, subject, text, html, attachments: normalized });
   }
 
   if (hasResendConfig()) {
-    return sendViaResend({ to, subject, text, html });
+    return sendViaResend({ to, subject, text, html, attachments: normalized });
   }
 
   const transporter = createTransporter();
@@ -398,6 +437,7 @@ const sendEmail = async ({ to, subject, text, html }) => {
     subject,
     text,
     html,
+    ...(normalized.length > 0 ? { attachments: normalized } : {}),
   });
 
   console.log("Nivaas email sent:", result.messageId);
@@ -485,6 +525,7 @@ const sendOrderNotification = async ({
   order,
   event,
   orderUrl,
+  attachments = [],
 }) => {
   if (!to || !order) {
     throw new Error("Recipient email and order details are required");
@@ -641,6 +682,18 @@ const sendOrderNotification = async ({
     })
     .join("\n");
 
+  const normalizedAttachments = normalizeAttachments(attachments);
+  const hasInvoiceAttachment = normalizedAttachments.some((item) =>
+    item.filename.toLowerCase().endsWith(".pdf")
+  );
+
+  const invoiceNoticeHtml = hasInvoiceAttachment
+    ? `
+    <div style="margin-top:20px;padding:12px 16px;background-color:${COLORS.warmGrey};border:1px solid ${COLORS.border};border-left:3px solid ${COLORS.gold};font-family:${FONT_STACK};font-size:13px;line-height:20px;color:${COLORS.charcoal};">
+      Your official PDF invoice (<strong>${escapeHtml(normalizedAttachments[0].filename)}</strong>) is attached to this email.
+    </div>`
+    : "";
+
   const content = `
     <!-- STATUS INDICATOR -->
     <div style="margin:0 0 14px;">
@@ -752,6 +805,8 @@ const sendOrderNotification = async ({
       </tr>
     </table>
 
+    ${invoiceNoticeHtml}
+
     ${
       resolvedOrderUrl
         ? `
@@ -788,6 +843,9 @@ const sendOrderNotification = async ({
     `Shipping: ${shippingFee === 0 ? "Complimentary" : formatINR(shippingFee)}`,
     discount > 0 ? `Discount: -${formatINR(discount)}` : null,
     `Total: ${formatINR(totalAmount)}`,
+    hasInvoiceAttachment
+      ? `Invoice attached: ${normalizedAttachments[0].filename}`
+      : null,
     resolvedOrderUrl ? "" : null,
     resolvedOrderUrl ? `View your order: ${resolvedOrderUrl}` : null,
     "",
@@ -805,6 +863,7 @@ const sendOrderNotification = async ({
       preheader: `${details.label}: ${details.headline} (${orderNumber})`,
       content,
     }),
+    attachments: normalizedAttachments,
   });
 };
 

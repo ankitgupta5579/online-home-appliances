@@ -1,11 +1,16 @@
+import { useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
   CheckCircle2,
+  Download,
+  Loader2,
   Package,
   ArrowRight
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { brand } from "../config/brand";
+import { downloadOrderInvoice } from "../services/orderService";
 import { formatCurrency } from "../utils/formatCurrency";
 import { formatDate } from "../utils/formatDate";
 import { usePageTitle } from "../utils/usePageTitle";
@@ -18,6 +23,24 @@ export default function OrderSuccess() {
 
   const location = useLocation();
   const order = location.state?.order;
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
+
+  const handleDownloadInvoice = async () => {
+    if (!order?._id || downloadingInvoice) return;
+    setDownloadingInvoice(true);
+    try {
+      await downloadOrderInvoice(order._id, order.orderNumber);
+      toast.success("Invoice downloaded");
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not download invoice."
+      );
+    } finally {
+      setDownloadingInvoice(false);
+    }
+  };
 
   const isCOD = String(order?.paymentMethod || "").toUpperCase() === "COD";
   const isPaid = String(order?.paymentStatus || "").toUpperCase() === "PAID";
@@ -56,13 +79,13 @@ export default function OrderSuccess() {
               : `Thank you for shopping with ${brand.name}`}
           </h1>
 
-          <p className="mt-2 max-w-md text-sm text-muted">
+          <p className="mt-2 max-w-md text-[15px] text-muted">
             {isCancelled
               ? "Your order has been cancelled. Please contact support if you need assistance."
               : isCOD
-                ? "Your order has been received. Please pay when your appliance is delivered."
+                ? "Your order has been received. A PDF invoice has been sent to your registered email. Please pay when your appliance is delivered."
                 : isPaid
-                  ? "Your payment has been verified successfully. We will schedule delivery and installation shortly."
+                  ? "Your payment has been verified successfully and your PDF invoice has been sent to your email. We will schedule delivery and installation shortly."
                   : "Your order has been received. Payment confirmation is pending."}
           </p>
 
@@ -200,10 +223,24 @@ export default function OrderSuccess() {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3 border-t border-border pt-6">
 
           {order?._id ? (
-            <Button to={`/account/orders/${order._id}`} variant="primary">
-              <Package className="h-4 w-4" />
-              Track order
-            </Button>
+            <>
+              <Button to={`/account/orders/${order._id}`} variant="primary">
+                <Package className="h-4 w-4" />
+                Track order
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={downloadingInvoice}
+                onClick={handleDownloadInvoice}
+              >
+                {downloadingInvoice ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                )}
+                {downloadingInvoice ? "Preparing PDF..." : "Download Invoice"}
+              </Button>
+            </>
           ) : (
             <Button to="/account/orders" variant="primary">
               <Package className="h-4 w-4" />

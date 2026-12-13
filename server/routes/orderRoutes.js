@@ -8,6 +8,7 @@ const {
   getMyOrders,
   getOrderById,
   getAdminOrderById,
+  downloadOrderInvoice,
   cancelOrder,
   getAllOrders,
   getAdminAnalytics,
@@ -62,6 +63,7 @@ router.patch(
 
 // Customer order routes
 // Keep dynamic order route after specific routes
+router.get("/:orderId/invoice", downloadOrderInvoice);
 router.get("/:orderId", getOrderById);
 router.patch("/:orderId/cancel", cancelOrder);
 

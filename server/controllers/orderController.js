@@ -1,5 +1,9 @@
 
 const { notifyOrderCustomer } = require("../services/orderNotificationService");
+const {
+  generateOrderInvoicePdf,
+  getInvoiceFilename,
+} = require("../services/invoiceService");
 const mongoose = require("mongoose");
 const crypto = require("crypto");
 
@@ -1233,12 +1237,62 @@ const getAdminAnalytics = async (req, res) => {
   }
 };
 
+// DOWNLOAD PDF INVOICE FOR CUSTOMER (OWN ORDER) OR ADMIN
+const downloadOrderInvoice = async (req, res) => {
+  try {
+    const { orderId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+      return res.status(400).json({
+        message: "Invalid order ID"
+      });
+    }
+
+    const order = await Order.findById(orderId).populate("user", "name email");
+
+    if (!order) {
+      return res.status(404).json({
+        message: "Order not found"
+      });
+    }
+
+    const ownerId = String(order.user?._id || order.user || "");
+    const isOwner = Boolean(ownerId && ownerId === String(req.user._id));
+    const isAdmin = req.user?.role === "admin";
+
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({
+        message: "Access denied. You cannot download this invoice."
+      });
+    }
+
+    const pdfBuffer = await generateOrderInvoicePdf(order);
+    const filename = getInvoiceFilename(order);
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="${filename}"`
+    );
+    res.setHeader("Content-Length", pdfBuffer.length);
+
+    return res.status(200).send(pdfBuffer);
+  } catch (error) {
+    console.error("Download Order Invoice Error:", error);
+
+    return res.status(500).json({
+      message: "Failed to generate invoice"
+    });
+  }
+};
+
 module.exports = {
   createOrder,
   getOrderPreview,
   getMyOrders,
   getOrderById,
   getAdminOrderById,
+  downloadOrderInvoice,
   cancelOrder,
   getAllOrders,
   getAdminAnalytics,

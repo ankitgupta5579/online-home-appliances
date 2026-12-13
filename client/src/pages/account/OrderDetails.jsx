@@ -5,14 +5,17 @@ import {
   ArrowLeft,
   CheckCircle2,
   Circle,
+  Download,
   XCircle,
   Ban,
   Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import {
   getOrderById,
   cancelOrder,
+  downloadOrderInvoice,
 } from "../../services/orderService";
 
 import { formatCurrency } from "../../utils/formatCurrency";
@@ -44,6 +47,7 @@ export default function OrderDetails() {
   const [error, setError] = useState(null);
 
   const [cancelling, setCancelling] = useState(false);
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [cancelMessage, setCancelMessage] = useState("");
   const [cancelError, setCancelError] = useState("");
@@ -209,15 +213,48 @@ export default function OrderDetails() {
   const discount = Number(order.discount || 0);
   const totalAmount = Number(order.totalAmount || 0);
 
+  const handleDownloadInvoice = async () => {
+    if (!order?._id || downloadingInvoice) return;
+    setDownloadingInvoice(true);
+    try {
+      await downloadOrderInvoice(order._id, order.orderNumber);
+      toast.success("Invoice downloaded");
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not download invoice."
+      );
+    } finally {
+      setDownloadingInvoice(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <Link
-        to="/account/orders"
-        className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-primary hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to my orders
-      </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          to="/account/orders"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-primary hover:underline"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to my orders
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleDownloadInvoice}
+          disabled={downloadingInvoice}
+          className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-[10px] border border-primary bg-white px-4 py-2 text-[14px] font-medium text-primary transition-colors hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-55"
+        >
+          {downloadingInvoice ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="h-4 w-4" aria-hidden="true" />
+          )}
+          {downloadingInvoice ? "Preparing PDF..." : "Download Invoice"}
+        </button>
+      </div>
 
       <div className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-6">
         {/* ORDER HEADER */}

@@ -604,3 +604,32 @@ export async function cancelOrder(orderId) {
     return normalizeOrder(ordersStore[index]);
   });
 }
+
+/**
+ * Download the PDF tax invoice for an order as a file in the browser.
+ */
+export async function downloadOrderInvoice(orderId, orderNumber) {
+  if (USE_MOCK) {
+    throw new Error("Invoice download is only available with live backend.");
+  }
+
+  const response = await api.get(`/orders/${orderId}/invoice`, {
+    responseType: "blob",
+  });
+
+  const safeNum = String(orderNumber || orderId || "order").replace(
+    /[^a-zA-Z0-9_-]/g,
+    ""
+  );
+  const filename = `NIVAAS-Invoice-${safeNum}.pdf`;
+
+  const blob = new Blob([response.data], { type: "application/pdf" });
+  const blobUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = blobUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(blobUrl);
+}
