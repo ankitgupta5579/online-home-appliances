@@ -39,6 +39,17 @@ export function CartProvider({ children }) {
   const [items, setItems] = useState(readInitialCart);
   const [appliedCoupon, setAppliedCoupon] = useState(readInitialCoupon);
   const [couponDiscount, setCouponDiscount] = useState(0);
+  const [miniCartOpen, setMiniCartOpen] = useState(false);
+  const [lastAddedProduct, setLastAddedProduct] = useState(null);
+
+  const openMiniCart = useCallback((product = null) => {
+    setLastAddedProduct(product);
+    setMiniCartOpen(true);
+  }, []);
+
+  const closeMiniCart = useCallback(() => {
+    setMiniCartOpen(false);
+  }, []);
 
   // Synchronize the cart when authentication changes.
   useEffect(() => {
@@ -144,6 +155,20 @@ export function CartProvider({ children }) {
     [items]
   );
 
+  // Calculate total product savings from MRP vs selling price.
+  const totalSavings = useMemo(
+    () =>
+      items.reduce((sum, item) => {
+        const mrp = Number(item.originalPrice || 0);
+        const price = Number(item.price || 0);
+        if (mrp > price) {
+          return sum + (mrp - price) * item.quantity;
+        }
+        return sum;
+      }, 0),
+    [items]
+  );
+
   // Revalidate the coupon whenever the subtotal changes.
   useEffect(() => {
     let active = true;
@@ -204,7 +229,7 @@ export function CartProvider({ children }) {
 
   // Add a product.
   const addItem = useCallback(
-    async (product, quantity = 1) => {
+    async (product, quantity = 1, options = {}) => {
       const maxStock = product.stockQuantity ?? 99;
 
       if (maxStock <= 0) {
@@ -220,7 +245,11 @@ export function CartProvider({ children }) {
           });
 
           setItems(cart.items || []);
-          toast.success("Added to cart");
+          if (!options.silent) {
+            openMiniCart(product);
+          } else {
+            toast.success("Added to cart");
+          }
           return true;
         } catch (error) {
           toast.error(
@@ -250,16 +279,12 @@ export function CartProvider({ children }) {
             existing.quantity + quantity
           );
 
-          toast.success(`Updated quantity for ${product.name}`);
-
           return prev.map((item) =>
             item._id === product._id
               ? { ...item, quantity: nextQty }
               : item
           );
         }
-
-        toast.success("Added to cart");
 
         return [
           ...prev,
@@ -277,9 +302,14 @@ export function CartProvider({ children }) {
           },
         ];
       });
+      if (!options.silent) {
+        openMiniCart(product);
+      } else {
+        toast.success("Added to cart");
+      }
       return true;
     },
-    [isAuthenticated]
+    [isAuthenticated, openMiniCart]
   );
 
   // Remove a product.
@@ -419,10 +449,15 @@ export function CartProvider({ children }) {
     items,
     itemCount,
     subtotal,
+    totalSavings,
     appliedCoupon,
     couponDiscount,
     estimatedDelivery,
     estimatedTotal,
+    miniCartOpen,
+    lastAddedProduct,
+    openMiniCart,
+    closeMiniCart,
     addItem,
     updateQuantity,
     removeItem,

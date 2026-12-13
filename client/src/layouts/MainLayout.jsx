@@ -4,6 +4,7 @@ import AnnouncementBar from "../components/layout/AnnouncementBar";
 import Navbar from "../components/layout/Navbar";
 import MobileNavigation from "../components/layout/MobileNavigation";
 import Footer from "../components/layout/Footer";
+import MiniCartDrawer from "../components/cart/MiniCartDrawer";
 import { PageFallback } from "../components/common/Loader";
 
 const AIChatWidget = lazy(() =>
@@ -27,6 +28,7 @@ export default function MainLayout() {
         isDrawerOpen={mobileMenuOpen}
         onCloseDrawer={() => setMobileMenuOpen(false)}
       />
+      <MiniCartDrawer />
       <Suspense fallback={null}>
         <AIChatWidget />
       </Suspense>
