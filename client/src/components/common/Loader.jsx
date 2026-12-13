@@ -1,7 +1,7 @@
 export function SkeletonBlock({ className = "h-4 w-full" }) {
   return (
     <div
-      className={`animate-pulse rounded-[8px] bg-bone/60 ${className}`}
+      className={`animate-pulse rounded-[8px] bg-border/60 ${className}`}
       aria-hidden="true"
     />
   );
@@ -9,8 +9,8 @@ export function SkeletonBlock({ className = "h-4 w-full" }) {
 
 export function ProductCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-[12px] border border-bone bg-surface p-4">
-      <SkeletonBlock className="aspect-[4/3] w-full rounded-[8px]" />
+    <div className="overflow-hidden rounded-[16px] border border-border bg-white p-4">
+      <SkeletonBlock className="aspect-[4/5] w-full rounded-[10px]" />
       <div className="mt-4 space-y-2.5">
         <SkeletonBlock className="h-3 w-20" />
         <SkeletonBlock className="h-4 w-5/6" />
@@ -40,7 +40,7 @@ export function ProductGridSkeleton({ count = 8 }) {
 export function TableSkeleton({ rows = 6, cols = 5 }) {
   return (
     <div
-      className="overflow-hidden rounded-[12px] border border-bone bg-surface p-4 space-y-3"
+      className="overflow-hidden rounded-[16px] border border-border bg-white p-4 space-y-3"
       aria-label="Loading table"
     >
       <SkeletonBlock className="h-9 w-full" />
@@ -58,7 +58,7 @@ export function TableSkeleton({ rows = 6, cols = 5 }) {
 export function DetailSkeleton() {
   return (
     <div className="grid gap-8 lg:grid-cols-2" aria-label="Loading details">
-      <SkeletonBlock className="aspect-[4/3] w-full rounded-[12px]" />
+      <SkeletonBlock className="aspect-[4/3] w-full rounded-[16px]" />
       <div className="space-y-4">
         <SkeletonBlock className="h-4 w-28" />
         <SkeletonBlock className="h-8 w-3/4" />
@@ -85,14 +85,14 @@ export function PageFallback({ label = "Loading NIVAAS" }) {
           height={56}
           className="block h-14 w-14 shrink-0"
         />
-        <span className="text-[14px] font-semibold uppercase tracking-[0.22em] text-muted">
+        <span className="font-serif text-[16px] font-bold uppercase tracking-[0.22em] text-primary">
           NIVAAS
         </span>
-        <span className="h-px flex-1 bg-bone" aria-hidden="true" />
+        <span className="h-px flex-1 bg-border" aria-hidden="true" />
       </div>
       <div className="space-y-6">
         <SkeletonBlock className="h-10 w-64 max-w-full" />
-        <SkeletonBlock className="h-56 w-full rounded-[12px]" />
+        <SkeletonBlock className="h-56 w-full rounded-[16px]" />
         <ProductGridSkeleton count={4} />
       </div>
     </div>
@@ -104,10 +104,10 @@ export function AccountFallback() {
     <div className="space-y-4" aria-busy="true" aria-label="Loading account section">
       <SkeletonBlock className="h-8 w-52" />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SkeletonBlock className="h-28 w-full rounded-[12px]" />
-        <SkeletonBlock className="h-28 w-full rounded-[12px]" />
+        <SkeletonBlock className="h-28 w-full rounded-[16px]" />
+        <SkeletonBlock className="h-28 w-full rounded-[16px]" />
       </div>
-      <SkeletonBlock className="h-48 w-full rounded-[12px]" />
+      <SkeletonBlock className="h-48 w-full rounded-[16px]" />
     </div>
   );
 }
@@ -123,16 +123,16 @@ export function AdminFallback() {
           height={56}
           className="block h-14 w-14 shrink-0"
         />
-        <span className="text-[14px] font-semibold uppercase tracking-[0.22em] text-muted">
-          NIVAAS ADMIN
+        <span className="text-[14px] font-semibold text-primary">
+          Nivaas Admin
         </span>
-        <span className="h-px flex-1 bg-bone" aria-hidden="true" />
+        <span className="h-px flex-1 bg-border" aria-hidden="true" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <SkeletonBlock className="h-24 w-full rounded-[12px]" />
-        <SkeletonBlock className="h-24 w-full rounded-[12px]" />
-        <SkeletonBlock className="h-24 w-full rounded-[12px]" />
-        <SkeletonBlock className="h-24 w-full rounded-[12px]" />
+        <SkeletonBlock className="h-24 w-full rounded-[16px]" />
+        <SkeletonBlock className="h-24 w-full rounded-[16px]" />
+        <SkeletonBlock className="h-24 w-full rounded-[16px]" />
+        <SkeletonBlock className="h-24 w-full rounded-[16px]" />
       </div>
       <TableSkeleton rows={6} cols={5} />
     </div>

@@ -215,7 +215,7 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 pt-8 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:pt-[56px] lg:pb-[48px]">
         <div className="hero-fade-up grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="space-y-5 lg:col-span-6">
-            <h1 className="max-w-[17ch] font-serif text-[clamp(2.25rem,4.6vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
+            <h1 className="max-w-[16ch] font-serif text-[clamp(2.75rem,5vw,4.25rem)] font-semibold leading-[1.02] tracking-[-0.02em] text-primary">
               Appliances engineered for calmer, quieter living.
             </h1>
             <p className="max-w-xl text-[17px] leading-[1.65] text-muted">
@@ -247,12 +247,13 @@ export default function Home() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-[16px] border border-gold bg-white p-4 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
+            <div className="overflow-hidden rounded-[16px] border border-accent bg-white p-4 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
               <ProductImage
                 src={HERO_IMAGE_URL}
                 alt="Modern residential kitchen outfitted with refined appliances"
                 aspectClass="aspect-[4/3]"
                 bgClass="bg-white"
+                fitMode="cover"
                 className="rounded-[12px]"
                 width={1200}
                 height={900}
@@ -271,7 +272,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           {TRUST_ITEMS.map(({ label, icon: Icon }) => (
             <div key={label} className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-surface-alt text-gold">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-accent/45 bg-surface-alt text-accent">
                 <Icon className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
               </span>
               <span className="text-[15px] font-medium text-ink">{label}</span>
@@ -286,7 +287,7 @@ export default function Home() {
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
             <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.12] text-primary">
                   Featured Categories
                 </h2>
                 <p className="mt-2 text-[17px] text-muted">
@@ -295,7 +296,7 @@ export default function Home() {
               </div>
               <Link
                 to="/products"
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-primary underline decoration-accent/60 underline-offset-4 transition-colors hover:decoration-accent"
               >
                 View all appliances
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -307,19 +308,20 @@ export default function Home() {
                 <Link
                   key={cat._id}
                   to={`/products?category=${encodeURIComponent(cat.name)}`}
-                  className="group overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(17,26,44,0.06)] transition-all duration-200 hover:border-gold-light hover:shadow-[0_10px_30px_rgba(17,26,44,0.10)]"
+                  className="group overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(16,32,45,0.06)] transition-all duration-200 hover:border-accent hover:shadow-[0_10px_30px_rgba(16,32,45,0.10)]"
                 >
                   <ProductImage
                     src={cat.image}
                     alt={cat.name}
                     aspectClass="aspect-[4/3]"
-                    bgClass="bg-white"
+                    bgClass="bg-[#F2F2F2]"
+                    fitMode="cover"
                     width={640}
                     height={480}
                     imgClassName="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                   />
                   <div className="p-4">
-                    <p className="truncate text-[17px] font-semibold text-ink decoration-gold decoration-2 underline-offset-4 group-hover:underline">
+                    <p className="truncate text-[17px] font-semibold text-ink decoration-accent decoration-2 underline-offset-4 group-hover:underline">
                       {cat.name}
                     </p>
                     <p className="mt-1 text-[14px] text-muted">
@@ -349,7 +351,7 @@ export default function Home() {
             <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
               <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                  <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.12] text-primary">
                     Best Sellers
                   </h2>
                   <p className="mt-2 text-[17px] text-muted">
@@ -358,7 +360,7 @@ export default function Home() {
                 </div>
                 <Link
                   to="/products?sort=popularity"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-primary underline decoration-accent/60 underline-offset-4 transition-colors hover:decoration-accent"
                 >
                   See all best sellers
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -373,7 +375,7 @@ export default function Home() {
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
               <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                  <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.12] text-primary">
                     Special Offers
                   </h2>
                   <p className="mt-2 text-[17px] text-muted">
@@ -382,7 +384,7 @@ export default function Home() {
                 </div>
                 <Link
                   to="/products?sort=price_asc"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-primary underline decoration-accent/60 underline-offset-4 transition-colors hover:decoration-accent"
                 >
                   Shop all offers
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -397,7 +399,7 @@ export default function Home() {
             <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
               <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                  <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.12] text-primary">
                     Trending Now
                   </h2>
                   <p className="mt-2 text-[17px] text-muted">
@@ -406,7 +408,7 @@ export default function Home() {
                 </div>
                 <Link
                   to="/products?sort=newest"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-primary underline decoration-accent/60 underline-offset-4 transition-colors hover:decoration-accent"
                 >
                   Browse newest
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -440,7 +442,7 @@ export default function Home() {
             <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:pb-20">
               <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                  <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.12] text-primary">
                     Recommended for Your Home
                   </h2>
                   <p className="mt-2 text-[17px] text-muted">
@@ -449,7 +451,7 @@ export default function Home() {
                 </div>
                 <Link
                   to="/products?sort=rating"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-primary underline decoration-accent/60 underline-offset-4 transition-colors hover:decoration-accent"
                 >
                   Top rated
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -472,7 +474,7 @@ export default function Home() {
               <Link
                 key={brandName}
                 to={`/products?brand=${encodeURIComponent(brandName)}`}
-                className="inline-flex min-h-[44px] items-center font-serif text-[20px] font-semibold tracking-wide text-muted transition-colors hover:text-navy"
+                className="inline-flex min-h-[44px] items-center font-serif text-[20px] font-semibold tracking-wide text-muted transition-colors hover:text-primary"
               >
                 {brandName}
               </Link>
@@ -486,7 +488,7 @@ export default function Home() {
         <section className="bg-surface-alt pb-12 sm:pb-16 lg:pb-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="mb-10">
-              <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+              <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.12] text-primary">
                 What customers say
               </h2>
               <p className="mt-2 text-[17px] text-muted">
@@ -506,7 +508,7 @@ export default function Home() {
               {customerReviews.map((rev) => (
                 <blockquote
                   key={rev._id}
-                  className="flex flex-col justify-between rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]"
+                  className="flex flex-col justify-between rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)]"
                 >
                   <div>
                     <ProductRating
@@ -515,7 +517,7 @@ export default function Home() {
                       size="md"
                     />
                     {rev.title && (
-                      <p className="mt-3 font-serif text-[20px] font-semibold text-ink">
+                      <p className="mt-3 font-serif text-[20px] font-semibold text-primary">
                         {rev.title}
                       </p>
                     )}
@@ -526,7 +528,7 @@ export default function Home() {
                   <footer className="mt-6 border-t border-border pt-4">
                     <div className="flex flex-wrap items-center gap-2 text-[15px]">
                       <CheckCircle2
-                        className="h-4 w-4 shrink-0 text-success"
+                        className="h-4 w-4 shrink-0 text-primary"
                         aria-hidden="true"
                       />
                       <span className="font-semibold text-ink">
@@ -541,7 +543,7 @@ export default function Home() {
                     {rev.productName && rev.productId && (
                       <Link
                         to={`/products/${rev.productId}`}
-                        className="mt-1.5 inline-block text-[14px] text-navy underline decoration-gold/60 underline-offset-4 hover:decoration-gold"
+                        className="mt-1.5 inline-block text-[14px] text-primary underline decoration-accent/60 underline-offset-4 hover:decoration-accent"
                       >
                         {rev.productName}
                       </Link>
@@ -556,9 +558,9 @@ export default function Home() {
 
       {/* Newsletter */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-        <div className="flex flex-col items-start justify-between gap-8 rounded-[16px] border border-border bg-white p-8 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-10 lg:flex-row lg:items-center">
+        <div className="flex flex-col items-start justify-between gap-8 rounded-[16px] border border-border bg-white p-8 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-10 lg:flex-row lg:items-center">
           <div className="max-w-lg">
-            <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+            <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.12] text-primary">
               Seasonal launches &amp; appliance guides
             </h2>
             <p className="mt-2 text-[17px] text-muted">
@@ -583,7 +585,7 @@ export default function Home() {
                 }}
                 placeholder="Enter your email address"
                 aria-label="Email address for newsletter"
-                className="h-12 flex-1 rounded-[8px] border border-border bg-white px-4 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none disabled:opacity-60"
+                className="h-12 flex-1 rounded-[10px] border border-border bg-white px-4 text-[15px] text-ink placeholder:text-muted focus:border-accent focus:outline-none disabled:opacity-60"
               />
               <Button
                 type="submit"
@@ -602,7 +604,7 @@ export default function Home() {
                   newsletterFeedback.type === "error"
                     ? "text-sale"
                     : newsletterFeedback.type === "info"
-                      ? "text-navy"
+                      ? "text-primary"
                       : "text-success"
                 }`}
               >

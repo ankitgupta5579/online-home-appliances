@@ -29,16 +29,16 @@ export default function CouponInput({
 
   if (appliedCoupon) {
     return (
-      <div className="flex items-center justify-between gap-2 rounded-[8px] border border-success/35 bg-success/10 px-3.5 py-2.5 text-xs">
-        <div className="flex items-center gap-2 text-success font-semibold">
-          <Tag className="h-3.5 w-3.5" />
+      <div className="flex items-center justify-between gap-2 rounded-[10px] border border-primary/30 bg-surface-alt px-3.5 py-2.5 text-[14px]">
+        <div className="flex items-center gap-2 font-semibold text-primary">
+          <Tag className="h-3.5 w-3.5 text-accent" />
           <span>{appliedCoupon.code} applied</span>
         </div>
         <button
           type="button"
           onClick={onRemove}
           aria-label="Remove applied coupon"
-          className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded text-ink hover:bg-bone/50 cursor-pointer"
+          className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded text-ink hover:bg-border/40 cursor-pointer"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -61,7 +61,7 @@ export default function CouponInput({
           disabled={disabled || loading}
           placeholder="Coupon code (e.g. WELCOME2000)"
           aria-label="Coupon code"
-          className="h-11 flex-1 rounded-[8px] border border-border bg-white px-3 text-xs font-medium uppercase tracking-wide text-ink placeholder:normal-case placeholder:tracking-normal placeholder:text-muted focus:border-gold focus:outline-none"
+          className="h-11 flex-1 rounded-[10px] border border-border bg-white px-3 text-[14px] font-medium uppercase tracking-wide text-ink placeholder:normal-case placeholder:tracking-normal placeholder:text-muted focus:border-accent focus:outline-none"
         />
         <Button
           type="submit"
@@ -72,7 +72,7 @@ export default function CouponInput({
           Apply
         </Button>
       </form>
-      {error && <p className="mt-1.5 text-xs font-medium text-sale">{error}</p>}
+      {error && <p className="mt-1.5 text-[14px] font-medium text-sale">{error}</p>}
     </div>
   );
 }

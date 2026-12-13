@@ -32,10 +32,10 @@ const Input = forwardRef(function Input(
           id={inputId}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${inputId}-error` : undefined}
-          className={`w-full min-h-[44px] rounded-[8px] border bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-muted transition-colors duration-150 focus:outline-none ${
+          className={`w-full min-h-[44px] rounded-[10px] border bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-muted transition-colors duration-150 focus:outline-none ${
             error
               ? "border-sale focus:border-sale"
-              : "border-border focus:border-gold"
+              : "border-border focus:border-accent"
           } ${rightElement ? "pr-11" : ""} ${inputClassName}`}
           {...rest}
         />
@@ -46,12 +46,12 @@ const Input = forwardRef(function Input(
         )}
       </div>
       {error && (
-        <p id={`${inputId}-error`} className="mt-1.5 text-xs font-medium text-sale">
+        <p id={`${inputId}-error`} className="mt-1.5 text-[14px] font-medium text-sale">
           {error}
         </p>
       )}
       {!error && helperText && (
-        <p className="mt-1.5 text-xs text-muted">{helperText}</p>
+        <p className="mt-1.5 text-[14px] text-muted">{helperText}</p>
       )}
     </div>
   );

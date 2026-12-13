@@ -19,8 +19,8 @@ export default function Wishlist() {
       <div className="mb-4">
         <BackToHomeButton />
       </div>
-      <div className="mb-8 border-b border-bone pb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+      <div className="mb-8 border-b border-border pb-6">
+        <p className="text-[14px] font-medium text-accent-text">
           Saved for later
         </p>
         <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
@@ -43,7 +43,7 @@ export default function Wishlist() {
             return (
               <article
                 key={product._id}
-                className="flex flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(17,26,44,0.06)] transition-all duration-200 hover:border-gold-light hover:shadow-[0_10px_30px_rgba(17,26,44,0.10)]"
+                className="flex flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(16,32,45,0.06)] transition-all duration-200 hover:border-accent hover:shadow-[0_10px_30px_rgba(16,32,45,0.10)]"
               >
                 <Link
                   to={`/products/${product._id}`}
@@ -52,31 +52,29 @@ export default function Wishlist() {
                   <ProductImage
                     src={product.images?.[0]}
                     alt={product.name}
-                    brand={product.brand}
-                    category={product.category}
+                    fitMode="auto"
                     aspectClass="aspect-[4/5]"
-                    paddingClass="p-5 sm:p-6"
-                    bgClass="bg-white"
                     width={480}
                     height={600}
                   />
                 </Link>
                 <div className="flex flex-1 flex-col p-4">
-                  <div className="flex items-center justify-between text-[13px]">
-                    <span className="font-semibold uppercase tracking-[0.12em] text-gold-text">
+                  <div className="flex items-center justify-between text-[14px]">
+                    <span className="font-medium text-accent-text">
                       {product.brand}
                     </span>
-                    <span className={inStock ? "text-[14px] font-medium text-success" : "text-[14px] font-medium text-sale"}>
+                    <span className={inStock ? "inline-flex items-center gap-1.5 text-[14px] font-medium text-ink" : "text-[14px] font-medium text-sale"}>
+                      {inStock && <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />}
                       {inStock ? "In stock" : "Out of stock"}
                     </span>
                   </div>
                   <Link
                     to={`/products/${product._id}`}
-                    className="mt-1.5 line-clamp-2 text-[17px] font-semibold leading-snug text-ink hover:text-navy"
+                    className="mt-1.5 line-clamp-2 text-[18px] font-medium leading-snug text-ink hover:text-primary"
                   >
                     {product.name}
                   </Link>
-                  <p className="mt-2 font-sans text-[22px] font-bold text-ink tabular-nums">
+                  <p className="mt-2 font-sans text-[26px] font-semibold leading-tight text-ink tabular-nums">
                     {formatCurrency(product.price)}
                   </p>
 

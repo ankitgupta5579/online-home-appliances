@@ -57,15 +57,15 @@ export default function SearchResults() {
       <div className="mb-4">
         <BackToHomeButton />
       </div>
-      <div className="mb-8 border-b border-bone pb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+      <div className="mb-8 border-b border-border pb-6">
+        <p className="text-[14px] font-medium text-accent-text">
           Search Results
         </p>
-        <h1 className="mt-1 font-serif text-[clamp(2rem,3.8vw,3rem)] font-semibold leading-[1.1] text-ink">
+        <h1 className="mt-1 font-serif text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.08] text-ink">
           {query ? `Results for "${query}"` : "All Appliances"}
         </h1>
         {!loading && !error && (
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-[15px] text-muted">
             {results.length} matching {results.length === 1 ? "appliance" : "appliances"}
           </p>
         )}

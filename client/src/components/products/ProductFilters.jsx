@@ -44,15 +44,15 @@ export default function ProductFilters({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between border-b border-bone pb-3">
-        <h2 className="font-serif text-[22px] font-semibold text-ink">
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <h2 className="font-serif text-[24px] font-semibold text-ink">
           Filters
         </h2>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onReset}
-            className="text-xs font-medium text-primary underline hover:text-primary-hover cursor-pointer"
+            className="text-[14px] font-medium text-primary underline hover:text-primary-deep cursor-pointer"
           >
             Clear all
           </button>
@@ -61,7 +61,7 @@ export default function ProductFilters({
               type="button"
               onClick={onCloseDrawer}
               aria-label="Close filters"
-              className="flex h-9 w-9 items-center justify-center rounded-[8px] text-muted hover:bg-bone/50 lg:hidden cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-[10px] text-muted hover:bg-surface-alt lg:hidden cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>
@@ -71,17 +71,17 @@ export default function ProductFilters({
 
       {/* Category */}
       <div>
-        <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
+        <p className="mb-2.5 text-[14px] font-semibold text-muted">
           Category
         </p>
         <div className="space-y-1">
           <button
             type="button"
             onClick={() => onFilterChange({ category: "" })}
-            className={`flex min-h-[38px] w-full items-center rounded-[8px] px-2.5 text-left text-sm transition-colors cursor-pointer ${
+            className={`flex min-h-[40px] w-full items-center rounded-[10px] px-2.5 text-left text-[15px] transition-colors cursor-pointer ${
               !selectedCategory
-                ? "bg-primary font-medium text-surface"
-                : "text-ink hover:bg-bone/40"
+                ? "bg-primary font-medium text-white"
+                : "text-ink hover:bg-surface-alt"
             }`}
           >
             All categories
@@ -95,10 +95,10 @@ export default function ProductFilters({
                 onClick={() =>
                   onFilterChange({ category: active ? "" : cat.name })
                 }
-                className={`flex min-h-[38px] w-full items-center rounded-[8px] px-2.5 text-left text-sm transition-colors cursor-pointer ${
+                className={`flex min-h-[40px] w-full items-center rounded-[10px] px-2.5 text-left text-[15px] transition-colors cursor-pointer ${
                   active
-                    ? "bg-primary font-medium text-surface"
-                    : "text-ink hover:bg-bone/40"
+                    ? "bg-primary font-medium text-white"
+                    : "text-ink hover:bg-surface-alt"
                 }`}
               >
                 {cat.name}
@@ -110,8 +110,8 @@ export default function ProductFilters({
 
       {/* Brand */}
       {availableBrands.length > 0 && (
-        <div className="border-t border-bone pt-5">
-          <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
+        <div className="border-t border-border pt-5">
+          <p className="mb-2.5 text-[14px] font-semibold text-muted">
             Brand
           </p>
           <div className="space-y-1.5">
@@ -120,7 +120,7 @@ export default function ProductFilters({
               return (
                 <label
                   key={brand}
-                  className="flex min-h-[36px] cursor-pointer items-center gap-2.5 rounded-[8px] px-2 text-sm text-ink hover:bg-bone/30"
+                  className="flex min-h-[38px] cursor-pointer items-center gap-2.5 rounded-[10px] px-2 text-[15px] text-ink hover:bg-surface-alt"
                 >
                   <input
                     type="checkbox"
@@ -139,8 +139,8 @@ export default function ProductFilters({
       )}
 
       {/* Price */}
-      <div className="border-t border-bone pt-5">
-        <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
+      <div className="border-t border-border pt-5">
+        <p className="mb-2.5 text-[14px] font-semibold text-muted">
           Price Range
         </p>
         <div className="space-y-1.5">
@@ -150,7 +150,7 @@ export default function ProductFilters({
             return (
               <label
                 key={range.label}
-                className="flex min-h-[36px] cursor-pointer items-center gap-2.5 rounded-[8px] px-2 text-sm text-ink hover:bg-bone/30"
+                className="flex min-h-[38px] cursor-pointer items-center gap-2.5 rounded-[10px] px-2 text-[15px] text-ink hover:bg-surface-alt"
               >
                 <input
                   type="radio"
@@ -172,8 +172,8 @@ export default function ProductFilters({
       </div>
 
       {/* Rating */}
-      <div className="border-t border-bone pt-5">
-        <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
+      <div className="border-t border-border pt-5">
+        <p className="mb-2.5 text-[14px] font-semibold text-muted">
           Customer Rating
         </p>
         <div className="space-y-1.5">
@@ -182,7 +182,7 @@ export default function ProductFilters({
             return (
               <label
                 key={r.value}
-                className="flex min-h-[36px] cursor-pointer items-center gap-2.5 rounded-[8px] px-2 text-sm text-ink hover:bg-bone/30"
+                className="flex min-h-[38px] cursor-pointer items-center gap-2.5 rounded-[10px] px-2 text-[15px] text-ink hover:bg-surface-alt"
               >
                 <input
                   type="radio"

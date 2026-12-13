@@ -2,16 +2,18 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-function preloadDisplayFonts() {
+function preloadBrandFonts() {
   return {
-    name: "nivaas-preload-display-fonts",
+    name: "nivaas-preload-fonts",
     enforce: "post",
     transformIndexHtml(html, ctx) {
       if (!ctx?.bundle) return html;
 
       const fontLinks = Object.keys(ctx.bundle)
         .filter((fileName) =>
-          /playfair-display-latin-(600|700)-normal.*\.woff2$/.test(fileName)
+          /(cormorant-garamond-latin-(600|700)|jost-latin-(400|500))-normal.*\.woff2$/.test(
+            fileName
+          )
         )
         .map(
           (fileName) =>
@@ -25,5 +27,5 @@ function preloadDisplayFonts() {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), preloadDisplayFonts()],
+  plugins: [react(), tailwindcss(), preloadBrandFonts()],
 });

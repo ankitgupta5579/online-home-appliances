@@ -35,16 +35,16 @@ export default function OrderSuccess() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:py-16">
 
-      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-10">
+      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-10">
 
         {/* SUCCESS HEADER */}
         <div className="flex flex-col items-center text-center">
 
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-success/15 text-success">
-            <CheckCircle2 className="h-7 w-7" />
+          <div className="flex h-14 w-14 items-center justify-center rounded-full border border-accent bg-surface-alt text-primary">
+            <CheckCircle2 className="h-7 w-7 text-accent-text" />
           </div>
 
-          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-success">
+          <p className="mt-5 text-[14px] font-medium text-accent-text">
             {isCancelled
               ? "Order Cancelled"
               : "Order Confirmed"}
@@ -71,12 +71,12 @@ export default function OrderSuccess() {
 
         {/* ORDER DETAILS */}
         {order && (
-          <div className="mt-8 space-y-5 border-t border-bone pt-6">
+          <div className="mt-8 space-y-5 border-t border-border pt-6">
 
-            <div className="grid gap-4 rounded-[8px] border border-bone bg-bg p-4 text-sm sm:grid-cols-3">
+            <div className="grid gap-4 rounded-[10px] border border-border bg-surface-alt p-4 text-[15px] sm:grid-cols-3">
 
               <div>
-                <p className="text-xs text-muted">
+                <p className="text-[14px] text-muted">
                   Order Number
                 </p>
 
@@ -86,7 +86,7 @@ export default function OrderSuccess() {
               </div>
 
               <div>
-                <p className="text-xs text-muted">
+                <p className="text-[14px] text-muted">
                   Date
                 </p>
 
@@ -96,11 +96,11 @@ export default function OrderSuccess() {
               </div>
 
               <div>
-                <p className="text-xs text-muted">
+                <p className="text-[14px] text-muted">
                   {isPaid ? "Amount Paid" : "Order Total"}
                 </p>
 
-                <p className="mt-0.5 font-semibold text-ink">
+                <p className="mt-0.5 font-semibold text-ink tabular-nums">
                   {formatCurrency(order.totalAmount)}
                 </p>
               </div>
@@ -109,7 +109,7 @@ export default function OrderSuccess() {
 
 
             {/* PAYMENT STATUS */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-bone p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-border p-4 text-[15px]">
 
               <span className="text-muted">
                 Payment status
@@ -117,7 +117,7 @@ export default function OrderSuccess() {
 
               <span className={`font-semibold ${
                 isPaid
-                  ? "text-success"
+                  ? "text-primary"
                   : "text-ink"
               }`}>
                 {order.paymentStatus || "PENDING"}
@@ -128,16 +128,16 @@ export default function OrderSuccess() {
 
             {/* ITEMS ORDERED */}
             <div>
-              <h2 className="font-serif text-[22px] font-semibold text-ink">
+              <h2 className="font-serif text-[24px] font-semibold text-ink">
                 Items Ordered
               </h2>
 
-              <ul className="mt-2 divide-y divide-bone rounded-[8px] border border-bone">
+              <ul className="mt-2 divide-y divide-border rounded-[10px] border border-border">
 
                 {order.items?.map((item, index) => (
                   <li
                     key={item._id || item.product || index}
-                    className="flex items-center justify-between gap-4 px-4 py-3 text-sm"
+                    className="flex items-center justify-between gap-4 px-4 py-3 text-[15px]"
                   >
 
                     <span className="font-medium text-ink">
@@ -147,7 +147,7 @@ export default function OrderSuccess() {
                       </span>
                     </span>
 
-                    <span className="shrink-0 font-semibold text-ink">
+                    <span className="shrink-0 font-semibold text-ink tabular-nums">
                       {formatCurrency(
                         item.lineTotal ??
                         item.price * item.quantity
@@ -163,9 +163,9 @@ export default function OrderSuccess() {
 
             {/* DELIVERY ADDRESS */}
             {address && (
-              <div className="text-sm">
+              <div className="text-[15px]">
 
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                <p className="text-[14px] font-semibold text-muted">
                   Delivery Address
                 </p>
 
@@ -197,7 +197,7 @@ export default function OrderSuccess() {
 
 
         {/* ACTION BUTTONS */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 border-t border-bone pt-6">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 border-t border-border pt-6">
 
           {order?._id ? (
             <Link to={`/account/orders/${order._id}`}>

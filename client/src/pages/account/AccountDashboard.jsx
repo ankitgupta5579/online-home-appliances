@@ -74,10 +74,10 @@ export default function AccountDashboard() {
       <div className="grid gap-4 sm:grid-cols-3">
         <Link
           to="/account/orders"
-          className="rounded-[12px] border border-bone bg-surface p-5 transition-shadow hover:shadow-sm"
+          className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] transition-all hover:border-accent hover:shadow-sm"
         >
           <div className="flex items-center justify-between text-muted">
-            <span className="text-xs font-semibold uppercase tracking-wider">
+            <span className="text-[14px] font-medium">
               Orders placed
             </span>
             <Package className="h-4 w-4 text-primary" />
@@ -89,10 +89,10 @@ export default function AccountDashboard() {
 
         <Link
           to="/account/addresses"
-          className="rounded-[12px] border border-bone bg-surface p-5 transition-shadow hover:shadow-sm"
+          className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] transition-all hover:border-accent hover:shadow-sm"
         >
           <div className="flex items-center justify-between text-muted">
-            <span className="text-xs font-semibold uppercase tracking-wider">
+            <span className="text-[14px] font-medium">
               Saved addresses
             </span>
             <MapPin className="h-4 w-4 text-primary" />
@@ -104,13 +104,13 @@ export default function AccountDashboard() {
 
         <Link
           to="/wishlist"
-          className="rounded-[12px] border border-bone bg-surface p-5 transition-shadow hover:shadow-sm"
+          className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] transition-all hover:border-accent hover:shadow-sm"
         >
           <div className="flex items-center justify-between text-muted">
-            <span className="text-xs font-semibold uppercase tracking-wider">
+            <span className="text-[14px] font-medium">
               Wishlist items
             </span>
-            <Heart className="h-4 w-4 text-accent" />
+            <Heart className="h-4 w-4 text-accent-text" />
           </div>
           <p className="mt-2 font-serif text-2xl font-semibold text-ink">
             {wishlistCount}
@@ -119,21 +119,21 @@ export default function AccountDashboard() {
       </div>
 
       {/* Profile Snippet */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-bone bg-surface p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
         <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full border border-bone bg-bg text-primary">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface-alt text-primary">
             <User className="h-5 w-5" />
           </div>
           <div>
             <p className="text-base font-semibold text-ink">{user?.name}</p>
-            <p className="text-sm text-muted">
+            <p className="text-[15px] text-muted">
               {user?.email} {user?.phone ? `· ${user.phone}` : ""}
             </p>
           </div>
         </div>
         <Link
           to="/account/profile"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-1.5 text-[15px] font-medium text-primary hover:underline"
         >
           Edit profile
           <ArrowRight className="h-4 w-4" />
@@ -141,14 +141,14 @@ export default function AccountDashboard() {
       </div>
 
       {/* Recent Orders */}
-      <div className="rounded-[12px] border border-bone bg-surface p-6">
+      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-serif text-xl font-semibold text-ink">
             Recent Orders
           </h2>
           <Link
             to="/account/orders"
-            className="text-sm font-medium text-primary hover:underline"
+            className="text-[15px] font-medium text-primary hover:underline"
           >
             View all
           </Link>
@@ -160,30 +160,30 @@ export default function AccountDashboard() {
             <SkeletonBlock className="h-16 w-full" />
           </div>
         ) : orders.length === 0 ? (
-          <p className="text-sm text-muted">You haven&apos;t placed any orders yet.</p>
+          <p className="text-[15px] text-muted">You haven&apos;t placed any orders yet.</p>
         ) : (
-          <div className="divide-y divide-bone">
+          <div className="divide-y divide-border">
             {orders.slice(0, 3).map((ord) => (
               <Link
                 key={ord._id}
                 to={`/account/orders/${ord._id}`}
-                className="flex flex-wrap items-center justify-between gap-4 py-3.5 transition-colors hover:bg-bg/60"
+                className="flex flex-wrap items-center justify-between gap-4 py-3.5 transition-colors hover:bg-surface-alt"
               >
                 <div>
-                  <p className="text-sm font-semibold text-ink">{ord.orderNumber}</p>
-                  <p className="text-xs text-muted">
+                  <p className="text-[15px] font-semibold text-ink">{ord.orderNumber}</p>
+                  <p className="text-[14px] text-muted">
                     {formatDate(ord.createdAt)} · {ord.items?.length || 1} item(s)
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
                   <span
-                    className={`rounded-[6px] px-2.5 py-1 text-xs font-medium ${getOrderStatusBadgeClass(
+                    className={`rounded-[6px] px-2.5 py-1 text-[14px] font-medium ${getOrderStatusBadgeClass(
                       ord.orderStatus
                     )}`}
                   >
                     {formatOrderStatus(ord.orderStatus)}
                   </span>
-                  <span className="text-sm font-bold text-ink">
+                  <span className="text-[15px] font-semibold text-ink tabular-nums">
                     {formatCurrency(ord.totalAmount)}
                   </span>
                 </div>

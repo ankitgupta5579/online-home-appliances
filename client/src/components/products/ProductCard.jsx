@@ -24,29 +24,26 @@ export default function ProductCard({ product }) {
     : 0;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(17,26,44,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-gold-light hover:shadow-[0_10px_30px_rgba(17,26,44,0.10)]">
+    <article className="group flex flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(16,32,45,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-accent hover:shadow-[0_12px_32px_rgba(16,32,45,0.10)]">
       <div className="relative">
         <Link
           to={`/products/${product._id}`}
-          className="block overflow-hidden border-b border-border bg-white"
+          className="block overflow-hidden border-b border-border"
         >
           <ProductImage
             src={product.images?.[0]}
             alt={product.name}
-            brand={product.brand}
-            category={product.category}
             aspectClass="aspect-[4/5]"
-            paddingClass="p-5 sm:p-6"
             bgClass="bg-white"
+            fitMode="auto"
             width={480}
             height={600}
-            imgClassName="object-contain transition-transform duration-200 group-hover:scale-[1.03]"
           />
         </Link>
 
         {product.discount > 0 && (
-          <span className="absolute left-3 top-3 rounded-[6px] bg-navy px-2.5 py-1 text-[13px] font-semibold tracking-wide text-gold-light">
-            {product.discount}% OFF
+          <span className="absolute left-3 top-3 rounded-[6px] bg-accent px-2.5 py-1 text-[13px] font-semibold text-primary">
+            {product.discount}% off
           </span>
         )}
 
@@ -58,11 +55,11 @@ export default function ProductCard({ product }) {
               ? `Remove ${product.name} from wishlist`
               : `Save ${product.name} to wishlist`
           }
-          className="absolute right-2.5 top-2.5 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border bg-white text-ink transition-colors duration-200 hover:border-gold-light hover:bg-surface-alt cursor-pointer"
+          className="absolute right-2.5 top-2.5 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border bg-white text-ink transition-colors duration-200 hover:border-accent hover:bg-surface-alt cursor-pointer"
         >
           <Heart
             className={`h-5 w-5 ${
-              saved ? "fill-sale text-sale" : "text-muted"
+              saved ? "fill-accent text-accent" : "text-muted"
             }`}
             aria-hidden="true"
           />
@@ -71,19 +68,19 @@ export default function ProductCard({ product }) {
 
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-gold-text">
+          <span className="text-[14px] font-medium text-accent-text">
             {product.brand}
           </span>
           {!inStock ? (
-            <span className="text-[14px] font-medium text-sale">
+            <span className="text-[14px] font-medium text-muted">
               Out of stock
             </span>
           ) : lowStock ? (
-            <span className="text-[14px] font-semibold text-amber-800">
+            <span className="text-[14px] font-medium text-accent-text">
               Only {stockCount} left
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-success">
+            <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-ink">
               <span
                 className="h-2 w-2 rounded-full bg-success"
                 aria-hidden="true"
@@ -95,7 +92,7 @@ export default function ProductCard({ product }) {
 
         <Link
           to={`/products/${product._id}`}
-          className="mt-2 line-clamp-2 text-[17px] font-semibold leading-snug text-ink transition-colors duration-200 hover:text-navy sm:text-[18px]"
+          className="mt-2 line-clamp-2 text-[18px] font-medium leading-snug text-ink transition-colors duration-200 hover:text-primary"
         >
           {product.name}
         </Link>
@@ -109,7 +106,7 @@ export default function ProductCard({ product }) {
 
         <div className="mt-auto pt-4">
           <div className="flex flex-wrap items-baseline gap-2.5">
-            <span className="font-sans text-[26px] font-bold leading-tight tracking-tight text-ink tabular-nums">
+            <span className="font-sans text-[26px] font-semibold leading-tight tracking-tight text-ink tabular-nums">
               {formatCurrency(product.price)}
             </span>
             {product.originalPrice > product.price && (
@@ -135,7 +132,7 @@ export default function ProductCard({ product }) {
             type="button"
             disabled={!inStock}
             onClick={() => addItem(product, 1)}
-            className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[8px] bg-navy px-4 py-3 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-gold hover:text-navy focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+            className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[10px] border border-transparent bg-primary px-4 py-3 text-[15px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:border-accent hover:bg-primary-deep focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             {inStock ? "Add to cart" : "Unavailable"}

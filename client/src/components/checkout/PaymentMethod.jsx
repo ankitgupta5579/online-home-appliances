@@ -26,8 +26,8 @@ export default function PaymentMethod({ value, onChange }) {
             key={method.id}
             className={`flex cursor-pointer items-start gap-3.5 rounded-[12px] border p-4 transition-colors ${
               selected
-                ? "border-navy bg-surface-alt"
-                : "border-border bg-white hover:border-gold-light hover:bg-surface-alt"
+                ? "border-primary bg-surface-alt"
+                : "border-border bg-white hover:border-accent hover:bg-surface-alt"
             }`}
           >
             <input
@@ -40,7 +40,7 @@ export default function PaymentMethod({ value, onChange }) {
             />
             <div className="flex-1">
               <div className="flex items-center gap-2">
-                <Icon className="h-4 w-4 text-navy" aria-hidden="true" />
+                <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
                 <span className="text-[15px] font-semibold text-ink">{method.title}</span>
               </div>
               <p className="mt-1 text-[14px] text-muted">{method.subtitle}</p>
@@ -49,7 +49,7 @@ export default function PaymentMethod({ value, onChange }) {
         );
       })}
       <p className="flex items-center gap-2 pt-1 text-[14px] text-muted">
-        <ShieldCheck className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+        <ShieldCheck className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
         Secure payment by Razorpay. Every transaction is verified server-side.
       </p>
     </div>

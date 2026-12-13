@@ -11,8 +11,8 @@
     "test": "node --test src/services/__tests__/*.test.js src/components/assistant/__tests__/*.test.js"
   },
   "dependencies": {
-    "@fontsource/inter": "^5.3.2",
-    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/jost": "^5.3.1",
     "@hookform/resolvers": "^5.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.21.1",

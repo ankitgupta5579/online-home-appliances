@@ -59,25 +59,25 @@ export default function Cart() {
       ) : (
         <div className="space-y-6">
           {/* Free-Delivery Progress Bar */}
-          <div className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
+          <div className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[15px]">
               <div className="flex items-center gap-2.5 font-medium text-ink">
                 <Truck
                   className={`h-5 w-5 shrink-0 ${
-                    remainingForFreeDelivery === 0 ? "text-success" : "text-gold"
+                    remainingForFreeDelivery === 0 ? "text-primary" : "text-accent"
                   }`}
                   aria-hidden="true"
                 />
                 {remainingForFreeDelivery > 0 ? (
                   <span>
                     Add{" "}
-                    <strong className="font-semibold text-navy tabular-nums">
+                    <strong className="font-semibold text-primary tabular-nums">
                       {formatCurrency(remainingForFreeDelivery)}
                     </strong>{" "}
                     more for free delivery
                   </span>
                 ) : (
-                  <span className="font-semibold text-success">
+                  <span className="font-semibold text-primary">
                     Free delivery unlocked
                   </span>
                 )}
@@ -87,7 +87,7 @@ export default function Cart() {
               </span>
             </div>
             <div
-              className="mt-3 h-2 w-full overflow-hidden rounded-full bg-bone"
+              className="mt-3 h-2 w-full overflow-hidden rounded-full bg-border"
               role="progressbar"
               aria-valuenow={deliveryProgress}
               aria-valuemin={0}
@@ -96,7 +96,7 @@ export default function Cart() {
             >
               <div
                 className={`h-full transition-all duration-300 ${
-                  remainingForFreeDelivery === 0 ? "bg-success" : "bg-gold"
+                  remainingForFreeDelivery === 0 ? "bg-primary" : "bg-accent"
                 }`}
                 style={{ width: `${deliveryProgress}%` }}
               />

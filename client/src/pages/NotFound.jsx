@@ -10,7 +10,7 @@ export default function NotFound() {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-4 py-16 text-center">
       <Logo size="large" />
-      <p className="mt-8 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+      <p className="mt-8 text-[14px] font-medium text-accent-text">
         Error 404
       </p>
       <h1 className="mt-2 font-serif text-3xl font-semibold text-ink sm:text-4xl">

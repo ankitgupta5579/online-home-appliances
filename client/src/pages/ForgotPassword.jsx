@@ -44,7 +44,7 @@ export default function ForgotPassword() {
       <div className="mb-4">
         <BackToHomeButton />
       </div>
-      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-8">
+      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-8">
         <div className="mb-6 text-center">
           <Link to="/" className="inline-block">
             <Logo size="large" />
@@ -52,15 +52,15 @@ export default function ForgotPassword() {
           <h1 className="mt-5 font-serif text-2xl font-semibold text-ink">
             Reset your password
           </h1>
-          <p className="mt-1.5 text-sm text-muted">
+          <p className="mt-1.5 text-[15px] text-muted">
             Enter your registered email address and we will send reset instructions.
           </p>
         </div>
 
         {sentMessage ? (
-          <div className="space-y-5 rounded-[8px] border border-success/30 bg-success/5 p-4 text-sm text-ink">
+          <div className="space-y-5 rounded-[10px] border border-primary/25 bg-surface-alt p-4 text-[15px] text-ink">
             <div className="flex items-start gap-2.5">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <p>{sentMessage}</p>
             </div>
             <Link to="/login" className="block">

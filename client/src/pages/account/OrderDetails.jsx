@@ -288,27 +288,27 @@ export default function OrderDetails() {
                 return (
                   <li
                     key={step.key}
-                    className={`relative flex items-start gap-3 rounded-[8px] border p-3 sm:flex-col sm:gap-2 ${
+                    className={`relative flex items-start gap-3 rounded-[10px] border p-3 sm:flex-col sm:gap-2 ${
                       isCurrent
                         ? "border-primary/40 bg-primary/[0.04]"
                         : completed
-                          ? "border-success/25 bg-success/[0.03]"
-                          : "border-bone bg-bg/40"
+                          ? "border-primary/25 bg-surface-alt"
+                          : "border-border bg-white"
                     }`}
                   >
                     {completed ? (
                       <CheckCircle2
                         className={`h-5 w-5 shrink-0 ${
-                          isCurrent ? "text-primary" : "text-success"
+                          isCurrent ? "text-primary" : "text-accent-text"
                         }`}
                       />
                     ) : (
-                      <Circle className="h-5 w-5 shrink-0 text-bone" />
+                      <Circle className="h-5 w-5 shrink-0 text-border" />
                     )}
 
                     <div>
                       <span
-                        className={`block text-xs font-semibold ${
+                        className={`block text-[14px] font-semibold ${
                           completed ? "text-ink" : "text-muted"
                         }`}
                       >
@@ -525,13 +525,13 @@ export default function OrderDetails() {
 
         {/* CANCEL ORDER BUTTON */}
         {canCancelOrder && (
-          <div className="mt-6 border-t border-bone pt-5">
+          <div className="mt-6 border-t border-border pt-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm font-semibold text-ink">
+                <p className="text-[15px] font-semibold text-ink">
                   Need to cancel this order?
                 </p>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-[14px] text-muted">
                   You can cancel before the order enters processing.
                 </p>
               </div>
@@ -540,7 +540,7 @@ export default function OrderDetails() {
                 type="button"
                 onClick={() => setConfirmCancelOpen(true)}
                 disabled={cancelling}
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-white px-5 py-3 text-sm font-medium text-ink transition-all duration-200 hover:border-gold-light hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-border bg-white px-5 py-3 text-[14px] font-medium text-ink transition-all duration-200 hover:border-accent hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {cancelling ? (
                   <>

@@ -24,7 +24,7 @@ export default function Logo({
     );
   }
 
-  const colorClass = tone === "light" ? "text-white" : "text-navy";
+  const colorClass = tone === "light" ? "text-white" : "text-primary";
 
   return (
     <span
@@ -38,7 +38,7 @@ export default function Logo({
         className="block h-[30px] w-[30px] shrink-0"
       />
       <span
-        className={`font-serif text-lg font-semibold uppercase tracking-[0.24em] leading-none ${colorClass}`}
+        className={`font-serif text-lg font-bold uppercase tracking-[0.22em] leading-none ${colorClass}`}
       >
         NIVAAS
       </span>

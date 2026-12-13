@@ -1,9 +1,58 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const imageFitCache = new Map();
+const imageFitSubscribers = new Map();
+
+function notifyFitSubscribers(url, mode) {
+  const listeners = imageFitSubscribers.get(url);
+  if (!listeners) return;
+  listeners.forEach((cb) => cb(mode));
+}
+
+function canInspectCorsPixels(url) {
+  return url.startsWith("https://res.cloudinary.com/");
+}
+
+function detectBackgroundFit(imgElement) {
+  try {
+    const canvas = document.createElement("canvas");
+    const size = 16;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return "contain";
+
+    ctx.drawImage(imgElement, 0, 0, size, size);
+    const samplePoints = [
+      [0, 0],
+      [size - 1, 0],
+      [0, size - 1],
+      [size - 1, size - 1],
+    ];
+
+    for (const [x, y] of samplePoints) {
+      const pixel = ctx.getImageData(x, y, 1, 1).data;
+      const [r, g, b, a] = pixel;
+      if (a < 235) {
+        return "contain";
+      }
+      if (r >= 248 && g >= 248 && b >= 248) {
+        continue;
+      }
+      return "cover";
+    }
+
+    return "contain";
+  } catch {
+    return "contain";
+  }
+}
 
 /**
- * Product image with fixed studio container, pure white backdrop for cards,
- * automatic object-contain centering, explicit dimensions, and a minimal
- * --surface-alt + Nivaas logo-mark placeholder when no real image is present.
+ * Product image with fixed 4:5 studio container, automatic edge-to-edge
+ * object-cover framing on #F2F2F2 for grey-background photos and
+ * object-contain with 24px padding on white for white/transparent photos,
+ * explicit dimensions, lazy loading, and a minimal placeholder.
  */
 export default function ProductImage({
   src,
@@ -11,8 +60,9 @@ export default function ProductImage({
   aspectClass = "aspect-[4/5]",
   paddingClass,
   className = "",
-  imgClassName = "object-contain",
+  imgClassName,
   bgClass = "bg-white",
+  fitMode = "auto",
   size = "default",
   priority = false,
   width,
@@ -25,10 +75,70 @@ export default function ProductImage({
         ? src.url.trim()
         : "";
 
+  const imgRef = useRef(null);
   const [failedSrc, setFailedSrc] = useState("");
+  const [detectedFits, setDetectedFits] = useState(() =>
+    resolvedSrc && imageFitCache.has(resolvedSrc)
+      ? { [resolvedSrc]: imageFitCache.get(resolvedSrc) }
+      : {}
+  );
   const hasError = !resolvedSrc || failedSrc === resolvedSrc;
 
-  const isCover = imgClassName.includes("object-cover");
+  const allowCors = Boolean(resolvedSrc && canInspectCorsPixels(resolvedSrc));
+
+  useEffect(() => {
+    if (fitMode !== "auto" || !allowCors || !resolvedSrc) return undefined;
+
+    const handleFitUpdate = (mode) => {
+      setDetectedFits((prev) =>
+        prev[resolvedSrc] === mode ? prev : { ...prev, [resolvedSrc]: mode }
+      );
+    };
+
+    if (imageFitCache.has(resolvedSrc)) {
+      handleFitUpdate(imageFitCache.get(resolvedSrc));
+    } else if (
+      imgRef.current &&
+      imgRef.current.complete &&
+      imgRef.current.naturalWidth > 0
+    ) {
+      const mode = detectBackgroundFit(imgRef.current);
+      imageFitCache.set(resolvedSrc, mode);
+      handleFitUpdate(mode);
+      notifyFitSubscribers(resolvedSrc, mode);
+    }
+
+    let listeners = imageFitSubscribers.get(resolvedSrc);
+    if (!listeners) {
+      listeners = new Set();
+      imageFitSubscribers.set(resolvedSrc, listeners);
+    }
+    listeners.add(handleFitUpdate);
+
+    return () => {
+      listeners.delete(handleFitUpdate);
+      if (listeners.size === 0) {
+        imageFitSubscribers.delete(resolvedSrc);
+      }
+    };
+  }, [fitMode, allowCors, resolvedSrc]);
+
+  const resolvedFit =
+    fitMode !== "auto"
+      ? fitMode
+      : detectedFits[resolvedSrc] ||
+        imageFitCache.get(resolvedSrc) ||
+        "contain";
+
+  const isCover =
+    resolvedFit === "cover" || Boolean(imgClassName?.includes("object-cover"));
+
+  const resolvedContainerBg = hasError
+    ? "bg-surface-alt"
+    : isCover
+      ? "bg-[#F2F2F2]"
+      : bgClass;
+
   const resolvedPadding =
     paddingClass !== undefined
       ? paddingClass
@@ -36,26 +146,49 @@ export default function ProductImage({
         ? ""
         : size === "sm"
           ? "p-2"
-          : "p-5";
+          : "p-6";
+
+  const resolvedImgClass =
+    imgClassName || (isCover ? "object-cover" : "object-contain");
+
+  const handleLoad = (e) => {
+    if (fitMode !== "auto" || !allowCors || !resolvedSrc) return;
+    const cached = imageFitCache.get(resolvedSrc);
+    if (cached) {
+      setDetectedFits((prev) =>
+        prev[resolvedSrc] === cached ? prev : { ...prev, [resolvedSrc]: cached }
+      );
+      return;
+    }
+    const mode = detectBackgroundFit(e.currentTarget);
+    imageFitCache.set(resolvedSrc, mode);
+    setDetectedFits((prev) =>
+      prev[resolvedSrc] === mode ? prev : { ...prev, [resolvedSrc]: mode }
+    );
+    notifyFitSubscribers(resolvedSrc, mode);
+  };
 
   return (
     <div
-      className={`relative overflow-hidden ${hasError ? "bg-surface-alt" : bgClass} ${aspectClass} ${className}`}
+      className={`relative overflow-hidden ${resolvedContainerBg} ${aspectClass} ${className}`}
     >
       {!hasError ? (
         <div
           className={`flex h-full w-full items-center justify-center ${resolvedPadding}`}
         >
           <img
+            ref={imgRef}
             src={resolvedSrc}
             alt={alt}
             width={width}
             height={height}
+            crossOrigin={allowCors ? "anonymous" : undefined}
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : undefined}
             decoding={priority ? "sync" : "async"}
+            onLoad={handleLoad}
             onError={() => setFailedSrc(resolvedSrc)}
-            className={`h-full w-full ${imgClassName}`}
+            className={`h-full w-full ${resolvedImgClass}`}
           />
         </div>
       ) : (

@@ -29,8 +29,8 @@ export default function AccountLayout() {
       <div className="mb-4">
         <BackToHomeButton />
       </div>
-      <div className="mb-8 border-b border-bone pb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+      <div className="mb-8 border-b border-border pb-6">
+        <p className="text-[14px] font-medium text-accent-text">
           Customer Account
         </p>
         <h1 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">
@@ -49,10 +49,10 @@ export default function AccountLayout() {
                   to={item.to}
                   end={item.end}
                   className={({ isActive }) =>
-                    `flex min-h-[44px] shrink-0 items-center gap-3 rounded-[8px] border px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                    `flex min-h-[44px] shrink-0 items-center gap-3 rounded-[10px] border px-3.5 py-2.5 text-[15px] font-medium transition-colors ${
                       isActive
-                        ? "border-primary bg-primary text-surface"
-                        : "border-bone bg-surface text-ink hover:bg-bone/35"
+                        ? "border-primary bg-primary text-white"
+                        : "border-border bg-white text-ink hover:border-accent hover:bg-surface-alt"
                     }`
                   }
                 >
@@ -67,7 +67,7 @@ export default function AccountLayout() {
                 navigate("/", { replace: true });
                 logout();
               }}
-              className="flex min-h-[44px] shrink-0 items-center gap-3 rounded-[8px] border border-bone bg-surface px-3.5 py-2.5 text-sm font-medium text-sale transition-colors hover:bg-sale/5 cursor-pointer"
+              className="flex min-h-[44px] shrink-0 items-center gap-3 rounded-[10px] border border-border bg-white px-3.5 py-2.5 text-[15px] font-medium text-sale transition-colors hover:bg-sale/5 cursor-pointer"
             >
               <LogOut className="h-4 w-4 shrink-0" />
               <span>Sign out</span>

@@ -46,7 +46,7 @@ export default function MiniCartDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-navy-deep/55 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex justify-end bg-primary-deep/55 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label="Shopping cart preview"
@@ -56,9 +56,9 @@ export default function MiniCartDrawer() {
     >
       <aside className="flex h-full w-full max-w-md flex-col border-l border-border bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-border bg-navy px-5 py-4 text-white">
+        <div className="flex items-center justify-between border-b border-border bg-primary px-5 py-4 text-white">
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-gold-light" aria-hidden="true" />
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
             <div>
               <p className="font-serif text-[20px] font-semibold leading-tight text-white">
                 Added to cart
@@ -73,7 +73,7 @@ export default function MiniCartDrawer() {
             type="button"
             onClick={closeMiniCart}
             aria-label="Close cart preview"
-            className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[8px] text-white transition-colors hover:bg-navy-deep"
+            className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[10px] text-white transition-colors hover:bg-primary-deep"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -84,7 +84,7 @@ export default function MiniCartDrawer() {
           <div className="border-b border-border bg-surface-alt px-5 py-3">
             <p className="text-[14px] font-medium text-ink">
               Just added:{" "}
-              <span className="font-semibold text-navy">
+              <span className="font-semibold text-primary">
                 {lastAddedProduct.name}
               </span>
             </p>
@@ -96,13 +96,13 @@ export default function MiniCartDrawer() {
           {remainingForFreeDelivery > 0 ? (
             <p className="text-ink">
               Add{" "}
-              <span className="font-semibold text-navy tabular-nums">
+              <span className="font-semibold text-primary tabular-nums">
                 {formatCurrency(remainingForFreeDelivery)}
               </span>{" "}
               more for free delivery
             </p>
           ) : (
-            <p className="font-medium text-success">
+            <p className="font-medium text-primary">
               Free delivery unlocked on your order
             </p>
           )}
@@ -122,7 +122,7 @@ export default function MiniCartDrawer() {
               {items.map((item) => (
                 <li
                   key={item._id}
-                  className="flex items-start gap-3.5 rounded-[16px] border border-border bg-white p-3.5 shadow-[0_6px_24px_rgba(17,26,44,0.06)]"
+                  className="flex items-start gap-3.5 rounded-[16px] border border-border bg-white p-3.5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]"
                 >
                   <Link
                     to={`/products/${item._id}`}
@@ -143,14 +143,14 @@ export default function MiniCartDrawer() {
                   </Link>
                   <div className="min-w-0 flex-1">
                     {item.brand && (
-                      <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-gold-text">
+                      <p className="text-[14px] font-medium text-accent-text">
                         {item.brand}
                       </p>
                     )}
                     <Link
                       to={`/products/${item._id}`}
                       onClick={closeMiniCart}
-                      className="mt-0.5 line-clamp-2 text-[15px] font-semibold leading-snug text-ink hover:text-navy"
+                      className="mt-0.5 line-clamp-2 text-[15px] font-medium leading-snug text-ink hover:text-primary"
                     >
                       {item.name}
                     </Link>
@@ -158,7 +158,7 @@ export default function MiniCartDrawer() {
                       <span className="text-muted tabular-nums">
                         Qty: {item.quantity}
                       </span>
-                      <span className="font-bold text-ink tabular-nums">
+                      <span className="font-semibold text-ink tabular-nums">
                         {formatCurrency(item.price * item.quantity)}
                       </span>
                     </div>
@@ -167,7 +167,7 @@ export default function MiniCartDrawer() {
                     type="button"
                     onClick={() => removeItem(item._id)}
                     aria-label={`Remove ${item.name} from cart`}
-                    className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface-alt hover:text-sale"
+                    className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-muted transition-colors hover:bg-surface-alt hover:text-sale"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -182,13 +182,13 @@ export default function MiniCartDrawer() {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[16px]">
               <span className="font-medium text-muted">Subtotal</span>
-              <span className="font-sans text-[22px] font-bold text-ink tabular-nums">
+              <span className="font-sans text-[22px] font-semibold text-ink tabular-nums">
                 {formatCurrency(subtotal)}
               </span>
             </div>
             {totalSavings > 0 && (
               <div className="flex items-center justify-between text-[15px] font-medium text-success tabular-nums">
-                <span>Total savings</span>
+                <span>You save</span>
                 <span>{formatCurrency(totalSavings)}</span>
               </div>
             )}

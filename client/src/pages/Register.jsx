@@ -62,7 +62,7 @@ export default function Register() {
       <div className="mb-4">
         <BackToHomeButton />
       </div>
-      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-8">
+      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-8">
         <div className="mb-6 text-center">
           <Link to="/" className="inline-block">
             <Logo size="large" />
@@ -153,9 +153,9 @@ export default function Register() {
         </form>
 
         <div className="my-5 flex items-center gap-3">
-          <span className="h-px flex-1 bg-bone" />
-          <span className="text-xs uppercase tracking-wider text-muted">or</span>
-          <span className="h-px flex-1 bg-bone" />
+          <span className="h-px flex-1 bg-border" />
+          <span className="text-[14px] text-muted">or</span>
+          <span className="h-px flex-1 bg-border" />
         </div>
 
         <GoogleSignInButton

@@ -17,8 +17,8 @@ export default function CartSummary({
   const combinedSavings = Math.max(0, Number(productSavings || 0) + Number(discount || 0));
 
   return (
-    <div className="space-y-5 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
-      <h2 className="font-serif text-[22px] font-semibold text-ink">
+    <div className="space-y-5 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
+      <h2 className="font-serif text-[24px] font-semibold text-primary">
         Order Summary
       </h2>
 
@@ -38,9 +38,9 @@ export default function CartSummary({
         </div>
 
         {discount > 0 && (
-          <div className="flex items-center justify-between text-success">
+          <div className="flex items-center justify-between text-ink">
             <dt>Coupon discount</dt>
-            <dd className="font-medium tabular-nums">
+            <dd className="font-medium text-primary tabular-nums">
               −{formatCurrency(discount)}
             </dd>
           </div>
@@ -50,7 +50,7 @@ export default function CartSummary({
           <dt className="text-muted">Delivery</dt>
           <dd className="font-medium text-ink tabular-nums">
             {deliveryCharge === 0 ? (
-              <span className="text-success">Complimentary</span>
+              <span className="text-primary">Complimentary</span>
             ) : (
               formatCurrency(deliveryCharge)
             )}
@@ -59,12 +59,12 @@ export default function CartSummary({
 
         {combinedSavings > 0 && (
           <div className="flex items-center justify-between rounded-[8px] border border-border bg-surface-alt px-3 py-2 text-[15px] font-semibold text-success">
-            <dt>Total savings</dt>
+            <dt>You save</dt>
             <dd className="tabular-nums">{formatCurrency(combinedSavings)}</dd>
           </div>
         )}
 
-        <div className="flex items-center justify-between border-t border-bone pt-3 text-[18px] font-bold text-ink">
+        <div className="flex items-center justify-between border-t border-border pt-3 text-[18px] font-semibold text-ink">
           <dt>Estimated Total</dt>
           <dd className="tabular-nums">{formatCurrency(estimatedTotal)}</dd>
         </div>
@@ -89,7 +89,7 @@ export default function CartSummary({
       </div>
 
       <p className="flex items-center justify-center gap-2 text-[14px] text-muted">
-        <Lock className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+        <Lock className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
         <span>Secure payment by Razorpay</span>
       </p>
     </div>

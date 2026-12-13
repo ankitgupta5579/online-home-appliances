@@ -263,7 +263,7 @@ export default function ProductDetails() {
         aria-label="Breadcrumb"
         className="mb-6 flex flex-wrap items-center gap-2 text-[14px] text-muted"
       >
-        <Link to="/" className="hover:text-navy">
+        <Link to="/" className="hover:text-primary">
           Home
         </Link>
         <span>/</span>
@@ -273,7 +273,7 @@ export default function ProductDetails() {
               ? product.category?.name || ""
               : product.category || ""
           )}`}
-          className="hover:text-navy"
+          className="hover:text-primary"
         >
           {typeof product.category === "object"
             ? product.category?.name
@@ -290,16 +290,10 @@ export default function ProductDetails() {
           <ProductGallery
             images={product.images}
             productName={product.name}
-            brand={product.brand}
-            category={
-              typeof product.category === "object"
-                ? product.category?.name || ""
-                : product.category || ""
-            }
           />
 
-          <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
-            <h2 className="font-serif text-[22px] font-semibold text-ink">
+          <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
+            <h2 className="font-serif text-[24px] font-semibold text-primary">
               Overview
             </h2>
             <p className="mt-3 text-[17px] leading-[1.65] text-muted">
@@ -310,22 +304,22 @@ export default function ProductDetails() {
 
         {/* Right Column: Sticky Buy Box */}
         <div className="lg:sticky lg:top-28 lg:col-span-6">
-          <div className="space-y-6 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-8">
+          <div className="space-y-6 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-8">
             {/* 1. Brand & Stock */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-gold-text">
+              <span className="text-[14px] font-medium text-accent-text">
                 {product.brand}
               </span>
               {!inStock ? (
-                <span className="text-[14px] font-semibold text-sale">
+                <span className="text-[14px] font-medium text-muted">
                   Currently out of stock
                 </span>
               ) : lowStock ? (
-                <span className="text-[14px] font-semibold text-amber-800">
+                <span className="text-[14px] font-medium text-accent-text">
                   Only {stockCount} left
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-success">
+                <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-ink">
                   <span
                     className="h-2 w-2 rounded-full bg-success"
                     aria-hidden="true"
@@ -336,7 +330,7 @@ export default function ProductDetails() {
             </div>
 
             {/* 2. Title */}
-            <h1 className="font-serif text-[clamp(1.875rem,3.2vw,2.625rem)] font-semibold leading-[1.12] text-ink">
+            <h1 className="font-serif text-[clamp(1.875rem,3.2vw,2.625rem)] font-semibold leading-[1.12] text-primary">
               {product.name}
             </h1>
 
@@ -353,9 +347,9 @@ export default function ProductDetails() {
             )}
 
             {/* 4. Price + Savings */}
-            <div className="border-y border-bone py-5">
+            <div className="border-y border-border py-5">
               <div className="flex flex-wrap items-baseline gap-3">
-                <span className="font-sans text-[36px] font-bold leading-none tracking-tight text-ink tabular-nums">
+                <span className="font-sans text-[36px] font-semibold leading-none tracking-tight text-ink tabular-nums">
                   {formatCurrency(product.price)}
                 </span>
 
@@ -366,14 +360,14 @@ export default function ProductDetails() {
                 )}
 
                 {product.discount > 0 && (
-                  <span className="rounded-[6px] bg-navy px-2.5 py-1 text-[13px] font-semibold text-gold-light">
-                    {product.discount}% OFF
+                  <span className="rounded-[6px] bg-accent px-2.5 py-1 text-[13px] font-semibold text-primary">
+                    {product.discount}% off
                   </span>
                 )}
               </div>
 
               {savings > 0 && (
-                <p className="mt-2 text-[15px] font-semibold text-success tabular-nums">
+                <p className="mt-2 text-[15px] font-medium text-success tabular-nums">
                   You save {formatCurrency(savings)}
                 </p>
               )}
@@ -392,14 +386,14 @@ export default function ProductDetails() {
             {/* 5. Key Specs (3-5 bullet highlights) */}
             {keySpecs.length > 0 && (
               <div>
-                <p className="text-[15px] font-semibold text-ink">
+                <p className="text-[15px] font-medium text-ink">
                   Key specifications
                 </p>
                 <ul className="mt-2.5 space-y-1.5 text-[15px] text-muted">
                   {keySpecs.map(([specKey, specVal]) => (
                     <li key={specKey} className="flex items-start gap-2.5">
                       <span
-                        className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold"
+                        className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
                         aria-hidden="true"
                       />
                       <span>
@@ -417,7 +411,7 @@ export default function ProductDetails() {
             {/* 6. Add to cart (Primary) + Buy now (Secondary) */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex h-12 items-center rounded-[8px] border border-border bg-white">
+                <div className="flex h-12 items-center rounded-[10px] border border-border bg-white">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -465,7 +459,7 @@ export default function ProductDetails() {
                 >
                   <Heart
                     className={`h-5 w-5 ${
-                      saved ? "fill-sale text-sale" : "text-ink"
+                      saved ? "fill-accent text-accent" : "text-ink"
                     }`}
                     aria-hidden="true"
                   />
@@ -495,24 +489,24 @@ export default function ProductDetails() {
 
             {/* 7. Trust Strip directly beneath CTA buttons */}
             {/* TODO: Add return/replacement policy highlight here once Nivaas return policy terms are finalized. */}
-            <div className="grid grid-cols-1 gap-3 border-t border-bone pt-5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 border-t border-border pt-5 sm:grid-cols-3">
               <div className="flex items-center gap-2.5 text-[14px] text-ink">
                 <ShieldCheck
-                  className="h-4 w-4 shrink-0 text-gold"
+                  className="h-4 w-4 shrink-0 text-accent"
                   aria-hidden="true"
                 />
                 <span>Official warranty</span>
               </div>
               <div className="flex items-center gap-2.5 text-[14px] text-ink">
                 <Wrench
-                  className="h-4 w-4 shrink-0 text-gold"
+                  className="h-4 w-4 shrink-0 text-accent"
                   aria-hidden="true"
                 />
                 <span>Free installation</span>
               </div>
               <div className="flex items-center gap-2.5 text-[14px] text-ink">
                 <Lock
-                  className="h-4 w-4 shrink-0 text-gold"
+                  className="h-4 w-4 shrink-0 text-accent"
                   aria-hidden="true"
                 />
                 <span>Secure payment</span>
@@ -526,7 +520,7 @@ export default function ProductDetails() {
                 className="flex flex-col gap-2 sm:flex-row sm:items-center"
               >
                 <div className="flex items-center gap-2 text-[14px] font-medium text-ink">
-                  <MapPin className="h-4 w-4 text-navy" aria-hidden="true" />
+                  <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
                   <span>Check delivery</span>
                 </div>
 
@@ -540,7 +534,7 @@ export default function ProductDetails() {
                     }
                     placeholder="Enter 6-digit PIN code"
                     aria-label="Delivery PIN code"
-                    className="h-11 flex-1 rounded-[8px] border border-border bg-white px-3 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none"
+                    className="h-11 flex-1 rounded-[10px] border border-border bg-white px-3 text-[15px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                   <Button type="submit" variant="secondary">
                     Check
@@ -551,7 +545,7 @@ export default function ProductDetails() {
               {pinStatus && (
                 <p
                   className={`mt-2.5 flex items-start gap-2 text-[14px] ${
-                    pinStatus.ok ? "text-success" : "text-sale"
+                    pinStatus.ok ? "text-primary" : "text-sale"
                   }`}
                 >
                   <CheckCircle2
@@ -567,15 +561,15 @@ export default function ProductDetails() {
       </div>
 
       {/* Specifications & Reviews */}
-      <div className="mt-16 grid gap-10 border-t border-bone pt-12 lg:grid-cols-12">
+      <div className="mt-16 grid gap-10 border-t border-border pt-12 lg:grid-cols-12">
         {/* Full Technical Specifications */}
         <div className="lg:col-span-5">
-          <h2 className="font-serif text-[clamp(1.875rem,3vw,2.375rem)] font-semibold text-ink">
+          <h2 className="font-serif text-[clamp(2rem,3vw,2.5rem)] font-semibold text-primary">
             Technical Specifications
           </h2>
 
-          <div className="mt-5 overflow-hidden rounded-[12px] border border-bone bg-surface">
-            <dl className="divide-y divide-bone">
+          <div className="mt-5 overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
+            <dl className="divide-y divide-border">
               <div className="grid grid-cols-2 gap-4 px-4 py-3 text-[15px]">
                 <dt className="font-medium text-muted">Brand</dt>
                 <dd className="font-medium text-ink">{product.brand}</dd>
@@ -604,13 +598,13 @@ export default function ProductDetails() {
         {/* Customer Reviews */}
         <div className="lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 className="font-serif text-[clamp(1.875rem,3vw,2.375rem)] font-semibold text-ink">
+            <h2 className="font-serif text-[clamp(2rem,3vw,2.5rem)] font-semibold text-primary">
               Customer Reviews ({reviews.length})
             </h2>
           </div>
 
           {!isAuthenticated ? (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-bone bg-surface p-5 text-[15px]">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-border bg-white p-5 text-[15px]">
               <span className="text-muted">
                 Sign in to share a review for this appliance.
               </span>
@@ -624,15 +618,15 @@ export default function ProductDetails() {
               </Link>
             </div>
           ) : eligibilityLoading ? (
-            <div className="mt-5 rounded-[12px] border border-bone bg-surface p-5 text-[15px] text-muted">
+            <div className="mt-5 rounded-[16px] border border-border bg-white p-5 text-[15px] text-muted">
               Checking your review eligibility...
             </div>
           ) : reviewEligibility?.canReview ? (
             <form
               onSubmit={handleSubmit(handleReviewSubmit)}
-              className="mt-5 space-y-4 rounded-[12px] border border-bone bg-surface p-5"
+              className="mt-5 space-y-4 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]"
             >
-              <h3 className="font-serif text-[22px] font-semibold text-ink">
+              <h3 className="font-serif text-[24px] font-semibold text-primary">
                 Write a review
               </h3>
 
@@ -654,8 +648,8 @@ export default function ProductDetails() {
                       <Star
                         className={`h-5 w-5 ${
                           star <= selectedRating
-                            ? "fill-gold text-gold"
-                            : "text-bone"
+                            ? "fill-accent text-accent"
+                            : "text-border"
                         }`}
                       />
                     </button>
@@ -668,7 +662,7 @@ export default function ProductDetails() {
                   type="text"
                   {...register("title")}
                   placeholder="Headline for your experience"
-                  className="h-11 w-full rounded-[8px] border border-border bg-white px-3.5 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none"
+                  className="h-11 w-full rounded-[10px] border border-border bg-white px-3.5 text-[15px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                 />
                 {errors.title && (
                   <p className="mt-1 text-[14px] text-sale">
@@ -682,7 +676,7 @@ export default function ProductDetails() {
                   rows={3}
                   {...register("comment")}
                   placeholder="Share how this appliance performs in daily use..."
-                  className="w-full rounded-[8px] border border-border bg-white p-3.5 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none"
+                  className="w-full rounded-[10px] border border-border bg-white p-3.5 text-[15px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                 />
                 {errors.comment && (
                   <p className="mt-1 text-[14px] text-sale">
@@ -700,11 +694,11 @@ export default function ProductDetails() {
               </Button>
             </form>
           ) : (
-            <div className="mt-5 rounded-[12px] border border-bone bg-surface p-5">
+            <div className="mt-5 rounded-[16px] border border-border bg-white p-5">
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-navy" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
                 <div>
-                  <h3 className="font-serif text-[20px] font-semibold text-ink">
+                  <h3 className="font-serif text-[20px] font-semibold text-primary">
                     {reviewEligibility?.reason === "ALREADY_REVIEWED"
                       ? "Review already submitted"
                       : reviewEligibility?.reason === "CHECK_FAILED"
@@ -719,7 +713,7 @@ export default function ProductDetails() {
                     <button
                       type="button"
                       onClick={loadDetails}
-                      className="mt-3 text-[15px] font-semibold text-navy underline"
+                      className="mt-3 text-[15px] font-semibold text-primary underline"
                     >
                       Try again
                     </button>
@@ -731,14 +725,14 @@ export default function ProductDetails() {
 
           <div className="mt-6 space-y-4">
             {reviews.length === 0 ? (
-              <p className="rounded-[12px] border border-bone bg-surface p-6 text-[15px] text-muted">
+              <p className="rounded-[16px] border border-border bg-white p-6 text-[15px] text-muted">
                 No reviews yet for this model.
               </p>
             ) : (
               reviews.map((rev) => (
                 <article
                   key={rev._id}
-                  className="rounded-[12px] border border-bone bg-surface p-5"
+                  className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <ProductRating rating={rev.rating} showCount={false} />
@@ -766,16 +760,16 @@ export default function ProductDetails() {
 
       {/* Mobile Sticky Bottom Bar (price + Add to cart, safe-area inset aware) */}
       <div
-        className="fixed inset-x-0 bottom-[56px] z-35 border-t border-bone bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_-15px_rgba(17,26,44,0.2)] backdrop-blur-sm lg:hidden"
+        className="fixed inset-x-0 bottom-[56px] z-35 border-t border-border bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_-15px_rgba(16,32,45,0.2)] lg:hidden"
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="font-sans text-[22px] font-bold leading-tight text-ink tabular-nums">
+            <p className="font-sans text-[22px] font-semibold leading-tight text-ink tabular-nums">
               {formatCurrency(product.price)}
             </p>
             {savings > 0 && (
               <p className="text-[14px] font-medium text-success tabular-nums">
-                Save {formatCurrency(savings)}
+                You save {formatCurrency(savings)}
               </p>
             )}
           </div>

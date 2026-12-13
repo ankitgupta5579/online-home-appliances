@@ -14,7 +14,7 @@ export default function ProductRating({
   if (hasCountProp && numericCount <= 0) {
     if (hideEmpty) return null;
     return (
-      <span className="inline-flex items-center rounded-[6px] border border-gold-light bg-surface-alt px-2.5 py-0.5 text-[13px] font-semibold text-navy">
+      <span className="inline-flex items-center rounded-[6px] border border-accent/60 bg-surface-alt px-2.5 py-0.5 text-[14px] font-medium text-primary">
         New
       </span>
     );
@@ -33,14 +33,14 @@ export default function ProductRating({
       className="inline-flex items-center gap-1.5"
       aria-label={`Rated ${numericRating.toFixed(1)} out of 5`}
     >
-      <div className="flex items-center gap-0.5 text-gold">
+      <div className="flex items-center gap-0.5 text-accent">
         {[1, 2, 3, 4, 5].map((star) => (
           <Star
             key={star}
             className={`${starSize} ${
               star <= rounded
-                ? "fill-gold text-gold"
-                : "fill-transparent text-bone"
+                ? "fill-accent text-accent"
+                : "fill-transparent text-border"
             }`}
             aria-hidden="true"
           />

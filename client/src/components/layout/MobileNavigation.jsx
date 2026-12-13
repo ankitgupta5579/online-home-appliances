@@ -81,7 +81,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
 
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
               <div>
-                <p className="px-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                <p className="px-2 text-[14px] font-semibold text-muted">
                   Shop by category
                 </p>
                 <ul className="mt-2 space-y-1">
@@ -111,7 +111,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
               </div>
 
               <div className="border-t border-border pt-4">
-                <p className="px-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                <p className="px-2 text-[14px] font-semibold text-muted">
                   Your space
                 </p>
                 <ul className="mt-2 space-y-1">
@@ -119,7 +119,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                     <Link
                       to="/wishlist"
                       onClick={onCloseDrawer}
-                      className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-sm text-ink hover:bg-surface-alt"
+                      className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-[15px] text-ink hover:bg-surface-alt"
                     >
                       <Heart className="h-4 w-4 text-muted" />
                       Wishlist
@@ -129,7 +129,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                     <Link
                       to={isAuthenticated ? "/account" : "/login"}
                       onClick={onCloseDrawer}
-                      className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-sm text-ink hover:bg-surface-alt"
+                      className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-[15px] text-ink hover:bg-surface-alt"
                     >
                       <User className="h-4 w-4 text-muted" />
                       {isAuthenticated ? "My Account & Orders" : "Sign in / Register"}
@@ -140,7 +140,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                       <Link
                         to="/admin"
                         onClick={onCloseDrawer}
-                        className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-sm font-medium text-navy hover:bg-surface-alt"
+                        className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-[15px] font-medium text-primary hover:bg-surface-alt"
                       >
                         <LayoutDashboard className="h-4 w-4" />
                         Admin Dashboard
@@ -169,13 +169,13 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                 key={tab.label}
                 to={tab.to}
                 className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 text-[14px] font-medium transition-colors ${
-                  active ? "text-navy font-semibold" : "text-muted hover:text-ink"
+                  active ? "text-primary font-semibold" : "text-muted hover:text-ink"
                 }`}
               >
                 <div className="relative">
                   <Icon className="h-5 w-5" />
                   {tab.badge > 0 && (
-                    <span className="absolute -right-2.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-gold px-1 text-[12px] font-bold text-navy-deep">
+                    <span className="absolute -right-2.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 text-[13px] font-semibold text-primary">
                       {tab.badge}
                     </span>
                   )}

@@ -125,15 +125,15 @@ export default function Products() {
       <div className="mb-4">
         <BackToHomeButton />
       </div>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-bone pb-6">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+          <p className="text-[14px] font-medium text-accent-text">
             Appliance Catalogue
           </p>
-          <h1 className="mt-1 font-serif text-[clamp(2rem,3.8vw,3rem)] font-semibold leading-[1.1] text-ink">
+          <h1 className="mt-1 font-serif text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.08] text-ink">
             {category || (brand ? `${brand} Appliances` : "All Home Appliances")}
           </h1>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-1 text-[15px] text-muted">
             {loading ? "Loading models…" : `${data.total} models available`}
           </p>
         </div>
@@ -149,14 +149,14 @@ export default function Products() {
           </Button>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="catalogue-sort" className="text-xs font-medium text-muted">
+            <label htmlFor="catalogue-sort" className="text-[14px] font-medium text-muted">
               Sort by
             </label>
             <select
               id="catalogue-sort"
               value={sort}
               onChange={(e) => updateFilters({ sort: e.target.value })}
-              className="h-11 rounded-[8px] border border-border bg-white px-3 py-2 text-[14px] leading-tight text-ink focus:border-gold focus:outline-none"
+              className="h-11 rounded-[10px] border border-border bg-white px-3 py-2 text-[14px] leading-tight text-ink focus:border-accent focus:outline-none"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -171,7 +171,7 @@ export default function Products() {
       <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block">
-          <div className="sticky top-28 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
+          <div className="sticky top-28 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
             <ProductFilters
               selectedCategory={category}
               selectedBrand={brand}
@@ -193,7 +193,7 @@ export default function Products() {
               if (e.target === e.currentTarget) setDrawerOpen(false);
             }}
           >
-            <div className="h-full w-80 max-w-[85vw] overflow-y-auto border-r border-bone bg-surface p-5 shadow-lg">
+            <div className="h-full w-80 max-w-[85vw] overflow-y-auto border-r border-border bg-white p-5 shadow-lg">
               <ProductFilters
                 selectedCategory={category}
                 selectedBrand={brand}

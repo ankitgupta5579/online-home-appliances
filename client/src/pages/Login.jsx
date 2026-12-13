@@ -62,7 +62,7 @@ export default function Login() {
       <div className="mb-4">
         <BackToHomeButton />
       </div>
-      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-8">
+      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-8">
         <div className="mb-6 text-center">
           <Link to="/" className="inline-block">
             <Logo size="large" />
@@ -116,7 +116,7 @@ export default function Login() {
           <div className="flex justify-end">
             <Link
               to="/forgot-password"
-              className="text-xs font-medium text-primary hover:underline"
+              className="text-[14px] font-medium text-primary hover:underline"
             >
               Forgot password?
             </Link>
@@ -134,9 +134,9 @@ export default function Login() {
         </form>
 
         <div className="my-5 flex items-center gap-3">
-          <span className="h-px flex-1 bg-bone" />
-          <span className="text-xs uppercase tracking-wider text-muted">or</span>
-          <span className="h-px flex-1 bg-bone" />
+          <span className="h-px flex-1 bg-border" />
+          <span className="text-[14px] text-muted">or</span>
+          <span className="h-px flex-1 bg-border" />
         </div>
 
         <GoogleSignInButton
@@ -158,7 +158,7 @@ export default function Login() {
         />
 
         {USE_MOCK && (
-          <div className="mt-6 rounded-[8px] border border-bone bg-bg p-3.5 text-xs">
+          <div className="mt-6 rounded-[10px] border border-border bg-surface-alt p-3.5 text-[14px]">
             <p className="font-semibold text-ink">
               Mock Mode Preview Accounts (dev only)
             </p>
@@ -169,14 +169,14 @@ export default function Login() {
               <button
                 type="button"
                 onClick={() => fillMockAccount("customer@nivaas.example")}
-                className="rounded-[6px] border border-bone bg-surface px-2.5 py-1.5 font-medium text-ink hover:border-primary cursor-pointer"
+                className="rounded-[8px] border border-border bg-white px-2.5 py-1.5 font-medium text-ink hover:border-accent cursor-pointer"
               >
                 Mock Customer
               </button>
               <button
                 type="button"
                 onClick={() => fillMockAccount("admin@nivaas.example")}
-                className="rounded-[6px] border border-bone bg-surface px-2.5 py-1.5 font-medium text-ink hover:border-primary cursor-pointer"
+                className="rounded-[8px] border border-border bg-white px-2.5 py-1.5 font-medium text-ink hover:border-accent cursor-pointer"
               >
                 Mock Admin
               </button>

@@ -3,11 +3,11 @@ import { Loader2 } from "lucide-react";
 
 const VARIANT_CLASSES = {
   primary:
-    "bg-navy text-white hover:bg-gold hover:text-navy active:bg-gold border border-transparent",
+    "bg-primary text-white border border-transparent hover:bg-primary-deep hover:border-accent hover:-translate-y-px active:translate-y-0",
   secondary:
-    "bg-white text-ink border border-border hover:border-gold hover:bg-surface-alt active:bg-surface-alt",
+    "bg-white text-primary border border-primary hover:bg-surface-alt",
   outline:
-    "bg-transparent text-navy border border-navy hover:bg-navy hover:text-white",
+    "bg-transparent text-primary border border-primary hover:bg-primary hover:text-white",
   ghost:
     "bg-transparent text-ink border border-transparent hover:bg-surface-alt",
   danger:
@@ -38,7 +38,7 @@ const Button = forwardRef(function Button(
       ref={ref}
       type={type}
       disabled={disabled || isLoading}
-      className={`inline-flex items-center justify-center gap-2 rounded-[8px] transition-colors duration-200 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${
+      className={`inline-flex items-center justify-center gap-2 rounded-[10px] transition-all duration-200 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary
       } ${SIZE_CLASSES[size] || SIZE_CLASSES.md} ${className}`}
       {...rest}

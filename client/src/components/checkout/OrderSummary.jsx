@@ -25,12 +25,12 @@ export default function OrderSummary({
     productSavings + Number(preview?.discount || 0);
 
   return (
-    <div className="space-y-5 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
-      <h2 className="font-serif text-[22px] font-semibold text-ink">
+    <div className="space-y-5 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
+      <h2 className="font-serif text-[24px] font-semibold text-ink">
         Order Summary
       </h2>
 
-      <ul className="max-h-64 divide-y divide-bone/60 space-y-3 overflow-y-auto pr-1">
+      <ul className="max-h-64 divide-y divide-border/70 space-y-3 overflow-y-auto pr-1">
         {items.map((item) => (
           <li
             key={item._id}
@@ -50,13 +50,13 @@ export default function OrderSummary({
       </ul>
 
       {previewLoading || !preview ? (
-        <div className="space-y-2.5 border-t border-bone pt-4">
+        <div className="space-y-2.5 border-t border-border pt-4">
           <SkeletonBlock className="h-4 w-full" />
           <SkeletonBlock className="h-4 w-3/4" />
           <SkeletonBlock className="h-6 w-full" />
         </div>
       ) : (
-        <dl className="space-y-2.5 border-t border-bone pt-4 text-[15px]">
+        <dl className="space-y-2.5 border-t border-border pt-4 text-[15px]">
           <div className="flex items-center justify-between">
             <dt className="text-muted">Subtotal</dt>
             <dd className="font-medium text-ink tabular-nums">
@@ -65,7 +65,7 @@ export default function OrderSummary({
           </div>
 
           {preview.discount > 0 && (
-            <div className="flex items-center justify-between text-success">
+            <div className="flex items-center justify-between text-primary">
               <dt>Coupon discount</dt>
               <dd className="font-medium tabular-nums">
                 −{formatCurrency(preview.discount)}
@@ -77,7 +77,7 @@ export default function OrderSummary({
             <dt className="text-muted">Delivery</dt>
             <dd className="font-medium text-ink tabular-nums">
               {preview.deliveryCharge === 0 ? (
-                <span className="text-success">Complimentary</span>
+                <span className="text-primary">Complimentary</span>
               ) : (
                 formatCurrency(preview.deliveryCharge)
               )}
@@ -86,14 +86,14 @@ export default function OrderSummary({
 
           {combinedSavings > 0 && (
             <div className="flex items-center justify-between rounded-[8px] border border-border bg-surface-alt px-3 py-2 text-[15px] font-semibold text-success">
-              <dt>Total savings</dt>
+              <dt>You save</dt>
               <dd className="tabular-nums">
                 {formatCurrency(combinedSavings)}
               </dd>
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-bone pt-3 text-[18px] font-bold text-ink">
+          <div className="flex items-center justify-between border-t border-border pt-3 text-[18px] font-semibold text-ink">
             <dt>Payable Amount</dt>
             <dd className="tabular-nums">
               {formatCurrency(preview.totalAmount)}
@@ -117,7 +117,7 @@ export default function OrderSummary({
         </Button>
 
         <p className="flex items-center justify-center gap-2 text-[14px] text-muted">
-          <Lock className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+          <Lock className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
           <span>Secure payment by Razorpay</span>
         </p>
       </div>
