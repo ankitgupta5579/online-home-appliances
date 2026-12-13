@@ -213,8 +213,8 @@ export default function Home() {
     <div className="bg-white">
       {/* Hero Section */}
       <section className="mx-auto max-w-7xl px-4 pt-8 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:pt-[56px] lg:pb-[48px]">
-        <div className="hero-fade-up grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-          <div className="space-y-5 lg:col-span-6">
+        <div className="hero-fade-up grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="min-w-0 space-y-5 lg:col-span-6">
             <h1 className="max-w-[16ch] font-serif text-[clamp(2.75rem,5vw,4.25rem)] font-semibold leading-[1.02] tracking-[-0.02em] text-primary">
               Appliances engineered for calmer, quieter living.
             </h1>
@@ -223,31 +223,29 @@ export default function Home() {
               conditioners, front-load washers, and kitchen essentials delivered
               across India.
             </p>
-            <div className="flex flex-wrap items-center gap-4 pt-1">
-              <Link to="/products">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  className="min-h-[52px] px-8 text-[15px]"
-                >
-                  Explore catalogue
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </Link>
-              <Link to="/products?sort=popularity">
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  className="min-h-[52px] px-6 text-[15px]"
-                >
-                  Shop best sellers
-                </Button>
-              </Link>
+            <div className="flex flex-wrap items-center gap-3 pt-1 sm:gap-4">
+              <Button
+                to="/products"
+                variant="primary"
+                size="lg"
+                className="min-h-[52px] px-7 text-[15px] sm:px-8"
+              >
+                Explore catalogue
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+              <Button
+                to="/products?sort=popularity"
+                variant="secondary"
+                size="lg"
+                className="min-h-[52px] px-5 text-[15px] sm:px-6"
+              >
+                Shop best sellers
+              </Button>
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-[16px] border border-accent bg-white p-4 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
+          <div className="min-w-0 lg:col-span-6">
+            <div className="overflow-hidden rounded-[16px] border border-accent bg-white p-3 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-4">
               <ProductImage
                 src={HERO_IMAGE_URL}
                 alt="Modern residential kitchen outfitted with refined appliances"
@@ -303,7 +301,7 @@ export default function Home() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
               {visibleCategories.map((cat) => (
                 <Link
                   key={cat._id}
@@ -320,8 +318,8 @@ export default function Home() {
                     height={480}
                     imgClassName="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                   />
-                  <div className="p-4">
-                    <p className="truncate text-[17px] font-semibold text-ink decoration-accent decoration-2 underline-offset-4 group-hover:underline">
+                  <div className="p-3.5 sm:p-4">
+                    <p className="text-[15px] font-semibold leading-snug text-ink decoration-accent decoration-2 underline-offset-4 group-hover:underline sm:text-[17px]">
                       {cat.name}
                     </p>
                     <p className="mt-1 text-[14px] text-muted">
@@ -558,7 +556,7 @@ export default function Home() {
 
       {/* Newsletter */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-        <div className="flex flex-col items-start justify-between gap-8 rounded-[16px] border border-border bg-white p-8 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-10 lg:flex-row lg:items-center">
+        <div className="flex flex-col items-start justify-between gap-8 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-8 lg:flex-row lg:items-center lg:p-10">
           <div className="max-w-lg">
             <h2 className="font-serif text-[clamp(2rem,3.6vw,3rem)] font-semibold leading-[1.12] text-primary">
               Seasonal launches &amp; appliance guides

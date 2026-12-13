@@ -61,7 +61,7 @@ export default function ProductFilters({
               type="button"
               onClick={onCloseDrawer}
               aria-label="Close filters"
-              className="flex h-10 w-10 items-center justify-center rounded-[10px] text-muted hover:bg-surface-alt lg:hidden cursor-pointer"
+              className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] text-muted hover:bg-surface-alt lg:hidden cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>

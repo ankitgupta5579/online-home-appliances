@@ -216,7 +216,7 @@ export default function Navbar({ onOpenMobileMenu }) {
           >
             <Heart className="h-5 w-5" />
             {wishlistCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1 text-[14px] font-semibold leading-none text-white">
+              <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1 text-[12px] font-semibold leading-none text-white">
                 {wishlistCount}
               </span>
             )}
@@ -229,7 +229,7 @@ export default function Navbar({ onOpenMobileMenu }) {
           >
             <ShoppingBag className="h-5 w-5" />
             {itemCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 text-[14px] font-semibold leading-none text-primary">
+              <span className="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[12px] font-semibold leading-none text-primary">
                 {itemCount}
               </span>
             )}
@@ -306,9 +306,10 @@ export default function Navbar({ onOpenMobileMenu }) {
           ) : (
             <Link
               to="/login"
-              className="flex h-11 items-center gap-1.5 rounded-[10px] border border-transparent bg-primary px-3.5 text-[15px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:border-accent hover:bg-primary-deep"
+              aria-label="Sign in"
+              className="flex h-11 items-center gap-1.5 rounded-[10px] border border-transparent bg-primary px-3 text-[15px] font-medium text-white transition-all duration-200 hover:-translate-y-px hover:border-accent hover:bg-primary-deep sm:px-3.5"
             >
-              <User className="h-4 w-4" />
+              <User className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Sign in</span>
             </Link>
           )}

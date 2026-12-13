@@ -602,7 +602,7 @@ export default function Checkout() {
   // -----------------------------------
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+    <div className="mx-auto max-w-7xl px-4 pt-8 pb-24 sm:px-6 sm:py-8 lg:py-12">
       <div className="mb-4">
         <BackToHomeButton />
       </div>
@@ -618,11 +618,11 @@ export default function Checkout() {
         </p>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
 
         {/* LEFT SECTION */}
 
-        <div className="space-y-8 lg:col-span-8">
+        <div className="min-w-0 space-y-8 lg:col-span-8">
 
           {/* CONTACT DETAILS */}
 
@@ -794,7 +794,7 @@ export default function Checkout() {
 
         {/* RIGHT SECTION */}
 
-        <div className="lg:col-span-4">
+        <div className="min-w-0 lg:col-span-4">
           <div className="sticky top-28">
 
             {/* COUPON SECTION */}

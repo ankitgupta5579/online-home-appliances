@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import {
   CheckCircle2,
   Package,
@@ -200,29 +200,23 @@ export default function OrderSuccess() {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3 border-t border-border pt-6">
 
           {order?._id ? (
-            <Link to={`/account/orders/${order._id}`}>
-              <Button variant="primary">
-                <Package className="h-4 w-4" />
-                Track order
-              </Button>
-            </Link>
+            <Button to={`/account/orders/${order._id}`} variant="primary">
+              <Package className="h-4 w-4" />
+              Track order
+            </Button>
           ) : (
-            <Link to="/account/orders">
-              <Button variant="primary">
-                <Package className="h-4 w-4" />
-                View my orders
-              </Button>
-            </Link>
+            <Button to="/account/orders" variant="primary">
+              <Package className="h-4 w-4" />
+              View my orders
+            </Button>
           )}
 
-          <Link to="/products">
-            <Button variant="secondary">
-              Continue shopping
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
+          <Button to="/products" variant="secondary">
+            Continue shopping
+            <ArrowRight className="h-4 w-4" />
+          </Button>
 
-          <BackToHomeButton className="py-2.5 px-4 text-xs" />
+          <BackToHomeButton className="py-2.5 px-4 text-[14px]" />
 
         </div>
 

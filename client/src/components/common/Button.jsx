@@ -1,4 +1,5 @@
 import { forwardRef } from "react";
+import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 
 const VARIANT_CLASSES = {
@@ -29,18 +30,29 @@ const Button = forwardRef(function Button(
     disabled = false,
     className = "",
     type = "button",
+    to,
     ...rest
   },
   ref
 ) {
+  const classes = `inline-flex items-center justify-center gap-2 rounded-[10px] transition-all duration-200 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${
+    VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary
+  } ${SIZE_CLASSES[size] || SIZE_CLASSES.md} ${className}`;
+
+  if (to) {
+    return (
+      <Link ref={ref} to={to} className={classes} {...rest}>
+        {children}
+      </Link>
+    );
+  }
+
   return (
     <button
       ref={ref}
       type={type}
       disabled={disabled || isLoading}
-      className={`inline-flex items-center justify-center gap-2 rounded-[10px] transition-all duration-200 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${
-        VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary
-      } ${SIZE_CLASSES[size] || SIZE_CLASSES.md} ${className}`}
+      className={classes}
       {...rest}
     >
       {isLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

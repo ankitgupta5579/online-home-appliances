@@ -57,7 +57,7 @@ export function TableSkeleton({ rows = 6, cols = 5 }) {
 
 export function DetailSkeleton() {
   return (
-    <div className="grid gap-8 lg:grid-cols-2" aria-label="Loading details">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-2" aria-label="Loading details">
       <SkeletonBlock className="aspect-[4/3] w-full rounded-[16px]" />
       <div className="space-y-4">
         <SkeletonBlock className="h-4 w-28" />

@@ -284,9 +284,9 @@ export default function ProductDetails() {
       </nav>
 
       {/* Main Two-Column Product Layout */}
-      <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
         {/* Left Column: Gallery */}
-        <div className="space-y-8 lg:col-span-6">
+        <div className="min-w-0 space-y-8 lg:col-span-6">
           <ProductGallery
             images={product.images}
             productName={product.name}
@@ -303,7 +303,7 @@ export default function ProductDetails() {
         </div>
 
         {/* Right Column: Sticky Buy Box */}
-        <div className="lg:sticky lg:top-28 lg:col-span-6">
+        <div className="min-w-0 lg:sticky lg:top-28 lg:col-span-6">
           <div className="space-y-6 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-8">
             {/* 1. Brand & Stock */}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -532,9 +532,9 @@ export default function ProductDetails() {
                     onChange={(e) =>
                       setPincode(e.target.value.replace(/\D/g, ""))
                     }
-                    placeholder="Enter 6-digit PIN code"
+                    placeholder="6-digit PIN code"
                     aria-label="Delivery PIN code"
-                    className="h-11 flex-1 rounded-[10px] border border-border bg-white px-3 text-[15px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+                    className="h-11 min-w-0 flex-1 rounded-[10px] border border-border bg-white px-3 text-[15px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
                   />
                   <Button type="submit" variant="secondary">
                     Check
@@ -561,9 +561,9 @@ export default function ProductDetails() {
       </div>
 
       {/* Specifications & Reviews */}
-      <div className="mt-16 grid gap-10 border-t border-border pt-12 lg:grid-cols-12">
+      <div className="mt-16 grid grid-cols-1 gap-10 border-t border-border pt-12 lg:grid-cols-12">
         {/* Full Technical Specifications */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <h2 className="font-serif text-[clamp(2rem,3vw,2.5rem)] font-semibold text-primary">
             Technical Specifications
           </h2>
@@ -596,7 +596,7 @@ export default function ProductDetails() {
         </div>
 
         {/* Customer Reviews */}
-        <div className="lg:col-span-7">
+        <div className="min-w-0 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h2 className="font-serif text-[clamp(2rem,3vw,2.5rem)] font-semibold text-primary">
               Customer Reviews ({reviews.length})
@@ -608,14 +608,14 @@ export default function ProductDetails() {
               <span className="text-muted">
                 Sign in to share a review for this appliance.
               </span>
-              <Link
+              <Button
                 to="/login"
                 state={{ from: `/products/${product._id}` }}
+                variant="secondary"
+                size="sm"
               >
-                <Button variant="secondary" size="sm">
-                  Sign in to review
-                </Button>
-              </Link>
+                Sign in to review
+              </Button>
             </div>
           ) : eligibilityLoading ? (
             <div className="mt-5 rounded-[16px] border border-border bg-white p-5 text-[15px] text-muted">
@@ -760,7 +760,7 @@ export default function ProductDetails() {
 
       {/* Mobile Sticky Bottom Bar (price + Add to cart, safe-area inset aware) */}
       <div
-        className="fixed inset-x-0 bottom-[56px] z-35 border-t border-border bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_30px_-15px_rgba(16,32,45,0.2)] lg:hidden"
+        className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-[35] border-t border-border bg-white px-4 py-3 shadow-[0_-10px_30px_-15px_rgba(16,32,45,0.2)] lg:hidden"
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div className="min-w-0">

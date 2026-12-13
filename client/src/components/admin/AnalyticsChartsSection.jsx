@@ -20,9 +20,9 @@ const CHART_PALETTE = ["#10202D", "#C7A667", "#2E7D32", "#4A5560", "#E6E8EA"];
 
 export default function AnalyticsChartsSection({ analytics }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Revenue Chart */}
-      <div className="rounded-[12px] border border-border bg-white p-6">
+      <div className="min-w-0 rounded-[12px] border border-border bg-white p-6">
         <h2 className="font-serif text-xl font-semibold text-ink">
           Paid Revenue Trend
         </h2>
@@ -59,7 +59,7 @@ export default function AnalyticsChartsSection({ analytics }) {
       </div>
 
       {/* Orders Over Time */}
-      <div className="rounded-[12px] border border-border bg-white p-6">
+      <div className="min-w-0 rounded-[12px] border border-border bg-white p-6">
         <h2 className="font-serif text-xl font-semibold text-ink">
           Orders Over Time
         </h2>
@@ -90,7 +90,7 @@ export default function AnalyticsChartsSection({ analytics }) {
       </div>
 
       {/* Best-Selling Products */}
-      <div className="rounded-[12px] border border-border bg-white p-6">
+      <div className="min-w-0 rounded-[12px] border border-border bg-white p-6">
         <h2 className="font-serif text-xl font-semibold text-ink">
           Best-Selling Appliances (Units)
         </h2>
@@ -127,7 +127,7 @@ export default function AnalyticsChartsSection({ analytics }) {
       </div>
 
       {/* Sales by Category */}
-      <div className="rounded-[12px] border border-border bg-white p-6">
+      <div className="min-w-0 rounded-[12px] border border-border bg-white p-6">
         <h2 className="font-serif text-xl font-semibold text-ink">
           Sales by Category
         </h2>

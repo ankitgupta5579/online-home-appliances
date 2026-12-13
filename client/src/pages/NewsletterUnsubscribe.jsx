@@ -105,11 +105,9 @@ export default function NewsletterUnsubscribe() {
         ) : tokenError ? (
           <div className="space-y-4">
             <ErrorState title="Unable to unsubscribe" message={tokenError} />
-            <Link to="/" className="block">
-              <Button variant="secondary" className="w-full">
-                Return to storefront
-              </Button>
-            </Link>
+            <Button to="/" variant="secondary" className="w-full">
+              Return to storefront
+            </Button>
           </div>
         ) : unsubscribed ? (
           <div className="space-y-5 rounded-[10px] border border-primary/25 bg-surface-alt p-4 text-[15px] text-ink">
@@ -119,11 +117,9 @@ export default function NewsletterUnsubscribe() {
                 You have been unsubscribed from Nivaas newsletter updates.
               </p>
             </div>
-            <Link to="/" className="block">
-              <Button variant="primary" className="w-full">
-                Return to home
-              </Button>
-            </Link>
+            <Button to="/" variant="primary" className="w-full">
+              Return to home
+            </Button>
           </div>
         ) : (
           <div className="space-y-5 text-center">

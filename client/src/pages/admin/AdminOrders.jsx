@@ -521,11 +521,102 @@ export default function AdminOrders() {
         <TableSkeleton rows={6} cols={6} />
       ) : (
         <>
-          <DataTable
-            columns={columns}
-            data={orders}
-            emptyMessage="No orders match your filters."
-          />
+          {/* Mobile Order Cards */}
+          <div className="space-y-3 md:hidden">
+            {orders.length === 0 ? (
+              <div className="rounded-[12px] border border-border bg-white p-8 text-center text-[15px] text-muted">
+                No orders match your filters.
+              </div>
+            ) : (
+              orders.map((row) => {
+                const isUpdating = updatingOrderId === row._id;
+                const currentStatus = getOrderStatus(row);
+                const availableStatuses = getAvailableStatuses(row);
+                const hasNextStatus = availableStatuses.some(
+                  (status) => status !== currentStatus
+                );
+
+                return (
+                  <article
+                    key={row._id}
+                    className="space-y-3 rounded-[14px] border border-border bg-white p-4 shadow-[0_4px_16px_rgba(16,32,45,0.05)]"
+                  >
+                    <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
+                      <div className="min-w-0">
+                        <p className="break-all text-[15px] font-semibold text-ink">
+                          {row.orderNumber}
+                        </p>
+                        <p className="text-[14px] text-muted">
+                          {formatDate(row.createdAt)}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-[16px] font-semibold text-ink tabular-nums">
+                        {formatCurrency(row.totalAmount)}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[14px]">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-ink">
+                          {row.customerName || "Customer"}
+                        </p>
+                        <p className="truncate text-muted">
+                          {row.customerEmail || "No email available"}
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-block shrink-0 rounded-[6px] px-2.5 py-1 text-[13px] font-semibold capitalize ${
+                          getPaymentStatus(row) === "PAID"
+                            ? "bg-success/15 text-success"
+                            : getPaymentStatus(row) === "REFUNDED"
+                            ? "bg-sale/10 text-sale"
+                            : "bg-border text-ink"
+                        }`}
+                      >
+                        {row.paymentMethod} · {row.paymentStatus}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <select
+                        value={currentStatus}
+                        disabled={isUpdating || !hasNextStatus}
+                        onChange={(event) =>
+                          handleStatusChange(row._id, event.target.value)
+                        }
+                        aria-label={`Status for ${row.orderNumber}`}
+                        className="h-11 min-w-0 flex-1 rounded-[10px] border border-border bg-white px-3 text-[14px] font-medium capitalize text-ink focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {availableStatuses.map((status) => (
+                          <option key={status} value={status}>
+                            {formatOrderStatus(status)}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => handleViewOrder(row._id)}
+                        aria-label={`Inspect order ${row.orderNumber}`}
+                        className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] border border-border bg-white px-3.5 text-[14px] font-medium text-ink hover:border-accent hover:bg-surface-alt"
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        Details
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden md:block">
+            <DataTable
+              columns={columns}
+              data={orders}
+              emptyMessage="No orders match your filters."
+            />
+          </div>
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}

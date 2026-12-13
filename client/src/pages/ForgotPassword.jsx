@@ -63,11 +63,9 @@ export default function ForgotPassword() {
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <p>{sentMessage}</p>
             </div>
-            <Link to="/login" className="block">
-              <Button variant="primary" className="w-full">
-                Return to sign in
-              </Button>
-            </Link>
+            <Button to="/login" variant="primary" className="w-full">
+              Return to sign in
+            </Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

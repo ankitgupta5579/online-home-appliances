@@ -213,25 +213,25 @@ export default function OrderDetails() {
     <div className="space-y-6">
       <Link
         to="/account/orders"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+        className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-primary hover:underline"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to my orders
       </Link>
 
-      <div className="rounded-[12px] border border-bone bg-surface p-6">
+      <div className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-6">
         {/* ORDER HEADER */}
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-bone pb-5">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+          <div className="min-w-0">
+            <p className="text-[14px] font-medium text-accent-text">
               Order Reference
             </p>
 
-            <h2 className="mt-1 font-serif text-2xl font-semibold text-ink">
+            <h2 className="mt-1 break-all font-serif text-2xl font-semibold text-ink">
               {order.orderNumber || order._id}
             </h2>
 
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-[14px] text-muted">
               Placed on{" "}
               {order.createdAt
                 ? formatDate(order.createdAt, {
@@ -243,14 +243,14 @@ export default function OrderDetails() {
 
           <div className="text-left sm:text-right">
             <span
-              className={`inline-block rounded-[6px] px-3 py-1 text-xs font-semibold ${getOrderStatusBadgeClass(
+              className={`inline-block rounded-[6px] px-3 py-1 text-[13px] font-semibold ${getOrderStatusBadgeClass(
                 orderStatus
               )}`}
             >
               {formatOrderStatus(orderStatus)}
             </span>
 
-            <p className="mt-1.5 text-xs text-muted">
+            <p className="mt-1.5 text-[14px] text-muted">
               Payment: {paymentMethod || "N/A"} ({paymentStatus})
             </p>
           </div>
@@ -258,19 +258,19 @@ export default function OrderDetails() {
 
         {/* DELIVERY TIMELINE */}
         <div className="py-6">
-          <h3 className="mb-4 text-xs font-semibold uppercase tracking-wider text-muted">
+          <h3 className="mb-4 text-[14px] font-semibold text-muted">
             Delivery Progress
           </h3>
 
           {isCancelled ? (
-            <div className="flex items-center gap-3 rounded-[8px] border border-sale/25 bg-sale/5 p-4 text-sm text-sale">
+            <div className="flex items-center gap-3 rounded-[10px] border border-sale/25 bg-sale/5 p-4 text-[15px] text-sale">
               <XCircle className="h-5 w-5 shrink-0" />
               <div>
                 <p className="font-medium">
                   This order was cancelled.
                 </p>
                 {order.refundStatus && order.refundStatus !== "NONE" && (
-                  <p className="mt-1 text-xs">
+                  <p className="mt-1 text-[14px]">
                     Refund status: {order.refundStatus}
                     {order.refundAmount > 0
                       ? ` (${formatCurrency(order.refundAmount)})`
@@ -280,7 +280,7 @@ export default function OrderDetails() {
               </div>
             </div>
           ) : (
-            <ol className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            <ol className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {TIMELINE_STEPS.map((step, idx) => {
                 const completed = currentIdx >= 0 && idx <= currentIdx;
                 const isCurrent = idx === currentIdx;
@@ -315,7 +315,7 @@ export default function OrderDetails() {
                         {step.label}
                       </span>
                       {isCurrent && (
-                        <span className="mt-0.5 block text-[10px] font-medium uppercase tracking-wider text-primary">
+                        <span className="mt-0.5 block text-[13px] font-medium text-primary">
                           Current stage
                         </span>
                       )}
@@ -328,12 +328,12 @@ export default function OrderDetails() {
         </div>
 
         {/* ORDERED ITEMS */}
-        <div className="border-t border-bone pt-5">
-          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted">
+        <div className="border-t border-border pt-5">
+          <h3 className="mb-3 text-[14px] font-semibold text-muted">
             Items
           </h3>
 
-          <ul className="divide-y divide-bone">
+          <ul className="divide-y divide-border">
             {order.items?.map((item, idx) => {
               const product = item.product || item.productId || {};
 
@@ -421,14 +421,14 @@ export default function OrderDetails() {
         </div>
 
         {/* SHIPPING ADDRESS AND PAYMENT BREAKDOWN */}
-        <div className="mt-6 grid gap-6 border-t border-bone pt-6 sm:grid-cols-2">
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
+        <div className="mt-6 grid grid-cols-1 gap-6 border-t border-border pt-6 sm:grid-cols-2">
+          <div className="min-w-0">
+            <h3 className="text-[14px] font-semibold text-muted">
               Shipping Address
             </h3>
 
             {shippingAddress && (
-              <div className="mt-2 text-sm text-ink">
+              <div className="mt-2 text-[15px] text-ink">
                 <p className="font-semibold">
                   {shippingAddress.fullName || "Name unavailable"}
                 </p>
@@ -461,7 +461,7 @@ export default function OrderDetails() {
                 </p>
 
                 {shippingAddress.phone && (
-                  <p className="mt-1 text-xs text-muted">
+                  <p className="mt-1 text-[14px] text-muted">
                     Phone: {shippingAddress.phone}
                   </p>
                 )}
@@ -469,40 +469,40 @@ export default function OrderDetails() {
             )}
           </div>
 
-          <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
+          <div className="min-w-0">
+            <h3 className="text-[14px] font-semibold text-muted">
               Payment Breakdown
             </h3>
 
-            <dl className="mt-2 space-y-2 text-sm">
+            <dl className="mt-2 space-y-2 text-[15px]">
               <div className="flex justify-between">
                 <dt className="text-muted">Subtotal</dt>
-                <dd className="text-ink">
+                <dd className="text-ink tabular-nums">
                   {formatCurrency(subtotal)}
                 </dd>
               </div>
 
               {discount > 0 && (
-                <div className="flex justify-between text-success">
+                <div className="flex justify-between text-primary">
                   <dt>
                     Discount ({order.couponCode || "Coupon"})
                   </dt>
-                  <dd>−{formatCurrency(discount)}</dd>
+                  <dd className="tabular-nums">−{formatCurrency(discount)}</dd>
                 </div>
               )}
 
               <div className="flex justify-between">
                 <dt className="text-muted">Delivery</dt>
-                <dd className="text-ink">
+                <dd className="text-ink tabular-nums">
                   {shippingFee === 0
                     ? "Complimentary"
                     : formatCurrency(shippingFee)}
                 </dd>
               </div>
 
-              <div className="flex justify-between border-t border-bone pt-2 font-bold text-ink">
+              <div className="flex justify-between border-t border-border pt-2 font-semibold text-ink">
                 <dt>Total</dt>
-                <dd>{formatCurrency(totalAmount)}</dd>
+                <dd className="tabular-nums">{formatCurrency(totalAmount)}</dd>
               </div>
             </dl>
           </div>

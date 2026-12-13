@@ -241,9 +241,9 @@ export default function AdminDashboard() {
       )}
 
       {/* Monthly Revenue + Most Reviewed Products */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Monthly Revenue Chart */}
-        <div className="rounded-[12px] border border-bone bg-surface p-6 lg:col-span-7">
+        <div className="min-w-0 rounded-[12px] border border-bone bg-surface p-6 lg:col-span-7">
           <h2 className="font-serif text-xl font-semibold text-ink">
             Monthly Paid Revenue
           </h2>
@@ -268,7 +268,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Most Reviewed Products */}
-        <div className="rounded-[12px] border border-bone bg-surface p-6 lg:col-span-5">
+        <div className="min-w-0 rounded-[12px] border border-bone bg-surface p-6 lg:col-span-5">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-xl font-semibold text-ink">
               Most Reviewed Appliances

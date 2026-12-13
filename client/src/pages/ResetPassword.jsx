@@ -120,11 +120,9 @@ export default function ResetPassword() {
         ) : tokenError ? (
           <div className="space-y-4">
             <ErrorState title="Invalid reset link" message={tokenError} />
-            <Link to="/forgot-password" className="block">
-              <Button variant="primary" className="w-full">
-                Request a new reset link
-              </Button>
-            </Link>
+            <Button to="/forgot-password" variant="primary" className="w-full">
+              Request a new reset link
+            </Button>
           </div>
         ) : resetDone ? (
           <div className="space-y-5 rounded-[10px] border border-primary/25 bg-surface-alt p-4 text-[15px] text-ink">
@@ -134,11 +132,9 @@ export default function ResetPassword() {
                 Your password has been updated and previous sessions have been signed out.
               </p>
             </div>
-            <Link to="/login" className="block">
-              <Button variant="primary" className="w-full">
-                Sign in with new password
-              </Button>
-            </Link>
+            <Button to="/login" variant="primary" className="w-full">
+              Sign in with new password
+            </Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

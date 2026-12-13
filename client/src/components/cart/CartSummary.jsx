@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { ArrowRight, Lock } from "lucide-react";
 import { formatCurrency } from "../../utils/formatCurrency";
 import CouponInput from "./CouponInput";
@@ -75,17 +74,18 @@ export default function CartSummary({
       </p>
 
       <div className="space-y-2.5">
-        <Link to="/checkout" className="block">
-          <Button variant="primary" size="lg" className="min-h-[48px] w-full">
-            Proceed to checkout
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </Link>
-        <Link to="/products" className="block">
-          <Button variant="secondary" size="md" className="w-full">
-            Continue shopping
-          </Button>
-        </Link>
+        <Button
+          to="/checkout"
+          variant="primary"
+          size="lg"
+          className="min-h-[48px] w-full"
+        >
+          Proceed to checkout
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Button>
+        <Button to="/products" variant="secondary" size="md" className="w-full">
+          Continue shopping
+        </Button>
       </div>
 
       <p className="flex items-center justify-center gap-2 text-[14px] text-muted">

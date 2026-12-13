@@ -25,7 +25,7 @@ export default function AccountLayout() {
   const navigate = useNavigate();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+    <div className="mx-auto max-w-7xl px-4 pt-8 pb-24 sm:px-6 sm:py-12">
       <div className="mb-4">
         <BackToHomeButton />
       </div>
@@ -38,9 +38,9 @@ export default function AccountLayout() {
         </h1>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-        <aside aria-label="Account navigation">
-          <nav className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:pb-0">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr] lg:gap-8">
+        <aside aria-label="Account navigation" className="min-w-0">
+          <nav className="flex flex-wrap gap-2 lg:flex-col">
             {ACCOUNT_LINKS.map((item) => {
               const Icon = item.icon;
               return (

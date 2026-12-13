@@ -1,5 +1,5 @@
 
-const { sendOrderNotification } = require("../services/emailService");
+const { notifyOrderCustomer } = require("../services/orderNotificationService");
 const mongoose = require("mongoose");
 const crypto = require("crypto");
 
@@ -301,29 +301,7 @@ const createOrder = async (req, res) => {
     // COD ORDER CONFIRMATION EMAIL
     // This runs only after the database transaction commits.
     if (createdOrder.paymentMethod === "COD") {
-      try {
-        const orderWithUser = await Order.findById(createdOrder._id)
-          .populate("user", "name email");
-
-        if (orderWithUser?.user?.email) {
-          await sendOrderNotification({
-            to: orderWithUser.user.email,
-            name: orderWithUser.user.name,
-            order: orderWithUser,
-            event: "ORDER_CONFIRMED"
-          });
-        } else {
-          console.warn(
-            "COD order confirmation email skipped: customer email not found",
-            createdOrder.orderNumber
-          );
-        }
-      } catch (emailError) {
-        console.error(
-          "COD Order Confirmation Email Error:",
-          emailError
-        );
-      }
+      await notifyOrderCustomer(createdOrder._id, "ORDER_CONFIRMED");
     }
 
     return res.status(201).json({
@@ -480,6 +458,8 @@ const cancelOrder = async (req, res) => {
 
       cancelledOrder = order;
     });
+
+    await notifyOrderCustomer(cancelledOrder._id, "CANCELLED");
 
     return res.status(200).json({
       message: "Order cancelled, stock restored and coupon released",
@@ -786,6 +766,19 @@ const updateOrderStatus = async (req, res) => {
       updatedOrder = order;
     });
 
+    const STATUS_TO_EMAIL_EVENT = {
+      CONFIRMED: "ORDER_CONFIRMED",
+      SHIPPED: "SHIPPED",
+      OUT_FOR_DELIVERY: "OUT_FOR_DELIVERY",
+      DELIVERED: "DELIVERED",
+      CANCELLED: "CANCELLED"
+    };
+
+    const emailEvent = STATUS_TO_EMAIL_EVENT[orderStatus];
+    if (emailEvent) {
+      await notifyOrderCustomer(updatedOrder._id, emailEvent);
+    }
+
     return res.status(200).json({
       message:
         orderStatus === "CANCELLED"
@@ -859,6 +852,8 @@ const markCodOrderAsPaid = async (req, res) => {
 
       updatedOrder = order;
     });
+
+    await notifyOrderCustomer(updatedOrder._id, "PAYMENT_RECEIVED");
 
     return res.status(200).json({
       message: "COD payment marked as paid successfully",

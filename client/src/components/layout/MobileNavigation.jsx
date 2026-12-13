@@ -117,6 +117,23 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                 <ul className="mt-2 space-y-1">
                   <li>
                     <Link
+                      to="/cart"
+                      onClick={onCloseDrawer}
+                      className="flex min-h-[44px] items-center justify-between rounded-[8px] px-3 text-[15px] text-ink hover:bg-surface-alt"
+                    >
+                      <span className="flex items-center gap-3">
+                        <ShoppingBag className="h-4 w-4 text-muted" />
+                        Shopping Cart
+                      </span>
+                      {itemCount > 0 && (
+                        <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 text-[12px] font-semibold text-primary">
+                          {itemCount}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
                       to="/wishlist"
                       onClick={onCloseDrawer}
                       className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-[15px] text-ink hover:bg-surface-alt"
@@ -127,7 +144,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                   </li>
                   <li>
                     <Link
-                      to={isAuthenticated ? "/account" : "/login"}
+                      to={isAuthenticated ? "/account/orders" : "/login"}
                       onClick={onCloseDrawer}
                       className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-[15px] text-ink hover:bg-surface-alt"
                     >
@@ -157,7 +174,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <div className="grid grid-cols-4">
           {bottomTabs.map((tab) => {
@@ -168,14 +185,14 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
               <Link
                 key={tab.label}
                 to={tab.to}
-                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 text-[14px] font-medium transition-colors ${
+                className={`relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 py-1 text-[13px] font-medium transition-colors ${
                   active ? "text-primary font-semibold" : "text-muted hover:text-ink"
                 }`}
               >
-                <div className="relative">
+                <div className="relative flex h-6 w-6 items-center justify-center">
                   <Icon className="h-5 w-5" />
                   {tab.badge > 0 && (
-                    <span className="absolute -right-2.5 -top-1.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1 text-[13px] font-semibold text-primary">
+                    <span className="absolute -right-2.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-semibold leading-none text-primary">
                       {tab.badge}
                     </span>
                   )}

@@ -13,6 +13,10 @@ const {
   initiateOrderRefund
 } = require("./refundService");
 
+const {
+  notifyOrderCustomer
+} = require("./orderNotificationService");
+
 // FINALIZE A SUCCESSFULLY CAPTURED RAZORPAY PAYMENT
 const finalizePayment = async ({
   orderId,
@@ -26,6 +30,7 @@ const finalizePayment = async ({
   try {
     let finalizedOrder;
     let requiresRefund = false;
+    let justConfirmed = false;
 
     await session.withTransaction(async () => {
       const order = await Order.findOne({
@@ -97,6 +102,7 @@ const finalizePayment = async ({
       order.paymentStatus = "PAID";
       order.orderStatus = "CONFIRMED";
       order.paymentExpiresAt = null;
+      justConfirmed = true;
 
       // Confirm reserved coupon usage.
       await confirmCouponRedemption(order._id, session);
@@ -139,6 +145,10 @@ const finalizePayment = async ({
         order: finalizedOrder,
         refund: refundResult
       };
+    }
+
+    if (justConfirmed) {
+      await notifyOrderCustomer(finalizedOrder._id, "ORDER_CONFIRMED");
     }
 
     return {

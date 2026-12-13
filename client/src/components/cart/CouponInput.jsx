@@ -59,9 +59,9 @@ export default function CouponInput({
             setError("");
           }}
           disabled={disabled || loading}
-          placeholder="Coupon code (e.g. WELCOME2000)"
+          placeholder="Coupon code"
           aria-label="Coupon code"
-          className="h-11 flex-1 rounded-[10px] border border-border bg-white px-3 text-[14px] font-medium uppercase tracking-wide text-ink placeholder:normal-case placeholder:tracking-normal placeholder:text-muted focus:border-accent focus:outline-none"
+          className="h-11 min-w-0 flex-1 rounded-[10px] border border-border bg-white px-3 text-[14px] font-medium uppercase tracking-wide text-ink placeholder:normal-case placeholder:tracking-normal placeholder:text-muted focus:border-accent focus:outline-none"
         />
         <Button
           type="submit"

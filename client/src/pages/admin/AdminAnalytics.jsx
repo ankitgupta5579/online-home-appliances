@@ -138,7 +138,7 @@ export default function AdminAnalytics() {
       {error ? (
         <ErrorState message={error} onRetry={() => loadAnalytics(range)} />
       ) : loading ? (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <SkeletonBlock className="h-80 w-full" />
           <SkeletonBlock className="h-80 w-full" />
           <SkeletonBlock className="h-80 w-full" />
@@ -215,7 +215,7 @@ export default function AdminAnalytics() {
 
           <Suspense
             fallback={
-              <div className="grid gap-6 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <SkeletonBlock className="h-80 w-full rounded-[12px]" />
                 <SkeletonBlock className="h-80 w-full rounded-[12px]" />
                 <SkeletonBlock className="h-80 w-full rounded-[12px]" />

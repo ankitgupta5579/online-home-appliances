@@ -1,5 +1,4 @@
 import { AlertCircle, RefreshCw, WifiOff, ShieldAlert } from "lucide-react";
-import { Link } from "react-router-dom";
 import Button from "./Button";
 
 /**
@@ -42,7 +41,7 @@ export default function ErrorState({
   return (
     <div
       role="alert"
-      className="flex flex-col items-center justify-center rounded-[12px] border border-bone bg-surface px-6 py-12 text-center"
+      className="flex flex-col items-center justify-center rounded-[16px] border border-border bg-white px-6 py-12 text-center shadow-[0_6px_24px_rgba(16,32,45,0.06)]"
     >
       <div className="flex h-14 w-14 items-center justify-center rounded-full border border-sale/25 bg-sale/5 text-sale">
         <Icon className="h-6 w-6 stroke-[1.75]" aria-hidden="true" />
@@ -50,7 +49,7 @@ export default function ErrorState({
       <h3 className="mt-4 font-serif text-xl font-semibold text-ink">
         {title || config.defaultTitle}
       </h3>
-      <p className="mt-2 max-w-md text-sm text-muted">
+      <p className="mt-2 max-w-md text-[15px] text-muted">
         {message || config.defaultMessage}
       </p>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -61,9 +60,9 @@ export default function ErrorState({
           </Button>
         )}
         {variant === "unauthorized" && (
-          <Link to="/login">
-            <Button variant="secondary">Go to sign in</Button>
-          </Link>
+          <Button to="/login" variant="secondary">
+            Go to sign in
+          </Button>
         )}
       </div>
     </div>

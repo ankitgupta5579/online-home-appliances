@@ -168,7 +168,7 @@ export default function Products() {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[250px_1fr]">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block">
           <div className="sticky top-28 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
@@ -188,12 +188,15 @@ export default function Products() {
         {/* Mobile Filter Drawer */}
         {drawerOpen && (
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Product filters"
             className="fixed inset-0 z-50 flex bg-primary/45 backdrop-blur-[2px] lg:hidden"
             onClick={(e) => {
               if (e.target === e.currentTarget) setDrawerOpen(false);
             }}
           >
-            <div className="h-full w-80 max-w-[85vw] overflow-y-auto border-r border-border bg-white p-5 shadow-lg">
+            <div className="h-full w-80 max-w-[85vw] overflow-y-auto border-r border-border bg-white p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-lg">
               <ProductFilters
                 selectedCategory={category}
                 selectedBrand={brand}

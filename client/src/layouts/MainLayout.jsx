@@ -18,7 +18,7 @@ export default function MainLayout() {
     <div className="flex min-h-screen flex-col bg-bg text-ink">
       <AnnouncementBar />
       <Navbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-      <main className="flex-1 pb-20 lg:pb-0">
+      <main className="flex-1">
         <Suspense fallback={<PageFallback />}>
           <Outlet />
         </Suspense>

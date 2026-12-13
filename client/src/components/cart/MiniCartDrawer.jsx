@@ -178,7 +178,7 @@ export default function MiniCartDrawer() {
         </div>
 
         {/* Footer actions */}
-        <div className="space-y-4 border-t border-border bg-white p-5 pb-6">
+        <div className="space-y-4 border-t border-border bg-white p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[16px]">
               <span className="font-medium text-muted">Subtotal</span>
@@ -195,25 +195,25 @@ export default function MiniCartDrawer() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Link to="/cart" onClick={closeMiniCart} className="block">
-              <Button
-                variant="secondary"
-                size="lg"
-                className="min-h-[48px] w-full"
-              >
-                View cart
-              </Button>
-            </Link>
-            <Link to="/checkout" onClick={closeMiniCart} className="block">
-              <Button
-                variant="primary"
-                size="lg"
-                className="min-h-[48px] w-full"
-              >
-                Checkout
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </Link>
+            <Button
+              to="/cart"
+              onClick={closeMiniCart}
+              variant="secondary"
+              size="lg"
+              className="min-h-[48px] w-full"
+            >
+              View cart
+            </Button>
+            <Button
+              to="/checkout"
+              onClick={closeMiniCart}
+              variant="primary"
+              size="lg"
+              className="min-h-[48px] w-full"
+            >
+              Checkout
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
           </div>
         </div>
       </aside>

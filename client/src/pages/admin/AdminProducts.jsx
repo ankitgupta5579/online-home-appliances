@@ -225,12 +225,10 @@ export default function AdminProducts() {
             <FolderTree className="h-4 w-4" />
             Manage categories
           </Button>
-          <Link to="/admin/products/new">
-            <Button variant="primary">
-              <Plus className="h-4 w-4" />
-              Add product
-            </Button>
-          </Link>
+          <Button to="/admin/products/new" variant="primary">
+            <Plus className="h-4 w-4" />
+            Add product
+          </Button>
         </div>
       </div>
 

@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { usePageTitle } from "../utils/usePageTitle";
 import Button from "../components/common/Button";
@@ -16,19 +15,17 @@ export default function NotFound() {
       <h1 className="mt-2 font-serif text-3xl font-semibold text-ink sm:text-4xl">
         We couldn&apos;t find that page
       </h1>
-      <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
+      <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">
         The appliance or link you requested may have moved. Return to the storefront to explore our current collection.
       </p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <Link to="/">
-          <Button variant="primary">
-            <ArrowLeft className="h-4 w-4" />
-            Back to storefront
-          </Button>
-        </Link>
-        <Link to="/products">
-          <Button variant="secondary">Browse appliances</Button>
-        </Link>
+        <Button to="/" variant="primary">
+          <ArrowLeft className="h-4 w-4" />
+          Back to storefront
+        </Button>
+        <Button to="/products" variant="secondary">
+          Browse appliances
+        </Button>
       </div>
     </div>
   );

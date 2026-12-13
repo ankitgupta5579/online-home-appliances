@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Mail, Phone, ShieldCheck } from "lucide-react";
 import { brand } from "../../config/brand";
 
@@ -33,11 +33,19 @@ const linkClass =
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
+  const { pathname } = useLocation();
+  const isProductDetailPage = pathname.startsWith("/products/");
 
   return (
     <footer className="border-t border-accent/25 bg-primary-deep text-white/90">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+      <div
+        className={`mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-14 lg:py-20 ${
+          isProductDetailPage
+            ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
+            : "pb-[calc(6rem+env(safe-area-inset-bottom))]"
+        }`}
+      >
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
           <div className="space-y-4">
             <Link to="/" aria-label="Nivaas home" className="inline-block">

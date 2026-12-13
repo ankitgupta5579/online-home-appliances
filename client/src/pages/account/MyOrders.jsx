@@ -126,16 +126,16 @@ export default function MyOrders() {
         return (
           <article
             key={ord._id}
-            className="rounded-[12px] border border-bone bg-surface p-5"
+            className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]"
           >
             {/* Order Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-bone pb-3">
-              <div>
-                <p className="text-sm font-semibold text-ink">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+              <div className="min-w-0">
+                <p className="break-all text-[15px] font-semibold text-ink">
                   {ord.orderNumber || ord._id}
                 </p>
 
-                <p className="text-xs text-muted">
+                <p className="text-[14px] text-muted">
                   Placed on{" "}
                   {ord.createdAt ? formatDate(ord.createdAt) : "Date unavailable"}
                 </p>
@@ -143,22 +143,22 @@ export default function MyOrders() {
 
               <div className="flex flex-wrap items-center gap-3">
                 <span
-                  className={`rounded-[6px] px-2.5 py-1 text-xs font-semibold ${getOrderStatusBadgeClass(
+                  className={`rounded-[6px] px-2.5 py-1 text-[13px] font-semibold ${getOrderStatusBadgeClass(
                     status
                   )}`}
                 >
                   {formatOrderStatus(status)}
                 </span>
 
-                <span className="text-sm font-bold text-ink">
+                <span className="text-[16px] font-semibold text-ink tabular-nums">
                   {formatCurrency(ord.totalAmount || 0)}
                 </span>
               </div>
             </div>
 
             {/* Ordered Products */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-              <ul className="space-y-1 text-sm text-ink">
+            <div className="mt-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <ul className="min-w-0 space-y-1 text-[15px] text-ink">
                 {ord.items?.length > 0 ? (
                   ord.items.map((item, idx) => {
                     const product = item.product || {};
@@ -169,9 +169,9 @@ export default function MyOrders() {
                       "Product";
 
                     return (
-                      <li key={item._id || idx}>
+                      <li key={item._id || idx} className="break-words">
                         {productName}{" "}
-                        <span className="text-xs text-muted">
+                        <span className="text-[14px] text-muted">
                           × {item.quantity || 1}
                         </span>
                       </li>
@@ -184,7 +184,7 @@ export default function MyOrders() {
 
               <Link
                 to={`/account/orders/${ord._id}`}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 text-[15px] font-medium text-primary hover:underline"
               >
                 View order details
                 <ArrowRight className="h-4 w-4" />
@@ -192,7 +192,7 @@ export default function MyOrders() {
             </div>
 
             {/* Payment Information */}
-            <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-bone pt-3 text-xs text-muted">
+            <div className="mt-4 flex flex-wrap justify-between gap-2 border-t border-border pt-3 text-[14px] text-muted">
               <span>
                 Payment: {String(ord.paymentMethod || "N/A").toUpperCase()}
               </span>

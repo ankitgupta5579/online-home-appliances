@@ -35,11 +35,11 @@ export default function Cart() {
       : 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
+    <div className="mx-auto max-w-7xl px-4 pt-8 pb-24 sm:px-6 sm:py-12 lg:py-16">
       <div className="mb-4">
         <BackToHomeButton />
       </div>
-      <div className="mb-8 border-b border-bone pb-6">
+      <div className="mb-8 border-b border-border pb-6">
         <h1 className="font-serif text-[clamp(2rem,3.8vw,3rem)] font-semibold leading-[1.1] text-ink">
           Shopping Cart ({itemCount})
         </h1>
@@ -103,8 +103,8 @@ export default function Cart() {
             </div>
           </div>
 
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-8">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <div className="min-w-0 space-y-4 lg:col-span-8">
               {items.map((item) => (
                 <CartItem
                   key={item._id}
@@ -115,7 +115,7 @@ export default function Cart() {
               ))}
             </div>
 
-            <div className="lg:col-span-4">
+            <div className="min-w-0 lg:col-span-4">
               <div className="sticky top-28">
                 <CartSummary
                   subtotal={subtotal}

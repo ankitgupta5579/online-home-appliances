@@ -48,10 +48,15 @@ export default function AIChatWidget() {
     return `${prefix}-${msgSeqRef.current}`;
   };
 
-  // Keep user prompts & typing state anchored at bottom, while scrolling new AI replies to their start so long answers read top-to-bottom
+  // Keep greeting anchored at top on first open, scroll long AI replies to their start, and keep typing/user prompts at bottom
   useEffect(() => {
     const list = listRef.current;
     if (!isOpen || !list) return;
+
+    if (!isTyping && messages.length <= 1) {
+      list.scrollTop = 0;
+      return;
+    }
 
     const lastMessage = messages[messages.length - 1];
     const shouldScrollToReplyStart =
@@ -148,17 +153,21 @@ export default function AIChatWidget() {
 
   return (
     <div
-      className={`fixed right-4 z-40 lg:bottom-6 lg:right-6 ${
+      className={`fixed z-40 ${
+        isOpen
+          ? "inset-x-4 sm:inset-x-auto sm:right-6"
+          : "right-3 sm:right-6"
+      } ${
         isProductDetailPage
-          ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom))]"
-          : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]"
+          ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-6"
+          : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6"
       }`}
     >
       {isOpen ? (
         <div
           role="dialog"
           aria-label={brand.assistantName}
-          className="flex h-[470px] w-[calc(100vw-2rem)] max-w-[370px] flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-lg"
+          className="ml-auto flex h-[min(460px,calc(100dvh-10.5rem))] w-full max-w-[370px] flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-lg sm:h-[470px] sm:w-[370px]"
         >
           {/* Header */}
           <div className="flex items-center justify-between bg-primary-deep px-4 py-3 text-white">
@@ -379,7 +388,7 @@ export default function AIChatWidget() {
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Need help choosing? Open Nivaas Assistant"
-          className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-full border border-accent bg-primary px-4 py-2 text-[15px] font-medium text-white shadow-lg transition-all duration-200 hover:-translate-y-px hover:bg-primary-deep"
+          className="flex h-11 w-11 min-h-[44px] cursor-pointer items-center justify-center gap-2.5 rounded-full border border-accent bg-primary p-0 text-[15px] font-medium text-white shadow-lg transition-all duration-200 hover:-translate-y-px hover:bg-primary-deep sm:min-h-[48px] sm:w-auto sm:px-4 sm:py-2"
         >
           <img
             src="/brand/logo-mark.svg"
