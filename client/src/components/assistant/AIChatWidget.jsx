@@ -29,6 +29,7 @@ export default function AIChatWidget() {
   );
 
   const listRef = useRef(null);
+  const lastAssistantRef = useRef(null);
   const msgSeqRef = useRef(0);
   const messagesRef = useRef(messages);
 
@@ -44,11 +45,24 @@ export default function AIChatWidget() {
     return `${prefix}-${msgSeqRef.current}`;
   };
 
-  // Automatically scroll to the latest message
+  // Keep user prompts & typing state anchored at bottom, while scrolling new AI replies to their start so long answers read top-to-bottom
   useEffect(() => {
-    if (isOpen && listRef.current) {
-      listRef.current.scrollTop = listRef.current.scrollHeight;
+    const list = listRef.current;
+    if (!isOpen || !list) return;
+
+    const lastMessage = messages[messages.length - 1];
+    const shouldScrollToReplyStart =
+      !isTyping &&
+      messages.length > 1 &&
+      lastMessage?.role === "assistant" &&
+      lastAssistantRef.current;
+
+    if (shouldScrollToReplyStart) {
+      list.scrollTop = Math.max(0, lastAssistantRef.current.offsetTop - 12);
+      return;
     }
+
+    list.scrollTop = list.scrollHeight;
   }, [messages, isTyping, isOpen]);
 
   // Close chatbot when Escape key is pressed
@@ -171,17 +185,21 @@ export default function AIChatWidget() {
           {/* Messages */}
           <div
             ref={listRef}
-            className="flex-1 space-y-3 overflow-y-auto bg-bg p-4"
+            className="relative flex-1 space-y-3 overflow-y-auto bg-bg p-4"
           >
-            {messages.map((msg) => (
+            {messages.map((msg, idx) => {
+              const isLastAssistant =
+                idx === messages.length - 1 && msg.role === "assistant";
+              return (
               <div
                 key={msg.id}
+                ref={isLastAssistant ? lastAssistantRef : null}
                 className={`flex ${
                   msg.role === "user" ? "justify-end" : "justify-start"
                 }`}
               >
                 <div
-                  className={`max-w-[85%] rounded-[12px] px-3.5 py-2.5 text-xs leading-relaxed ${
+                  className={`max-w-[85%] break-words rounded-[12px] px-3.5 py-2.5 text-xs leading-relaxed ${
                     msg.role === "user"
                       ? "whitespace-pre-line bg-primary text-surface"
                       : msg.role === "error"
@@ -283,7 +301,8 @@ export default function AIChatWidget() {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
 
             {/* Loading indicator */}
             {isTyping && (
