@@ -111,7 +111,7 @@ export default function Navbar({ onOpenMobileMenu }) {
               className="block h-[38px] w-[38px] shrink-0"
             />
             <span
-              className="hidden font-serif text-[20px] font-semibold uppercase tracking-[0.28em] leading-none text-[#111A2C] select-none sm:inline"
+              className="hidden font-serif text-[22px] font-semibold uppercase tracking-[0.28em] leading-none text-[#111A2C] select-none sm:inline"
               aria-hidden="true"
             >
               NIVAAS

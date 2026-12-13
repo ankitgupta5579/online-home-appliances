@@ -152,10 +152,7 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 pt-6 pb-12 sm:px-6 lg:pt-10 lg:pb-16">
         <div className="grid items-center gap-8 overflow-hidden rounded-[12px] border border-bone bg-surface p-6 sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-12">
           <div className="space-y-6 lg:col-span-6">
-            <span className="inline-block rounded-[6px] border border-bone bg-bg px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-              {brand.name} · {brand.descriptor}
-            </span>
-            <h1 className="font-serif text-3xl font-semibold leading-tight tracking-tight text-ink sm:text-4xl lg:text-[44px]">
+            <h1 className="font-serif text-4xl font-semibold leading-[1.08] tracking-[-0.02em] text-ink sm:text-[44px] lg:text-[52px]">
               Appliances engineered for calmer, quieter living.
             </h1>
             <p className="max-w-lg text-base leading-relaxed text-muted">

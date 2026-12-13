@@ -14,7 +14,7 @@ export default function ProductCard({ product }) {
   const inStock = (product.stockQuantity ?? 0) > 0;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[12px] border border-bone bg-surface transition-shadow duration-200 hover:shadow-sm">
+    <article className="group flex flex-col overflow-hidden rounded-[12px] border border-bone bg-surface transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-md">
       <div className="relative">
         <Link
           to={`/products/${product._id}`}
@@ -76,11 +76,11 @@ export default function ProductCard({ product }) {
 
         <div className="mt-auto pt-4">
           <div className="flex items-baseline gap-2">
-            <span className="text-base font-bold text-ink">
+            <span className="text-base font-semibold tracking-tight text-ink tabular-nums">
               {formatCurrency(product.price)}
             </span>
             {product.originalPrice > product.price && (
-              <span className="text-xs text-muted line-through">
+              <span className="text-xs text-muted line-through tabular-nums">
                 {formatCurrency(product.originalPrice)}
               </span>
             )}
@@ -90,7 +90,7 @@ export default function ProductCard({ product }) {
             type="button"
             disabled={!inStock}
             onClick={() => addItem(product, 1)}
-            className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-primary px-4 py-2 text-xs font-semibold text-surface transition-colors duration-200 hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+            className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-[0.06em] text-surface transition-colors duration-200 hover:bg-primary-hover disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             {inStock ? "Add to cart" : "Unavailable"}
