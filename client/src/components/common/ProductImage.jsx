@@ -406,6 +406,8 @@ export default function ProductImage({
   imgClassName = "object-contain",
   size = "default",
   priority = false,
+  width,
+  height,
 }) {
   const resolvedSrc =
     typeof src === "string"
@@ -443,7 +445,11 @@ export default function ProductImage({
           <img
             src={resolvedSrc}
             alt={alt}
+            width={width}
+            height={height}
             loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
+            decoding={priority ? "sync" : "async"}
             onError={() => setFailedSrc(resolvedSrc)}
             className={`h-full w-full ${imgClassName}`}
           />

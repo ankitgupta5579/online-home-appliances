@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle2, ShieldCheck, Truck, Wrench } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Lock,
+  ShieldCheck,
+  Truck,
+  Wrench,
+} from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, Pagination as SwiperPagination } from "swiper/modules";
 import "swiper/css";
@@ -8,15 +15,29 @@ import "swiper/css/navigation";
 import "swiper/css/pagination";
 import { toast } from "sonner";
 import { brand } from "../config/brand";
+import { USE_MOCK } from "../services/api";
 import { getCategories, getFeaturedProducts } from "../services/productService";
+import { getProductReviews } from "../services/reviewService";
 import { subscribeNewsletter } from "../services/newsletterService";
 import { usePageTitle } from "../utils/usePageTitle";
+import { formatDate } from "../utils/formatDate";
 import ProductGrid from "../components/products/ProductGrid";
 import ProductCard from "../components/products/ProductCard";
+import ProductRating from "../components/products/ProductRating";
 import ProductImage from "../components/common/ProductImage";
 import { ProductGridSkeleton } from "../components/common/Loader";
 import ErrorState from "../components/common/ErrorState";
 import Button from "../components/common/Button";
+
+const HERO_IMAGE_URL =
+  "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=80";
+
+const TRUST_ITEMS = [
+  { label: "Free delivery ₹1,000+", icon: Truck },
+  { label: "Brand installation", icon: Wrench },
+  { label: "Official GST warranty", icon: ShieldCheck },
+  { label: "Secure payments (Razorpay)", icon: Lock },
+];
 
 const PARTNER_BRANDS = [
   "Samsung",
@@ -32,34 +53,64 @@ const PARTNER_BRANDS = [
   "Havells",
 ];
 
-const TESTIMONIALS = [
-  {
-    name: "Ananya Sharma",
-    city: "Mumbai",
-    product: "Samsung 253L Inverter Refrigerator",
-    quote:
-      "Clear specifications, fair pricing, and installation was scheduled the very next morning without any follow-up calls.",
-  },
-  {
-    name: "Rohan Deshmukh",
-    city: "Pune",
-    product: "Bosch 8 kg EcoSilence Washer",
-    quote:
-      "Finally an appliance store that reads like a studio catalogue instead of a noisy marketplace. Delivery team handled stairs effortlessly.",
-  },
-  {
-    name: "Priya Nair",
-    city: "Bengaluru",
-    product: "Sony Bravia 55-inch 4K Google TV",
-    quote:
-      "Wall-mounting and GST invoice arrived right on schedule. Every specification listed on the product page matched the box.",
-  },
-];
+async function fetchRealStorefrontReviews(featuredData) {
+  if (USE_MOCK || !featuredData) return [];
+
+  const buckets = [
+    ...(featuredData.bestSellers || []),
+    ...(featuredData.featured || []),
+    ...(featuredData.trending || []),
+    ...(featuredData.recommended || []),
+    ...(featuredData.offers || []),
+  ];
+
+  const uniqueReviewedProducts = [];
+  const seenIds = new Set();
+
+  for (const product of buckets) {
+    if (!product?._id || seenIds.has(product._id)) continue;
+    const count = product.numReviews ?? product.reviewCount ?? 0;
+    if (count > 0) {
+      seenIds.add(product._id);
+      uniqueReviewedProducts.push(product);
+    }
+    if (uniqueReviewedProducts.length >= 4) break;
+  }
+
+  if (uniqueReviewedProducts.length === 0) return [];
+
+  const settled = await Promise.allSettled(
+    uniqueReviewedProducts.map(async (product) => {
+      const res = await getProductReviews(product._id);
+      const list = Array.isArray(res?.reviews) ? res.reviews : [];
+      return list.map((rev) => ({
+        ...rev,
+        productId: product._id,
+        productName: product.name,
+      }));
+    })
+  );
+
+  const collected = [];
+  const seenReviewIds = new Set();
+
+  for (const result of settled) {
+    if (result.status !== "fulfilled") continue;
+    for (const rev of result.value) {
+      if (!rev?._id || seenReviewIds.has(rev._id) || !rev.comment) continue;
+      seenReviewIds.add(rev._id);
+      collected.push(rev);
+    }
+  }
+
+  return collected.slice(0, 3);
+}
 
 export default function Home() {
   usePageTitle();
   const [categories, setCategories] = useState([]);
   const [sections, setSections] = useState(null);
+  const [customerReviews, setCustomerReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [newsletterEmail, setNewsletterEmail] = useState("");
@@ -76,6 +127,8 @@ export default function Home() {
       ]);
       setCategories(cats);
       setSections(featuredData);
+      const realReviews = await fetchRealStorefrontReviews(featuredData);
+      setCustomerReviews(realReviews);
     } catch (err) {
       setError(err.message || "Could not load storefront catalog.");
     } finally {
@@ -86,11 +139,15 @@ export default function Home() {
   useEffect(() => {
     let ignore = false;
     Promise.all([getCategories(), getFeaturedProducts()])
-      .then(([cats, featuredData]) => {
+      .then(async ([cats, featuredData]) => {
         if (ignore) return;
         setCategories(cats);
         setSections(featuredData);
         setError(null);
+        const realReviews = await fetchRealStorefrontReviews(featuredData);
+        if (!ignore) {
+          setCustomerReviews(realReviews);
+        }
       })
       .catch((err) => {
         if (!ignore) {
@@ -124,7 +181,8 @@ export default function Home() {
 
     try {
       const res = await subscribeNewsletter(trimmed, "homepage");
-      const msg = res?.message || `Subscribed ${trimmed} to ${brand.name} updates.`;
+      const msg =
+        res?.message || `Subscribed ${trimmed} to ${brand.name} updates.`;
       toast.success(msg);
       setNewsletterFeedback({ type: "success", text: msg });
       setNewsletterEmail("");
@@ -146,53 +204,55 @@ export default function Home() {
     }
   };
 
+  const visibleCategories = categories
+    .filter((cat) => (cat.productCount ?? 0) > 0)
+    .slice(0, 8);
+
   return (
     <div>
-      {/* Hero Banner */}
-      <section className="mx-auto max-w-7xl px-4 pt-6 pb-12 sm:px-6 lg:pt-10 lg:pb-16">
-        <div className="grid items-center gap-8 overflow-hidden rounded-[12px] border border-bone bg-surface p-6 sm:p-10 lg:grid-cols-12 lg:gap-12 lg:p-12">
-          <div className="space-y-6 lg:col-span-6">
-            <h1 className="font-serif text-4xl font-semibold leading-[1.08] tracking-[-0.02em] text-ink sm:text-[44px] lg:text-[52px]">
+      {/* Hero Section */}
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-24">
+        <div className="hero-fade-up grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
+          <div className="space-y-7 lg:col-span-6">
+            <h1 className="font-serif text-[clamp(2.5rem,5.5vw,4.5rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-ink">
               Appliances engineered for calmer, quieter living.
             </h1>
-            <p className="max-w-lg text-base leading-relaxed text-muted">
-              {brand.tagline} Discover energy-rated refrigerators, inverter air conditioners, front-load washers, and studio-grade kitchen essentials delivered across India.
+            <p className="max-w-xl text-[17px] leading-[1.65] text-muted">
+              {brand.tagline} Discover energy-rated refrigerators, inverter air
+              conditioners, front-load washers, and kitchen essentials delivered
+              across India.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link to="/products">
-                <Button variant="primary" size="lg">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  className="min-h-[52px] px-8 text-[15px]"
+                >
                   Explore catalogue
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </Link>
               <Link to="/products?sort=popularity">
-                <Button variant="secondary" size="lg">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className="min-h-[52px] px-6 text-[15px]"
+                >
                   Shop best sellers
                 </Button>
               </Link>
             </div>
-            <div className="grid grid-cols-1 gap-3 border-t border-bone pt-6 text-xs text-muted sm:grid-cols-3">
-              <div className="flex items-center gap-2">
-                <Truck className="h-4 w-4 shrink-0 text-primary" />
-                <span>Free delivery ₹1,000+</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Wrench className="h-4 w-4 shrink-0 text-primary" />
-                <span>Brand installation</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
-                <span>Official GST warranty</span>
-              </div>
-            </div>
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-[12px] border border-bone">
+            <div className="overflow-hidden rounded-[20px] border border-gold bg-surface shadow-[0_24px_60px_-20px_rgba(17,26,44,0.22)]">
               <ProductImage
-                src="https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=80"
+                src={HERO_IMAGE_URL}
                 alt="Modern residential kitchen outfitted with refined appliances"
                 aspectClass="aspect-[4/3]"
+                width={1200}
+                height={900}
                 priority
               />
             </div>
@@ -200,102 +260,124 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Featured Categories */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-              Browse by room
-            </p>
-            <h2 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">
-              Featured Categories
-            </h2>
-          </div>
-          <Link
-            to="/products"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-          >
-            View all appliances
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {categories.slice(0, 9).map((cat) => (
-            <Link
-              key={cat._id}
-              to={`/products?category=${encodeURIComponent(cat.name)}`}
-              className="group overflow-hidden rounded-[12px] border border-bone bg-surface transition-shadow duration-200 hover:shadow-sm"
-            >
-              <ProductImage
-                src={cat.image}
-                alt={cat.name}
-                aspectClass="aspect-[4/3]"
-                imgClassName="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-              />
-              <div className="p-3.5">
-                <p className="truncate text-sm font-semibold text-ink group-hover:text-primary">
-                  {cat.name}
-                </p>
-                <p className="mt-0.5 text-xs text-muted">
-                  {cat.productCount} {cat.productCount === 1 ? "model" : "models"}
-                </p>
-              </div>
-            </Link>
+      {/* Trust Row under Hero */}
+      <section
+        aria-label="Service assurances"
+        className="border-y border-bone bg-ivory"
+      >
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+          {TRUST_ITEMS.map(({ label, icon: Icon }) => (
+            <div key={label} className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-cream text-gold">
+                <Icon className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
+              </span>
+              <span className="text-[15px] font-medium text-ink">{label}</span>
+            </div>
           ))}
         </div>
       </section>
 
+      {/* Featured Categories */}
+      {visibleCategories.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                Featured Categories
+              </h2>
+              <p className="mt-2 text-[17px] text-muted">
+                Browse essential home appliances curated by room and daily use.
+              </p>
+            </div>
+            <Link
+              to="/products"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
+            >
+              View all appliances
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+            {visibleCategories.map((cat) => (
+              <Link
+                key={cat._id}
+                to={`/products?category=${encodeURIComponent(cat.name)}`}
+                className="group overflow-hidden rounded-[12px] border border-bone bg-surface transition-shadow duration-200 hover:border-gold/50 hover:shadow-md"
+              >
+                <ProductImage
+                  src={cat.image}
+                  alt={cat.name}
+                  aspectClass="aspect-[4/3]"
+                  width={640}
+                  height={480}
+                  imgClassName="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                />
+                <div className="p-4">
+                  <p className="truncate text-[17px] font-semibold text-ink decoration-gold decoration-2 underline-offset-4 group-hover:underline">
+                    {cat.name}
+                  </p>
+                  <p className="mt-1 text-[14px] text-muted">
+                    {cat.productCount}{" "}
+                    {cat.productCount === 1 ? "model" : "models"}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {error ? (
-        <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
           <ErrorState onRetry={loadHome} message={error} />
         </section>
       ) : loading ? (
-        <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
           <ProductGridSkeleton count={4} />
         </section>
       ) : (
         <>
           {/* Best Sellers */}
-          <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-                  Customer favourites
-                </p>
-                <h2 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">
+                <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
                   Best Sellers
                 </h2>
+                <p className="mt-2 text-[17px] text-muted">
+                  Popular models trusted across Indian homes for quiet performance and lower running costs.
+                </p>
               </div>
               <Link
                 to="/products?sort=popularity"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
               >
                 See all best sellers
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
             <ProductGrid products={(sections?.bestSellers || []).slice(0, 4)} />
           </section>
 
-          {/* Special Offers Band (alternate bone section band) */}
-          <section className="border-y border-bone bg-bone/35 py-12 lg:py-16">
+          {/* Special Offers Band */}
+          <section className="border-y border-bone bg-ivory py-12 lg:py-20">
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-sale">
-                    Limited-period savings
-                  </p>
-                  <h2 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">
+                  <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
                     Special Offers
                   </h2>
+                  <p className="mt-2 text-[17px] text-muted">
+                    Direct savings on energy-efficient inverter models with full manufacturer warranty.
+                  </p>
                 </div>
                 <Link
                   to="/products?sort=price_asc"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
                 >
                   Shop all offers
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
               <ProductGrid products={(sections?.offers || []).slice(0, 4)} />
@@ -303,22 +385,22 @@ export default function Home() {
           </section>
 
           {/* Trending Carousel (Swiper) */}
-          <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-                  Most viewed this week
-                </p>
-                <h2 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">
+                <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
                   Trending Now
                 </h2>
+                <p className="mt-2 text-[17px] text-muted">
+                  Recent arrivals and frequently compared appliances in our studio collection.
+                </p>
               </div>
               <Link
                 to="/products?sort=newest"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
               >
                 Browse newest
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
 
@@ -333,7 +415,7 @@ export default function Home() {
                 1024: { slidesPerView: 3 },
                 1280: { slidesPerView: 4 },
               }}
-              className="!pb-10"
+              className="!pb-12"
             >
               {(sections?.trending || sections?.featured || []).map((product) => (
                 <SwiperSlide key={product._id} className="h-auto">
@@ -344,22 +426,22 @@ export default function Home() {
           </section>
 
           {/* Recommended For Your Home */}
-          <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:pb-20">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-                  Curated picks
-                </p>
-                <h2 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">
+                <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
                   Recommended for Your Home
                 </h2>
+                <p className="mt-2 text-[17px] text-muted">
+                  Balanced capacity, durable build quality, and verified ratings for everyday reliability.
+                </p>
               </div>
               <Link
                 to="/products?sort=rating"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
               >
                 Top rated
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
             <ProductGrid products={(sections?.recommended || []).slice(0, 4)} />
@@ -368,9 +450,9 @@ export default function Home() {
       )}
 
       {/* Brands Strip */}
-      <section className="border-y border-bone bg-surface py-10">
+      <section className="border-y border-bone bg-ivory py-12 lg:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <p className="text-center text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+          <p className="text-center text-[15px] font-medium text-muted">
             Authorised partner brands
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
@@ -378,7 +460,7 @@ export default function Home() {
               <Link
                 key={brandName}
                 to={`/products?brand=${encodeURIComponent(brandName)}`}
-                className="font-serif text-lg font-semibold tracking-wide text-muted transition-colors hover:text-primary"
+                className="inline-flex min-h-[44px] items-center font-serif text-[20px] font-semibold tracking-wide text-muted transition-colors hover:text-navy"
               >
                 {brandName}
               </Link>
@@ -387,47 +469,85 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Customer Testimonials */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
-        <div className="mb-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-            Verified households
-          </p>
-          <h2 className="mt-1 font-serif text-2xl font-semibold text-ink sm:text-3xl">
-            Trusted Across Indian Homes
-          </h2>
-        </div>
+      {/* Social Proof: render ONLY when real approved customer reviews exist in DB */}
+      {customerReviews.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+          <div className="mb-10">
+            <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+              What customers say
+            </h2>
+            <p className="mt-2 text-[17px] text-muted">
+              Verified reviews shared by homeowners after delivery and installation.
+            </p>
+          </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          {TESTIMONIALS.map((item) => (
-            <blockquote
-              key={item.name}
-              className="flex flex-col justify-between rounded-[12px] border border-bone bg-surface p-6"
-            >
-              <p className="text-sm leading-relaxed text-ink">
-                &ldquo;{item.quote}&rdquo;
-              </p>
-              <footer className="mt-6 border-t border-bone pt-4">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-success" />
-                  <span className="text-sm font-semibold text-ink">{item.name}</span>
-                  <span className="text-xs text-muted">· {item.city}</span>
+          <div
+            className={`grid gap-6 ${
+              customerReviews.length === 1
+                ? "max-w-2xl grid-cols-1"
+                : customerReviews.length === 2
+                  ? "md:grid-cols-2"
+                  : "md:grid-cols-3"
+            }`}
+          >
+            {customerReviews.map((rev) => (
+              <blockquote
+                key={rev._id}
+                className="flex flex-col justify-between rounded-[12px] border border-bone bg-surface p-6"
+              >
+                <div>
+                  <ProductRating
+                    rating={rev.rating}
+                    showCount={false}
+                    size="md"
+                  />
+                  {rev.title && (
+                    <p className="mt-3 font-serif text-[20px] font-semibold text-ink">
+                      {rev.title}
+                    </p>
+                  )}
+                  <p className="mt-2 text-[16px] leading-relaxed text-ink">
+                    &ldquo;{rev.comment}&rdquo;
+                  </p>
                 </div>
-                <p className="mt-1 text-xs text-muted">{item.product}</p>
-              </footer>
-            </blockquote>
-          ))}
-        </div>
-      </section>
+                <footer className="mt-6 border-t border-bone pt-4">
+                  <div className="flex flex-wrap items-center gap-2 text-[15px]">
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0 text-success"
+                      aria-hidden="true"
+                    />
+                    <span className="font-semibold text-ink">
+                      {rev.userName || "Verified Buyer"}
+                    </span>
+                    {rev.createdAt && (
+                      <span className="text-[14px] text-muted">
+                        · {formatDate(rev.createdAt)}
+                      </span>
+                    )}
+                  </div>
+                  {rev.productName && rev.productId && (
+                    <Link
+                      to={`/products/${rev.productId}`}
+                      className="mt-1.5 inline-block text-[14px] text-navy underline decoration-gold/60 underline-offset-4 hover:decoration-gold"
+                    >
+                      {rev.productName}
+                    </Link>
+                  )}
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Newsletter */}
-      <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-[12px] border border-bone bg-bone/40 p-6 sm:p-10 lg:flex-row lg:items-center">
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+        <div className="flex flex-col items-start justify-between gap-8 rounded-[16px] border border-bone bg-ivory p-8 sm:p-10 lg:flex-row lg:items-center">
           <div className="max-w-lg">
-            <h2 className="font-serif text-2xl font-semibold text-ink">
-              Seasonal launches & exclusive appliance guides
+            <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+              Seasonal launches &amp; appliance guides
             </h2>
-            <p className="mt-2 text-sm text-muted">
+            <p className="mt-2 text-[17px] text-muted">
               Receive buying notes, energy-efficiency tips, and early access to festival offers from {brand.name}.
             </p>
           </div>
@@ -449,12 +569,13 @@ export default function Home() {
                 }}
                 placeholder="Enter your email address"
                 aria-label="Email address for newsletter"
-                className="h-11 flex-1 rounded-[8px] border border-bone bg-surface px-4 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none disabled:opacity-60"
+                className="h-12 flex-1 rounded-[8px] border border-bone bg-surface px-4 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none disabled:opacity-60"
               />
               <Button
                 type="submit"
                 variant="primary"
-                className="shrink-0"
+                size="lg"
+                className="min-h-[48px] shrink-0"
                 isLoading={newsletterLoading}
                 disabled={newsletterLoading}
               >
@@ -463,11 +584,11 @@ export default function Home() {
             </form>
             {newsletterFeedback && (
               <p
-                className={`mt-2 text-xs font-medium ${
+                className={`mt-2 text-[14px] font-medium ${
                   newsletterFeedback.type === "error"
                     ? "text-sale"
                     : newsletterFeedback.type === "info"
-                      ? "text-primary"
+                      ? "text-navy"
                       : "text-success"
                 }`}
               >
