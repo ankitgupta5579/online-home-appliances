@@ -24,7 +24,7 @@ export default function Logo({
     );
   }
 
-  const colorClass = tone === "light" ? "text-bone" : "text-[#111A2C]";
+  const colorClass = tone === "light" ? "text-white" : "text-navy";
 
   return (
     <span

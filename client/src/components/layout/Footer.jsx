@@ -29,13 +29,13 @@ const POLICY_LINKS = [
 ];
 
 const linkClass =
-  "inline-block py-0.5 text-[15px] text-ivory underline decoration-gold/55 underline-offset-4 transition-colors duration-200 hover:text-gold-light hover:decoration-gold-light";
+  "inline-block py-0.5 text-[15px] text-white underline decoration-gold/55 underline-offset-4 transition-colors duration-200 hover:text-gold-light hover:decoration-gold-light";
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-gold/25 bg-navy-deep text-ivory">
+    <footer className="border-t border-gold/25 bg-navy-deep text-white">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
@@ -49,10 +49,10 @@ export default function Footer() {
                 className="block h-14 w-auto"
               />
             </Link>
-            <p className="max-w-xs text-[15px] leading-relaxed text-ivory">
+            <p className="max-w-xs text-[15px] leading-relaxed text-white">
               {brand.tagline} Curated appliances for Indian homes with clear pricing, GST invoicing, and brand installation.
             </p>
-            <div className="space-y-2.5 pt-1 text-[15px] text-ivory">
+            <div className="space-y-2.5 pt-1 text-[15px] text-white">
               <a href={`mailto:${brand.supportEmail}`} className={linkClass}>
                 <span className="inline-flex items-center gap-2">
                   <Mail className="h-4 w-4 shrink-0 text-gold-light" aria-hidden="true" />
@@ -121,9 +121,9 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-gold/25 pt-8 text-[15px] text-ivory sm:flex-row sm:items-center">
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-gold/25 pt-8 text-[15px] text-white sm:flex-row sm:items-center">
           <p>© {currentYear} {brand.name}. All rights reserved.</p>
-          <p className="inline-flex items-center gap-2 text-ivory">
+          <p className="inline-flex items-center gap-2 text-white">
             <ShieldCheck className="h-4 w-4 shrink-0 text-gold-light" aria-hidden="true" />
             <span>Accepted payments: Razorpay (UPI, Cards, NetBanking) &amp; Cash on Delivery</span>
           </p>

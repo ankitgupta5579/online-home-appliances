@@ -24,11 +24,11 @@ export default function ProductCard({ product }) {
     : 0;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[12px] border border-bone bg-surface transition-all duration-200 hover:-translate-y-0.5 hover:border-gold/60 hover:shadow-md">
+    <article className="group flex flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(17,26,44,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-gold-light hover:shadow-[0_10px_30px_rgba(17,26,44,0.10)]">
       <div className="relative">
         <Link
           to={`/products/${product._id}`}
-          className="block overflow-hidden border-b border-bone/70 bg-surface"
+          className="block overflow-hidden border-b border-border bg-white"
         >
           <ProductImage
             src={product.images?.[0]}
@@ -37,7 +37,7 @@ export default function ProductCard({ product }) {
             category={product.category}
             aspectClass="aspect-[4/5]"
             paddingClass="p-5 sm:p-6"
-            bgClass="bg-surface"
+            bgClass="bg-white"
             width={480}
             height={600}
             imgClassName="object-contain transition-transform duration-200 group-hover:scale-[1.03]"
@@ -58,7 +58,7 @@ export default function ProductCard({ product }) {
               ? `Remove ${product.name} from wishlist`
               : `Save ${product.name} to wishlist`
           }
-          className="absolute right-2.5 top-2.5 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-bone bg-surface/95 text-ink transition-colors duration-200 hover:border-gold hover:bg-ivory cursor-pointer"
+          className="absolute right-2.5 top-2.5 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-border bg-white text-ink transition-colors duration-200 hover:border-gold-light hover:bg-surface-alt cursor-pointer"
         >
           <Heart
             className={`h-5 w-5 ${
@@ -135,7 +135,7 @@ export default function ProductCard({ product }) {
             type="button"
             disabled={!inStock}
             onClick={() => addItem(product, 1)}
-            className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[8px] bg-navy px-4 py-3 text-[15px] font-semibold text-ivory transition-colors duration-200 hover:bg-gold hover:text-navy focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+            className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[8px] bg-navy px-4 py-3 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-gold hover:text-navy focus-visible:outline-2 focus-visible:outline-gold focus-visible:outline-offset-2 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             {inStock ? "Add to cart" : "Unavailable"}

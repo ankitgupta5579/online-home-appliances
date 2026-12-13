@@ -540,7 +540,7 @@ export default function OrderDetails() {
                 type="button"
                 onClick={() => setConfirmCancelOpen(true)}
                 disabled={cancelling}
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#D6C9B9] bg-white px-5 py-3 text-sm font-medium text-[#59483B] transition-all duration-200 hover:border-[#A99178] hover:bg-[#F8F5F1] hover:text-[#46372D] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border bg-white px-5 py-3 text-sm font-medium text-ink transition-all duration-200 hover:border-gold-light hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {cancelling ? (
                   <>

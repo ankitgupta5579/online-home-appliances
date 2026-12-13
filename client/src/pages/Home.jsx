@@ -210,12 +210,12 @@ export default function Home() {
     .slice(0, 8);
 
   return (
-    <div>
+    <div className="bg-white">
       {/* Hero Section */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-24">
-        <div className="hero-fade-up grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
-          <div className="space-y-7 lg:col-span-6">
-            <h1 className="font-serif text-[clamp(2.5rem,5.5vw,4.5rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-ink">
+      <section className="mx-auto max-w-7xl px-4 pt-8 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:pt-[56px] lg:pb-[48px]">
+        <div className="hero-fade-up grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="space-y-5 lg:col-span-6">
+            <h1 className="max-w-[17ch] font-serif text-[clamp(2.25rem,4.6vw,3.75rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-ink">
               Appliances engineered for calmer, quieter living.
             </h1>
             <p className="max-w-xl text-[17px] leading-[1.65] text-muted">
@@ -223,7 +223,7 @@ export default function Home() {
               conditioners, front-load washers, and kitchen essentials delivered
               across India.
             </p>
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-4 pt-1">
               <Link to="/products">
                 <Button
                   variant="primary"
@@ -247,11 +247,13 @@ export default function Home() {
           </div>
 
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-[20px] border border-gold bg-surface shadow-[0_24px_60px_-20px_rgba(17,26,44,0.22)]">
+            <div className="overflow-hidden rounded-[16px] border border-gold bg-white p-4 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
               <ProductImage
                 src={HERO_IMAGE_URL}
                 alt="Modern residential kitchen outfitted with refined appliances"
                 aspectClass="aspect-[4/3]"
+                bgClass="bg-white"
+                className="rounded-[12px]"
                 width={1200}
                 height={900}
                 priority
@@ -264,12 +266,12 @@ export default function Home() {
       {/* Trust Row under Hero */}
       <section
         aria-label="Service assurances"
-        className="border-y border-bone bg-ivory"
+        className="border-t border-border bg-white"
       >
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           {TRUST_ITEMS.map(({ label, icon: Icon }) => (
             <div key={label} className="flex items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-cream text-gold">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-surface-alt text-gold">
                 <Icon className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
               </span>
               <span className="text-[15px] font-medium text-ink">{label}</span>
@@ -280,51 +282,54 @@ export default function Home() {
 
       {/* Featured Categories */}
       {visibleCategories.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
-                Featured Categories
-              </h2>
-              <p className="mt-2 text-[17px] text-muted">
-                Browse essential home appliances curated by room and daily use.
-              </p>
-            </div>
-            <Link
-              to="/products"
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
-            >
-              View all appliances
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
-            {visibleCategories.map((cat) => (
+        <section className="bg-white">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                  Featured Categories
+                </h2>
+                <p className="mt-2 text-[17px] text-muted">
+                  Browse essential home appliances curated by room and daily use.
+                </p>
+              </div>
               <Link
-                key={cat._id}
-                to={`/products?category=${encodeURIComponent(cat.name)}`}
-                className="group overflow-hidden rounded-[12px] border border-bone bg-surface transition-shadow duration-200 hover:border-gold/50 hover:shadow-md"
+                to="/products"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
               >
-                <ProductImage
-                  src={cat.image}
-                  alt={cat.name}
-                  aspectClass="aspect-[4/3]"
-                  width={640}
-                  height={480}
-                  imgClassName="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-                />
-                <div className="p-4">
-                  <p className="truncate text-[17px] font-semibold text-ink decoration-gold decoration-2 underline-offset-4 group-hover:underline">
-                    {cat.name}
-                  </p>
-                  <p className="mt-1 text-[14px] text-muted">
-                    {cat.productCount}{" "}
-                    {cat.productCount === 1 ? "model" : "models"}
-                  </p>
-                </div>
+                View all appliances
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-            ))}
+            </div>
+
+            <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+              {visibleCategories.map((cat) => (
+                <Link
+                  key={cat._id}
+                  to={`/products?category=${encodeURIComponent(cat.name)}`}
+                  className="group overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(17,26,44,0.06)] transition-all duration-200 hover:border-gold-light hover:shadow-[0_10px_30px_rgba(17,26,44,0.10)]"
+                >
+                  <ProductImage
+                    src={cat.image}
+                    alt={cat.name}
+                    aspectClass="aspect-[4/3]"
+                    bgClass="bg-white"
+                    width={640}
+                    height={480}
+                    imgClassName="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                  />
+                  <div className="p-4">
+                    <p className="truncate text-[17px] font-semibold text-ink decoration-gold decoration-2 underline-offset-4 group-hover:underline">
+                      {cat.name}
+                    </p>
+                    <p className="mt-1 text-[14px] text-muted">
+                      {cat.productCount}{" "}
+                      {cat.productCount === 1 ? "model" : "models"}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </section>
       )}
@@ -340,29 +345,31 @@ export default function Home() {
       ) : (
         <>
           {/* Best Sellers */}
-          <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
-                  Best Sellers
-                </h2>
-                <p className="mt-2 text-[17px] text-muted">
-                  Popular models trusted across Indian homes for quiet performance and lower running costs.
-                </p>
+          <section className="bg-white">
+            <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+              <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                    Best Sellers
+                  </h2>
+                  <p className="mt-2 text-[17px] text-muted">
+                    Popular models trusted across Indian homes for quiet performance and lower running costs.
+                  </p>
+                </div>
+                <Link
+                  to="/products?sort=popularity"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
+                >
+                  See all best sellers
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
-              <Link
-                to="/products?sort=popularity"
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
-              >
-                See all best sellers
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <ProductGrid products={(sections?.bestSellers || []).slice(0, 4)} />
             </div>
-            <ProductGrid products={(sections?.bestSellers || []).slice(0, 4)} />
           </section>
 
           {/* Special Offers Band */}
-          <section className="border-y border-bone bg-ivory py-12 lg:py-20">
+          <section className="bg-surface-alt py-12 lg:py-20">
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
               <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -386,72 +393,76 @@ export default function Home() {
           </section>
 
           {/* Trending Carousel (Swiper) */}
-          <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
-                  Trending Now
-                </h2>
-                <p className="mt-2 text-[17px] text-muted">
-                  Recent arrivals and frequently compared appliances in our studio collection.
-                </p>
+          <section className="bg-white">
+            <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
+              <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                    Trending Now
+                  </h2>
+                  <p className="mt-2 text-[17px] text-muted">
+                    Recent arrivals and frequently compared appliances in our studio collection.
+                  </p>
+                </div>
+                <Link
+                  to="/products?sort=newest"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
+                >
+                  Browse newest
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
-              <Link
-                to="/products?sort=newest"
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
-              >
-                Browse newest
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </div>
 
-            <Swiper
-              modules={[Navigation, SwiperPagination]}
-              spaceBetween={24}
-              slidesPerView={1}
-              navigation
-              pagination={{ clickable: true }}
-              breakpoints={{
-                640: { slidesPerView: 2 },
-                1024: { slidesPerView: 3 },
-                1280: { slidesPerView: 4 },
-              }}
-              className="!pb-12"
-            >
-              {(sections?.trending || sections?.featured || []).map((product) => (
-                <SwiperSlide key={product._id} className="h-auto">
-                  <ProductCard product={product} />
-                </SwiperSlide>
-              ))}
-            </Swiper>
+              <Swiper
+                modules={[Navigation, SwiperPagination]}
+                spaceBetween={24}
+                slidesPerView={1}
+                navigation
+                pagination={{ clickable: true }}
+                breakpoints={{
+                  640: { slidesPerView: 2 },
+                  1024: { slidesPerView: 3 },
+                  1280: { slidesPerView: 4 },
+                }}
+                className="!pb-12"
+              >
+                {(sections?.trending || sections?.featured || []).map((product) => (
+                  <SwiperSlide key={product._id} className="h-auto">
+                    <ProductCard product={product} />
+                  </SwiperSlide>
+                ))}
+              </Swiper>
+            </div>
           </section>
 
           {/* Recommended For Your Home */}
-          <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:pb-20">
-            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
-                  Recommended for Your Home
-                </h2>
-                <p className="mt-2 text-[17px] text-muted">
-                  Balanced capacity, durable build quality, and verified ratings for everyday reliability.
-                </p>
+          <section className="bg-white">
+            <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:pb-20">
+              <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                    Recommended for Your Home
+                  </h2>
+                  <p className="mt-2 text-[17px] text-muted">
+                    Balanced capacity, durable build quality, and verified ratings for everyday reliability.
+                  </p>
+                </div>
+                <Link
+                  to="/products?sort=rating"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
+                >
+                  Top rated
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
-              <Link
-                to="/products?sort=rating"
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-navy underline decoration-gold/60 underline-offset-4 transition-colors hover:decoration-gold"
-              >
-                Top rated
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <ProductGrid products={(sections?.recommended || []).slice(0, 4)} />
             </div>
-            <ProductGrid products={(sections?.recommended || []).slice(0, 4)} />
           </section>
         </>
       )}
 
       {/* Brands Strip */}
-      <section className="border-y border-bone bg-ivory py-12 lg:py-16">
+      <section className="bg-surface-alt py-12 lg:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <p className="text-center text-[15px] font-medium text-muted">
             Authorised partner brands
@@ -472,78 +483,80 @@ export default function Home() {
 
       {/* Social Proof: render ONLY when real approved customer reviews exist in DB */}
       {customerReviews.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-          <div className="mb-10">
-            <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
-              What customers say
-            </h2>
-            <p className="mt-2 text-[17px] text-muted">
-              Verified reviews shared by homeowners after delivery and installation.
-            </p>
-          </div>
+        <section className="bg-surface-alt pb-12 sm:pb-16 lg:pb-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="mb-10">
+              <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
+                What customers say
+              </h2>
+              <p className="mt-2 text-[17px] text-muted">
+                Verified reviews shared by homeowners after delivery and installation.
+              </p>
+            </div>
 
-          <div
-            className={`grid gap-6 ${
-              customerReviews.length === 1
-                ? "max-w-2xl grid-cols-1"
-                : customerReviews.length === 2
-                  ? "md:grid-cols-2"
-                  : "md:grid-cols-3"
-            }`}
-          >
-            {customerReviews.map((rev) => (
-              <blockquote
-                key={rev._id}
-                className="flex flex-col justify-between rounded-[12px] border border-bone bg-surface p-6"
-              >
-                <div>
-                  <ProductRating
-                    rating={rev.rating}
-                    showCount={false}
-                    size="md"
-                  />
-                  {rev.title && (
-                    <p className="mt-3 font-serif text-[20px] font-semibold text-ink">
-                      {rev.title}
-                    </p>
-                  )}
-                  <p className="mt-2 text-[16px] leading-relaxed text-ink">
-                    &ldquo;{rev.comment}&rdquo;
-                  </p>
-                </div>
-                <footer className="mt-6 border-t border-bone pt-4">
-                  <div className="flex flex-wrap items-center gap-2 text-[15px]">
-                    <CheckCircle2
-                      className="h-4 w-4 shrink-0 text-success"
-                      aria-hidden="true"
+            <div
+              className={`grid gap-6 ${
+                customerReviews.length === 1
+                  ? "max-w-2xl grid-cols-1"
+                  : customerReviews.length === 2
+                    ? "md:grid-cols-2"
+                    : "md:grid-cols-3"
+              }`}
+            >
+              {customerReviews.map((rev) => (
+                <blockquote
+                  key={rev._id}
+                  className="flex flex-col justify-between rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]"
+                >
+                  <div>
+                    <ProductRating
+                      rating={rev.rating}
+                      showCount={false}
+                      size="md"
                     />
-                    <span className="font-semibold text-ink">
-                      {rev.userName || "Verified Buyer"}
-                    </span>
-                    {rev.createdAt && (
-                      <span className="text-[14px] text-muted">
-                        · {formatDate(rev.createdAt)}
-                      </span>
+                    {rev.title && (
+                      <p className="mt-3 font-serif text-[20px] font-semibold text-ink">
+                        {rev.title}
+                      </p>
                     )}
+                    <p className="mt-2 text-[16px] leading-relaxed text-ink">
+                      &ldquo;{rev.comment}&rdquo;
+                    </p>
                   </div>
-                  {rev.productName && rev.productId && (
-                    <Link
-                      to={`/products/${rev.productId}`}
-                      className="mt-1.5 inline-block text-[14px] text-navy underline decoration-gold/60 underline-offset-4 hover:decoration-gold"
-                    >
-                      {rev.productName}
-                    </Link>
-                  )}
-                </footer>
-              </blockquote>
-            ))}
+                  <footer className="mt-6 border-t border-border pt-4">
+                    <div className="flex flex-wrap items-center gap-2 text-[15px]">
+                      <CheckCircle2
+                        className="h-4 w-4 shrink-0 text-success"
+                        aria-hidden="true"
+                      />
+                      <span className="font-semibold text-ink">
+                        {rev.userName || "Verified Buyer"}
+                      </span>
+                      {rev.createdAt && (
+                        <span className="text-[14px] text-muted">
+                          · {formatDate(rev.createdAt)}
+                        </span>
+                      )}
+                    </div>
+                    {rev.productName && rev.productId && (
+                      <Link
+                        to={`/products/${rev.productId}`}
+                        className="mt-1.5 inline-block text-[14px] text-navy underline decoration-gold/60 underline-offset-4 hover:decoration-gold"
+                      >
+                        {rev.productName}
+                      </Link>
+                    )}
+                  </footer>
+                </blockquote>
+              ))}
+            </div>
           </div>
         </section>
       )}
 
       {/* Newsletter */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
-        <div className="flex flex-col items-start justify-between gap-8 rounded-[16px] border border-bone bg-ivory p-8 sm:p-10 lg:flex-row lg:items-center">
+        <div className="flex flex-col items-start justify-between gap-8 rounded-[16px] border border-border bg-white p-8 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-10 lg:flex-row lg:items-center">
           <div className="max-w-lg">
             <h2 className="font-serif text-[clamp(1.875rem,3.5vw,2.75rem)] font-semibold leading-[1.15] text-ink">
               Seasonal launches &amp; appliance guides
@@ -570,7 +583,7 @@ export default function Home() {
                 }}
                 placeholder="Enter your email address"
                 aria-label="Email address for newsletter"
-                className="h-12 flex-1 rounded-[8px] border border-bone bg-surface px-4 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none disabled:opacity-60"
+                className="h-12 flex-1 rounded-[8px] border border-border bg-white px-4 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none disabled:opacity-60"
               />
               <Button
                 type="submit"

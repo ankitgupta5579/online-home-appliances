@@ -36,9 +36,19 @@ export default function Navbar({ onOpenMobileMenu }) {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   const searchRef = useRef(null);
   const accountRef = useRef(null);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 4);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -87,14 +97,18 @@ export default function Navbar({ onOpenMobileMenu }) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-bone bg-cream/95 backdrop-blur-sm">
+    <header
+      className={`sticky top-0 z-40 border-b border-border bg-white transition-shadow duration-200 ${
+        isScrolled ? "shadow-[0_1px_12px_rgba(17,26,44,0.06)]" : ""
+      }`}
+    >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open navigation menu"
-            className="flex h-11 w-11 items-center justify-center rounded-[8px] text-ink transition-colors hover:bg-bone/50 lg:hidden cursor-pointer"
+            className="flex h-11 w-11 items-center justify-center rounded-[8px] text-ink transition-colors hover:bg-surface-alt lg:hidden cursor-pointer"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -142,7 +156,7 @@ export default function Navbar({ onOpenMobileMenu }) {
               onFocus={() => setShowSuggestions(true)}
               placeholder="Search refrigerators, washers, TVs, brands..."
               aria-label="Search appliances"
-              className="h-11 w-full rounded-[8px] border border-bone bg-surface pl-10 pr-10 text-sm text-ink placeholder:text-muted focus:border-gold focus:outline-none"
+              className="h-11 w-full rounded-[8px] border border-border bg-white pl-10 pr-10 text-sm text-ink placeholder:text-muted focus:border-gold focus:outline-none"
             />
             {query && (
               <button
@@ -160,14 +174,14 @@ export default function Navbar({ onOpenMobileMenu }) {
           </form>
 
           {showSuggestions && suggestions.length > 0 && (
-            <div className="absolute left-0 right-0 top-full mt-1.5 overflow-hidden rounded-[12px] border border-bone bg-surface shadow-md z-50">
-              <ul role="listbox" aria-label="Search suggestions" className="divide-y divide-bone/70">
+            <div className="absolute left-0 right-0 top-full mt-1.5 overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(17,26,44,0.06)] z-50">
+              <ul role="listbox" aria-label="Search suggestions" className="divide-y divide-border">
                 {suggestions.map((item) => (
                   <li key={item._id}>
                     <Link
                       to={`/products/${item._id}`}
                       onClick={() => setShowSuggestions(false)}
-                      className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-bg"
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm transition-colors hover:bg-surface-alt"
                     >
                       <div className="min-w-0">
                         <p className="truncate font-medium text-ink">{item.name}</p>
@@ -175,7 +189,7 @@ export default function Navbar({ onOpenMobileMenu }) {
                           {item.brand} · {item.category}
                         </p>
                       </div>
-                      <span className="shrink-0 font-semibold text-primary">
+                      <span className="shrink-0 font-semibold text-navy">
                         {formatCurrency(item.price)}
                       </span>
                     </Link>
@@ -185,7 +199,7 @@ export default function Navbar({ onOpenMobileMenu }) {
               <button
                 type="button"
                 onClick={handleSearchSubmit}
-                className="w-full border-t border-bone bg-bg px-4 py-2.5 text-left text-xs font-semibold text-primary hover:bg-bone/40 cursor-pointer"
+                className="w-full border-t border-border bg-white px-4 py-2.5 text-left text-xs font-semibold text-navy hover:bg-surface-alt cursor-pointer"
               >
                 View all results for &ldquo;{query.trim()}&rdquo;
               </button>
@@ -198,11 +212,11 @@ export default function Navbar({ onOpenMobileMenu }) {
           <Link
             to="/wishlist"
             aria-label={`Wishlist (${wishlistCount} saved)`}
-            className="relative flex h-11 w-11 items-center justify-center rounded-[8px] text-ink transition-colors hover:bg-bone/50"
+            className="relative flex h-11 w-11 items-center justify-center rounded-[8px] text-ink transition-colors hover:bg-surface-alt"
           >
             <Heart className="h-5 w-5" />
             {wishlistCount > 0 && (
-              <span className="absolute right-1 top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-navy px-1 text-[12px] font-semibold text-ivory">
+              <span className="absolute right-1 top-1 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-navy px-1 text-[12px] font-semibold text-white">
                 {wishlistCount}
               </span>
             )}
@@ -211,7 +225,7 @@ export default function Navbar({ onOpenMobileMenu }) {
           <Link
             to="/cart"
             aria-label={`Shopping cart (${itemCount} items)`}
-            className="relative flex h-11 w-11 items-center justify-center rounded-[8px] text-ink transition-colors hover:bg-bone/50"
+            className="relative flex h-11 w-11 items-center justify-center rounded-[8px] text-ink transition-colors hover:bg-surface-alt"
           >
             <ShoppingBag className="h-5 w-5" />
             {itemCount > 0 && (
@@ -228,9 +242,9 @@ export default function Navbar({ onOpenMobileMenu }) {
                 onClick={() => setShowAccountMenu((v) => !v)}
                 aria-expanded={showAccountMenu}
                 aria-label="Account menu"
-                className="flex h-11 items-center gap-1.5 rounded-[8px] border border-bone px-3 text-sm font-medium text-ink transition-colors hover:bg-bg cursor-pointer"
+                className="flex h-11 items-center gap-1.5 rounded-[8px] border border-border bg-white px-3 text-sm font-medium text-ink transition-colors hover:border-gold-light hover:bg-surface-alt cursor-pointer"
               >
-                <User className="h-4 w-4 text-primary" />
+                <User className="h-4 w-4 text-navy" />
                 <span className="hidden max-w-[110px] truncate sm:inline">
                   {user?.name?.split(" ")[0] || "Account"}
                 </span>
@@ -238,29 +252,29 @@ export default function Navbar({ onOpenMobileMenu }) {
               </button>
 
               {showAccountMenu && (
-                <div className="absolute right-0 top-full mt-1.5 w-56 overflow-hidden rounded-[12px] border border-bone bg-surface py-1.5 shadow-md z-50">
-                  <div className="border-b border-bone px-4 py-2.5">
+                <div className="absolute right-0 top-full mt-1.5 w-56 overflow-hidden rounded-[16px] border border-border bg-white py-1.5 shadow-[0_6px_24px_rgba(17,26,44,0.06)] z-50">
+                  <div className="border-b border-border px-4 py-2.5">
                     <p className="truncate text-sm font-semibold text-ink">{user?.name}</p>
                     <p className="truncate text-xs text-muted">{user?.email}</p>
                   </div>
                   <Link
                     to="/account"
                     onClick={() => setShowAccountMenu(false)}
-                    className="block px-4 py-2.5 text-sm text-ink hover:bg-bg"
+                    className="block px-4 py-2.5 text-sm text-ink hover:bg-surface-alt"
                   >
                     Account overview
                   </Link>
                   <Link
                     to="/account/orders"
                     onClick={() => setShowAccountMenu(false)}
-                    className="block px-4 py-2.5 text-sm text-ink hover:bg-bg"
+                    className="block px-4 py-2.5 text-sm text-ink hover:bg-surface-alt"
                   >
                     My orders
                   </Link>
                   <Link
                     to="/account/addresses"
                     onClick={() => setShowAccountMenu(false)}
-                    className="block px-4 py-2.5 text-sm text-ink hover:bg-bg"
+                    className="block px-4 py-2.5 text-sm text-ink hover:bg-surface-alt"
                   >
                     Saved addresses
                   </Link>
@@ -268,7 +282,7 @@ export default function Navbar({ onOpenMobileMenu }) {
                     <Link
                       to="/admin"
                       onClick={() => setShowAccountMenu(false)}
-                      className="flex items-center gap-2 border-t border-bone px-4 py-2.5 text-sm font-medium text-primary hover:bg-bg"
+                      className="flex items-center gap-2 border-t border-border px-4 py-2.5 text-sm font-medium text-navy hover:bg-surface-alt"
                     >
                       <LayoutDashboard className="h-4 w-4" />
                       Admin dashboard
@@ -281,7 +295,7 @@ export default function Navbar({ onOpenMobileMenu }) {
                       navigate("/", { replace: true });
                       logout();
                     }}
-                    className="flex w-full items-center gap-2 border-t border-bone px-4 py-2.5 text-left text-sm text-sale hover:bg-bg cursor-pointer"
+                    className="flex w-full items-center gap-2 border-t border-border px-4 py-2.5 text-left text-sm text-sale hover:bg-surface-alt cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" />
                     Sign out
@@ -292,7 +306,7 @@ export default function Navbar({ onOpenMobileMenu }) {
           ) : (
             <Link
               to="/login"
-              className="flex h-11 items-center gap-1.5 rounded-[8px] bg-primary px-3.5 text-sm font-medium text-surface transition-colors hover:bg-primary-hover"
+              className="flex h-11 items-center gap-1.5 rounded-[8px] bg-navy px-3.5 text-sm font-medium text-white transition-colors hover:bg-gold hover:text-navy"
             >
               <User className="h-4 w-4" />
               <span className="hidden sm:inline">Sign in</span>
@@ -302,7 +316,7 @@ export default function Navbar({ onOpenMobileMenu }) {
       </div>
 
       {/* Mobile Search Bar */}
-      <div className="border-t border-bone/70 px-4 py-2.5 md:hidden">
+      <div className="border-t border-border px-4 py-2.5 md:hidden">
         <form onSubmit={handleSearchSubmit} className="relative">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
@@ -316,7 +330,7 @@ export default function Navbar({ onOpenMobileMenu }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search appliances or brands..."
             aria-label="Search appliances"
-            className="h-11 w-full rounded-[8px] border border-bone bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-muted focus:border-gold focus:outline-none"
+            className="h-11 w-full rounded-[8px] border border-border bg-white pl-9 pr-3 text-sm text-ink placeholder:text-muted focus:border-gold focus:outline-none"
           />
         </form>
       </div>
@@ -324,7 +338,7 @@ export default function Navbar({ onOpenMobileMenu }) {
       {/* Desktop Category Sub-Nav */}
       <nav
         aria-label="Primary categories"
-        className="hidden border-t border-bone/70 bg-cream lg:block"
+        className="hidden border-t border-border bg-white lg:block"
       >
         <div className="mx-auto flex max-w-7xl items-center gap-6 px-6 py-2.5 text-[15px]">
           {QUICK_NAV.map((item) => (

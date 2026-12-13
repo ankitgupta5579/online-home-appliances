@@ -28,7 +28,7 @@ export default function ProductGallery({
   return (
     <div className="space-y-3">
       {/* Main Product Image */}
-      <div className="relative overflow-hidden rounded-[12px] border border-bone bg-surface">
+      <div className="relative overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
         <div
           onClick={() => setZoomed((z) => !z)}
           className={`cursor-zoom-in transition-transform duration-200 ${
@@ -44,6 +44,7 @@ export default function ProductGallery({
             category={category}
             aspectClass="aspect-square sm:aspect-[4/3]"
             paddingClass="p-6 sm:p-8"
+            bgClass="bg-white"
             width={720}
             height={540}
             priority
@@ -55,7 +56,7 @@ export default function ProductGallery({
           type="button"
           onClick={() => setZoomed((z) => !z)}
           aria-label={zoomed ? "Zoom out image" : "Zoom in image"}
-          className="absolute bottom-3 right-3 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-bone bg-surface/95 text-ink shadow-sm hover:border-gold hover:bg-surface cursor-pointer"
+          className="absolute bottom-3 right-3 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-border bg-white text-ink shadow-sm hover:border-gold-light hover:bg-surface-alt cursor-pointer"
         >
           {zoomed ? (
             <ZoomOut className="h-4 w-4" />

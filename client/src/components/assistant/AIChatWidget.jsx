@@ -158,10 +158,10 @@ export default function AIChatWidget() {
         <div
           role="dialog"
           aria-label={brand.assistantName}
-          className="flex h-[470px] w-[calc(100vw-2rem)] max-w-[370px] flex-col overflow-hidden rounded-[12px] border border-bone bg-surface shadow-lg"
+          className="flex h-[470px] w-[calc(100vw-2rem)] max-w-[370px] flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-lg"
         >
           {/* Header */}
-          <div className="flex items-center justify-between bg-navy px-4 py-3 text-ivory">
+          <div className="flex items-center justify-between bg-navy px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
               <img
                 src="/brand/logo-mark.svg"
@@ -171,7 +171,7 @@ export default function AIChatWidget() {
                 className="block h-8 w-8 shrink-0"
               />
               <div>
-                <p className="font-serif text-[18px] font-semibold leading-tight text-ivory">
+                <p className="font-serif text-[18px] font-semibold leading-tight text-white">
                   {brand.assistantName}
                 </p>
 
@@ -185,7 +185,7 @@ export default function AIChatWidget() {
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label={`Close ${brand.assistantName}`}
-              className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[8px] text-ivory transition-colors hover:bg-navy-deep"
+              className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[8px] text-white transition-colors hover:bg-navy-deep"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -194,7 +194,7 @@ export default function AIChatWidget() {
           {/* Messages */}
           <div
             ref={listRef}
-            className="relative flex-1 space-y-3 overflow-y-auto bg-cream p-4"
+            className="relative flex-1 space-y-3 overflow-y-auto bg-white p-4"
           >
             {messages.map((msg, idx) => {
               const isLastAssistant =
@@ -210,10 +210,10 @@ export default function AIChatWidget() {
                 <div
                   className={`max-w-[85%] break-words rounded-[12px] px-3.5 py-2.5 text-[14px] leading-relaxed ${
                     msg.role === "user"
-                      ? "whitespace-pre-line bg-navy text-ivory"
+                      ? "whitespace-pre-line bg-navy text-white"
                       : msg.role === "error"
                       ? "whitespace-pre-line border border-sale/30 bg-sale/5 text-sale"
-                      : "border border-bone bg-surface text-ink"
+                      : "border border-border bg-surface-alt text-ink"
                   }`}
                 >
                   {/* Render customer and error messages as plain text */}
@@ -330,7 +330,7 @@ export default function AIChatWidget() {
                     key={prompt}
                     type="button"
                     onClick={() => submitPrompt(prompt)}
-                    className="min-h-[44px] cursor-pointer rounded-[8px] border border-bone bg-surface px-3 py-2 text-left text-[14px] font-medium text-ink transition-colors hover:border-gold hover:bg-ivory"
+                    className="min-h-[44px] cursor-pointer rounded-[8px] border border-border bg-white px-3 py-2 text-left text-[14px] font-medium text-ink transition-colors hover:border-gold-light hover:bg-surface-alt"
                   >
                     {prompt}
                   </button>
@@ -345,7 +345,7 @@ export default function AIChatWidget() {
               e.preventDefault();
               submitPrompt(input);
             }}
-            className="flex items-end gap-2 border-t border-bone bg-surface p-2.5"
+            className="flex items-end gap-2 border-t border-border bg-white p-2.5"
           >
             <textarea
               id="assistant-prompt"
@@ -361,14 +361,14 @@ export default function AIChatWidget() {
               }}
               placeholder="Ask about capacity, specs, offers..."
               aria-label="Ask Nivaas Assistant"
-              className="min-h-[44px] max-h-24 flex-1 resize-none rounded-[8px] border border-bone bg-cream px-3 py-2.5 text-[14px] leading-relaxed text-ink placeholder:text-muted focus:border-gold focus:bg-surface focus:outline-none"
+              className="min-h-[44px] max-h-24 flex-1 resize-none rounded-[8px] border border-border bg-white px-3 py-2.5 text-[14px] leading-relaxed text-ink placeholder:text-muted focus:border-gold focus:outline-none"
             />
 
             <button
               type="submit"
               disabled={!input.trim() || isTyping}
               aria-label="Send message"
-              className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-navy text-ivory transition-colors hover:bg-gold hover:text-navy disabled:opacity-45"
+              className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-navy text-white transition-colors hover:bg-gold hover:text-navy disabled:opacity-45"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -379,7 +379,7 @@ export default function AIChatWidget() {
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Need help choosing? Open Nivaas Assistant"
-          className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-full border border-gold/50 bg-navy px-4 py-2 text-[15px] font-semibold text-ivory shadow-lg transition-colors duration-200 hover:bg-gold hover:text-navy"
+          className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-full border border-gold/50 bg-navy px-4 py-2 text-[15px] font-semibold text-white shadow-lg transition-colors duration-200 hover:bg-gold hover:text-navy"
         >
           <img
             src="/brand/logo-mark.svg"

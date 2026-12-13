@@ -61,7 +61,7 @@ export default function CouponInput({
           disabled={disabled || loading}
           placeholder="Coupon code (e.g. WELCOME2000)"
           aria-label="Coupon code"
-          className="h-11 flex-1 rounded-[8px] border border-bone bg-bg px-3 text-xs font-medium uppercase tracking-wide text-ink placeholder:normal-case placeholder:tracking-normal placeholder:text-muted focus:border-primary focus:bg-surface focus:outline-none"
+          className="h-11 flex-1 rounded-[8px] border border-border bg-white px-3 text-xs font-medium uppercase tracking-wide text-ink placeholder:normal-case placeholder:tracking-normal placeholder:text-muted focus:border-gold focus:outline-none"
         />
         <Button
           type="submit"

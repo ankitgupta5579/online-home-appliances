@@ -35,7 +35,7 @@ export default function OrderSuccess() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:py-16">
 
-      <div className="rounded-[12px] border border-bone bg-surface p-6 sm:p-10">
+      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-10">
 
         {/* SUCCESS HEADER */}
         <div className="flex flex-col items-center text-center">

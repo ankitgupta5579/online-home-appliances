@@ -16,23 +16,23 @@ import {
 } from "recharts";
 import { formatCurrency } from "../../utils/formatCurrency";
 
-const CHART_PALETTE = ["#1C2430", "#8A5A2B", "#6B6F4E", "#4B1E23", "#E6E0D6"];
+const CHART_PALETTE = ["#111A2C", "#B07A32", "#1F7A4D", "#4B1E23", "#E9E6DF"];
 
 export default function AnalyticsChartsSection({ analytics }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       {/* Revenue Chart */}
-      <div className="rounded-[12px] border border-bone bg-surface p-6">
+      <div className="rounded-[12px] border border-border bg-white p-6">
         <h2 className="font-serif text-xl font-semibold text-ink">
           Paid Revenue Trend
         </h2>
         <div className="mt-5 h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={analytics.series}>
-              <CartesianGrid stroke="#E6E0D6" strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" stroke="#5C5A55" fontSize={12} />
+              <CartesianGrid stroke="#E9E6DF" strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" stroke="#4A5266" fontSize={12} />
               <YAxis
-                stroke="#5C5A55"
+                stroke="#4A5266"
                 fontSize={12}
                 tickFormatter={(v) => `₹${Math.round(v / 1000)}k`}
               />
@@ -40,7 +40,7 @@ export default function AnalyticsChartsSection({ analytics }) {
                 formatter={(v) => [formatCurrency(v), "Revenue"]}
                 contentStyle={{
                   backgroundColor: "#FFFFFF",
-                  borderColor: "#E6E0D6",
+                  borderColor: "#E9E6DF",
                   borderRadius: "8px",
                   fontSize: "12px",
                 }}
@@ -48,9 +48,9 @@ export default function AnalyticsChartsSection({ analytics }) {
               <Area
                 type="monotone"
                 dataKey="revenue"
-                stroke="#1C2430"
+                stroke="#111A2C"
                 strokeWidth={2}
-                fill="#E6E0D6"
+                fill="#E9E6DF"
                 fillOpacity={0.55}
               />
             </AreaChart>
@@ -59,20 +59,20 @@ export default function AnalyticsChartsSection({ analytics }) {
       </div>
 
       {/* Orders Over Time */}
-      <div className="rounded-[12px] border border-bone bg-surface p-6">
+      <div className="rounded-[12px] border border-border bg-white p-6">
         <h2 className="font-serif text-xl font-semibold text-ink">
           Orders Over Time
         </h2>
         <div className="mt-5 h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={analytics.series}>
-              <CartesianGrid stroke="#E6E0D6" strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="label" stroke="#5C5A55" fontSize={12} />
-              <YAxis stroke="#5C5A55" fontSize={12} allowDecimals={false} />
+              <CartesianGrid stroke="#E9E6DF" strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="label" stroke="#4A5266" fontSize={12} />
+              <YAxis stroke="#4A5266" fontSize={12} allowDecimals={false} />
               <Tooltip
                 contentStyle={{
                   backgroundColor: "#FFFFFF",
-                  borderColor: "#E6E0D6",
+                  borderColor: "#E9E6DF",
                   borderRadius: "8px",
                   fontSize: "12px",
                 }}
@@ -80,9 +80,9 @@ export default function AnalyticsChartsSection({ analytics }) {
               <Line
                 type="monotone"
                 dataKey="orders"
-                stroke="#8A5A2B"
+                stroke="#B07A32"
                 strokeWidth={2.5}
-                dot={{ fill: "#8A5A2B", r: 4 }}
+                dot={{ fill: "#B07A32", r: 4 }}
               />
             </LineChart>
           </ResponsiveContainer>
@@ -90,7 +90,7 @@ export default function AnalyticsChartsSection({ analytics }) {
       </div>
 
       {/* Best-Selling Products */}
-      <div className="rounded-[12px] border border-bone bg-surface p-6">
+      <div className="rounded-[12px] border border-border bg-white p-6">
         <h2 className="font-serif text-xl font-semibold text-ink">
           Best-Selling Appliances (Units)
         </h2>
@@ -102,24 +102,24 @@ export default function AnalyticsChartsSection({ analytics }) {
           <div className="mt-5 h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={analytics.bestSelling} layout="vertical">
-                <CartesianGrid stroke="#E6E0D6" strokeDasharray="3 3" horizontal={false} />
-                <XAxis type="number" stroke="#5C5A55" fontSize={12} allowDecimals={false} />
+                <CartesianGrid stroke="#E9E6DF" strokeDasharray="3 3" horizontal={false} />
+                <XAxis type="number" stroke="#4A5266" fontSize={12} allowDecimals={false} />
                 <YAxis
                   dataKey="name"
                   type="category"
                   width={140}
-                  stroke="#5C5A55"
+                  stroke="#4A5266"
                   fontSize={11}
                 />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#FFFFFF",
-                    borderColor: "#E6E0D6",
+                    borderColor: "#E9E6DF",
                     borderRadius: "8px",
                     fontSize: "12px",
                   }}
                 />
-                <Bar dataKey="units" fill="#6B6F4E" radius={[0, 6, 6, 0]} />
+                <Bar dataKey="units" fill="#1F7A4D" radius={[0, 6, 6, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -127,7 +127,7 @@ export default function AnalyticsChartsSection({ analytics }) {
       </div>
 
       {/* Sales by Category */}
-      <div className="rounded-[12px] border border-bone bg-surface p-6">
+      <div className="rounded-[12px] border border-border bg-white p-6">
         <h2 className="font-serif text-xl font-semibold text-ink">
           Sales by Category
         </h2>
@@ -159,7 +159,7 @@ export default function AnalyticsChartsSection({ analytics }) {
                     formatter={(v) => formatCurrency(v)}
                     contentStyle={{
                       backgroundColor: "#FFFFFF",
-                      borderColor: "#E6E0D6",
+                      borderColor: "#E9E6DF",
                       borderRadius: "8px",
                       fontSize: "12px",
                     }}

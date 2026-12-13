@@ -7,17 +7,18 @@ export default function CartItem({ item, onUpdateQuantity, onRemove }) {
   const maxQty = item.stockQuantity ?? 10;
 
   return (
-    <div className="flex flex-col gap-4 rounded-[12px] border border-bone bg-surface p-4 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-4 rounded-[16px] border border-border bg-white p-4 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:flex-row sm:items-center">
       <Link to={`/products/${item._id}`} className="w-24 shrink-0 sm:w-28">
         <ProductImage
           src={item.image}
           alt={item.name}
           aspectClass="aspect-[4/5]"
           paddingClass="p-2"
+          bgClass="bg-white"
           width={112}
           height={140}
           size="sm"
-          className="rounded-[8px] border border-bone/60"
+          className="rounded-[8px] border border-border"
         />
       </Link>
 

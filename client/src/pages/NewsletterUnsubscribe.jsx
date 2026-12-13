@@ -87,7 +87,7 @@ export default function NewsletterUnsubscribe() {
 
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
-      <div className="rounded-[12px] border border-bone bg-surface p-6 sm:p-8">
+      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-8">
         <div className="mb-6 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-bone bg-bg text-primary">
             <MailX className="h-5 w-5" />

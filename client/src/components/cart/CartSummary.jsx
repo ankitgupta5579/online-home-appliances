@@ -17,7 +17,7 @@ export default function CartSummary({
   const combinedSavings = Math.max(0, Number(productSavings || 0) + Number(discount || 0));
 
   return (
-    <div className="space-y-5 rounded-[12px] border border-bone bg-surface p-6">
+    <div className="space-y-5 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
       <h2 className="font-serif text-[22px] font-semibold text-ink">
         Order Summary
       </h2>
@@ -29,7 +29,7 @@ export default function CartSummary({
         disabled={subtotal === 0}
       />
 
-      <dl className="space-y-3 border-t border-bone pt-4 text-[15px]">
+      <dl className="space-y-3 border-t border-border pt-4 text-[15px]">
         <div className="flex items-center justify-between">
           <dt className="text-muted">Subtotal</dt>
           <dd className="font-medium text-ink tabular-nums">
@@ -58,7 +58,7 @@ export default function CartSummary({
         </div>
 
         {combinedSavings > 0 && (
-          <div className="flex items-center justify-between rounded-[8px] bg-ivory px-3 py-2 text-[15px] font-semibold text-success">
+          <div className="flex items-center justify-between rounded-[8px] border border-border bg-surface-alt px-3 py-2 text-[15px] font-semibold text-success">
             <dt>Total savings</dt>
             <dd className="tabular-nums">{formatCurrency(combinedSavings)}</dd>
           </div>

@@ -14,7 +14,7 @@ export default function ProductRating({
   if (hasCountProp && numericCount <= 0) {
     if (hideEmpty) return null;
     return (
-      <span className="inline-flex items-center rounded-[6px] border border-gold/45 bg-ivory px-2.5 py-0.5 text-[13px] font-semibold text-navy">
+      <span className="inline-flex items-center rounded-[6px] border border-gold-light bg-surface-alt px-2.5 py-0.5 text-[13px] font-semibold text-navy">
         New
       </span>
     );

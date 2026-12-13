@@ -14,13 +14,13 @@ export default function DashboardSalesChart({ data }) {
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data}>
         <CartesianGrid
-          stroke="#E6E0D6"
+          stroke="#E9E6DF"
           strokeDasharray="3 3"
           vertical={false}
         />
-        <XAxis dataKey="month" stroke="#5C5A55" fontSize={12} />
+        <XAxis dataKey="month" stroke="#4A5266" fontSize={12} />
         <YAxis
-          stroke="#5C5A55"
+          stroke="#4A5266"
           fontSize={12}
           tickFormatter={(value) => `₹${Math.round(value / 1000)}k`}
         />
@@ -28,12 +28,12 @@ export default function DashboardSalesChart({ data }) {
           formatter={(value) => [formatCurrency(value), "Paid Revenue"]}
           contentStyle={{
             backgroundColor: "#FFFFFF",
-            borderColor: "#E6E0D6",
+            borderColor: "#E9E6DF",
             borderRadius: "8px",
             fontSize: "12px",
           }}
         />
-        <Bar dataKey="revenue" fill="#1C2430" radius={[6, 6, 0, 0]} />
+        <Bar dataKey="revenue" fill="#111A2C" radius={[6, 6, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

@@ -65,15 +65,15 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
         >
           <aside
             aria-label="Mobile navigation menu"
-            className="flex h-full w-80 max-w-[85vw] flex-col border-r border-bone bg-surface shadow-lg"
+            className="flex h-full w-80 max-w-[85vw] flex-col border-r border-border bg-white shadow-lg"
           >
-            <div className="flex items-center justify-between border-b border-bone px-5 py-4">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <Logo size="compact" />
               <button
                 type="button"
                 onClick={onCloseDrawer}
                 aria-label="Close navigation menu"
-                className="flex h-11 w-11 items-center justify-center rounded-[8px] text-muted hover:bg-bone/50 hover:text-ink cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center rounded-[8px] text-muted hover:bg-surface-alt hover:text-ink cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -89,7 +89,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                     <Link
                       to="/products"
                       onClick={onCloseDrawer}
-                      className="flex min-h-[44px] items-center justify-between rounded-[8px] px-3 text-sm font-medium text-ink hover:bg-bg"
+                      className="flex min-h-[44px] items-center justify-between rounded-[8px] px-3 text-sm font-medium text-ink hover:bg-surface-alt"
                     >
                       <span>All Appliances</span>
                       <ChevronRight className="h-4 w-4 text-muted" />
@@ -100,7 +100,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                       <Link
                         to={`/products?category=${encodeURIComponent(cat.name)}`}
                         onClick={onCloseDrawer}
-                        className="flex min-h-[44px] items-center justify-between rounded-[8px] px-3 text-sm text-ink hover:bg-bg"
+                        className="flex min-h-[44px] items-center justify-between rounded-[8px] px-3 text-sm text-ink hover:bg-surface-alt"
                       >
                         <span>{cat.name}</span>
                         <ChevronRight className="h-4 w-4 text-muted" />
@@ -110,7 +110,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                 </ul>
               </div>
 
-              <div className="border-t border-bone pt-4">
+              <div className="border-t border-border pt-4">
                 <p className="px-2 text-xs font-semibold uppercase tracking-wider text-muted">
                   Your space
                 </p>
@@ -119,7 +119,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                     <Link
                       to="/wishlist"
                       onClick={onCloseDrawer}
-                      className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-sm text-ink hover:bg-bg"
+                      className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-sm text-ink hover:bg-surface-alt"
                     >
                       <Heart className="h-4 w-4 text-muted" />
                       Wishlist
@@ -129,7 +129,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                     <Link
                       to={isAuthenticated ? "/account" : "/login"}
                       onClick={onCloseDrawer}
-                      className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-sm text-ink hover:bg-bg"
+                      className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-sm text-ink hover:bg-surface-alt"
                     >
                       <User className="h-4 w-4 text-muted" />
                       {isAuthenticated ? "My Account & Orders" : "Sign in / Register"}
@@ -140,7 +140,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
                       <Link
                         to="/admin"
                         onClick={onCloseDrawer}
-                        className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-sm font-medium text-primary hover:bg-bg"
+                        className="flex min-h-[44px] items-center gap-3 rounded-[8px] px-3 text-sm font-medium text-navy hover:bg-surface-alt"
                       >
                         <LayoutDashboard className="h-4 w-4" />
                         Admin Dashboard
@@ -157,7 +157,7 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile quick navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-bone bg-cream lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white lg:hidden"
       >
         <div className="grid grid-cols-4">
           {bottomTabs.map((tab) => {

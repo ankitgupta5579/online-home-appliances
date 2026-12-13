@@ -59,7 +59,7 @@ export default function Cart() {
       ) : (
         <div className="space-y-6">
           {/* Free-Delivery Progress Bar */}
-          <div className="rounded-[12px] border border-bone bg-ivory p-5">
+          <div className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[15px]">
               <div className="flex items-center gap-2.5 font-medium text-ink">
                 <Truck

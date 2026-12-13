@@ -54,16 +54,16 @@ export default function MiniCartDrawer() {
         if (e.target === e.currentTarget) closeMiniCart();
       }}
     >
-      <aside className="flex h-full w-full max-w-md flex-col border-l border-bone bg-cream shadow-2xl">
+      <aside className="flex h-full w-full max-w-md flex-col border-l border-border bg-white shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-bone bg-navy px-5 py-4 text-ivory">
+        <div className="flex items-center justify-between border-b border-border bg-navy px-5 py-4 text-white">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-gold-light" aria-hidden="true" />
             <div>
-              <p className="font-serif text-[20px] font-semibold leading-tight text-ivory">
+              <p className="font-serif text-[20px] font-semibold leading-tight text-white">
                 Added to cart
               </p>
-              <p className="text-[14px] text-ivory/90 tabular-nums">
+              <p className="text-[14px] text-white/90 tabular-nums">
                 {itemCount} {itemCount === 1 ? "item" : "items"} in your cart
               </p>
             </div>
@@ -73,7 +73,7 @@ export default function MiniCartDrawer() {
             type="button"
             onClick={closeMiniCart}
             aria-label="Close cart preview"
-            className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[8px] text-ivory transition-colors hover:bg-navy-deep"
+            className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[8px] text-white transition-colors hover:bg-navy-deep"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -81,7 +81,7 @@ export default function MiniCartDrawer() {
 
         {/* Highlight newly added product */}
         {lastAddedProduct && (
-          <div className="border-b border-bone bg-ivory px-5 py-3">
+          <div className="border-b border-border bg-surface-alt px-5 py-3">
             <p className="text-[14px] font-medium text-ink">
               Just added:{" "}
               <span className="font-semibold text-navy">
@@ -92,7 +92,7 @@ export default function MiniCartDrawer() {
         )}
 
         {/* Free delivery status */}
-        <div className="border-b border-bone bg-surface px-5 py-3 text-[14px]">
+        <div className="border-b border-border bg-white px-5 py-3 text-[14px]">
           {remainingForFreeDelivery > 0 ? (
             <p className="text-ink">
               Add{" "}
@@ -122,7 +122,7 @@ export default function MiniCartDrawer() {
               {items.map((item) => (
                 <li
                   key={item._id}
-                  className="flex items-start gap-3.5 rounded-[12px] border border-bone bg-surface p-3.5"
+                  className="flex items-start gap-3.5 rounded-[16px] border border-border bg-white p-3.5 shadow-[0_6px_24px_rgba(17,26,44,0.06)]"
                 >
                   <Link
                     to={`/products/${item._id}`}
@@ -134,10 +134,11 @@ export default function MiniCartDrawer() {
                       alt={item.name}
                       aspectClass="aspect-[4/5]"
                       paddingClass="p-1.5"
+                      bgClass="bg-white"
                       width={96}
                       height={120}
                       size="sm"
-                      className="rounded-[8px] border border-bone/70"
+                      className="rounded-[8px] border border-border"
                     />
                   </Link>
                   <div className="min-w-0 flex-1">
@@ -166,7 +167,7 @@ export default function MiniCartDrawer() {
                     type="button"
                     onClick={() => removeItem(item._id)}
                     aria-label={`Remove ${item.name} from cart`}
-                    className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-cream hover:text-sale"
+                    className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface-alt hover:text-sale"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -177,7 +178,7 @@ export default function MiniCartDrawer() {
         </div>
 
         {/* Footer actions */}
-        <div className="space-y-4 border-t border-bone bg-surface p-5 pb-6">
+        <div className="space-y-4 border-t border-border bg-white p-5 pb-6">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[16px]">
               <span className="font-medium text-muted">Subtotal</span>

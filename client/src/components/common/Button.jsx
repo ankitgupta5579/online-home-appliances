@@ -3,15 +3,15 @@ import { Loader2 } from "lucide-react";
 
 const VARIANT_CLASSES = {
   primary:
-    "bg-navy text-ivory hover:bg-gold hover:text-navy active:bg-gold border border-transparent",
+    "bg-navy text-white hover:bg-gold hover:text-navy active:bg-gold border border-transparent",
   secondary:
-    "bg-surface text-ink border border-bone hover:border-gold hover:bg-cream active:bg-bone/40",
+    "bg-white text-ink border border-border hover:border-gold hover:bg-surface-alt active:bg-surface-alt",
   outline:
-    "bg-transparent text-navy border border-navy hover:bg-navy hover:text-ivory",
+    "bg-transparent text-navy border border-navy hover:bg-navy hover:text-white",
   ghost:
-    "bg-transparent text-ink border border-transparent hover:bg-bone/40",
+    "bg-transparent text-ink border border-transparent hover:bg-surface-alt",
   danger:
-    "bg-sale text-surface border border-transparent hover:opacity-90",
+    "bg-sale text-white border border-transparent hover:opacity-90",
 };
 
 const SIZE_CLASSES = {

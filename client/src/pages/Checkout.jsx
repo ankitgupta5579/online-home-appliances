@@ -626,7 +626,7 @@ export default function Checkout() {
 
           {/* CONTACT DETAILS */}
 
-          <section className="rounded-[12px] border border-bone bg-surface p-6">
+          <section className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
             <h2 className="font-serif text-xl font-semibold text-ink">
               1. Contact Details
             </h2>
@@ -656,7 +656,7 @@ export default function Checkout() {
 
           {/* DELIVERY ADDRESS */}
 
-          <section className="rounded-[12px] border border-bone bg-surface p-6">
+          <section className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-serif text-xl font-semibold text-ink">
                 2. Delivery Address
@@ -702,8 +702,8 @@ export default function Checkout() {
                           key={address._id}
                           className={`flex cursor-pointer items-start gap-3 rounded-[12px] border p-4 transition-colors ${
                             active
-                              ? "border-primary bg-primary/[0.03]"
-                              : "border-bone bg-bg/40 hover:bg-bg"
+                              ? "border-navy bg-surface-alt"
+                              : "border-border bg-white hover:border-gold-light hover:bg-surface-alt"
                           }`}
                         >
                           <input
@@ -713,19 +713,19 @@ export default function Checkout() {
                             onChange={() =>
                               setSelectedAddressId(address._id)
                             }
-                            className="mt-1 h-4 w-4 accent-primary"
+                            className="mt-1 h-4 w-4 accent-navy"
                           />
 
                           <div className="min-w-0 text-sm">
                             <div className="flex items-center gap-2">
-                              <MapPin className="h-3.5 w-3.5 text-primary" />
+                              <MapPin className="h-3.5 w-3.5 text-navy" />
 
                               <span className="font-semibold text-ink">
                                 {address.label}
                               </span>
 
                               {address.isDefault && (
-                                <span className="rounded bg-bone px-1.5 py-0.5 text-[10px] font-semibold uppercase text-ink">
+                                <span className="rounded border border-border bg-surface-alt px-1.5 py-0.5 text-[10px] font-semibold uppercase text-ink">
                                   Default
                                 </span>
                               )}
@@ -758,7 +758,7 @@ export default function Checkout() {
                 {/* NEW ADDRESS FORM */}
 
                 {showNewAddress && (
-                  <div className="rounded-[12px] border border-bone bg-bg/50 p-5">
+                  <div className="rounded-[12px] border border-border bg-surface-alt p-5">
                     <h3 className="mb-4 text-sm font-semibold text-ink">
                       New delivery address
                     </h3>
@@ -780,7 +780,7 @@ export default function Checkout() {
 
           {/* PAYMENT METHOD */}
 
-          <section className="rounded-[12px] border border-bone bg-surface p-6">
+          <section className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
             <h2 className="mb-4 font-serif text-xl font-semibold text-ink">
               3. Payment Method
             </h2>
@@ -799,7 +799,7 @@ export default function Checkout() {
 
             {/* COUPON SECTION */}
 
-            <section className="mb-5 rounded-[12px] border border-bone bg-surface p-5">
+            <section className="mb-5 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
               <h2 className="font-semibold text-ink">
                 Have a coupon code?
               </h2>
@@ -809,7 +809,7 @@ export default function Checkout() {
               </p>
 
               {appliedCoupon ? (
-                <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary/[0.04] p-3">
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-navy/30 bg-surface-alt p-3">
                   <div>
                     <p className="text-sm font-semibold text-ink">
                       {appliedCoupon.code}
@@ -850,7 +850,7 @@ export default function Checkout() {
                       }}
                       placeholder="Enter coupon code"
                       aria-label="Coupon code"
-                      className="h-11 min-w-0 flex-1 rounded-lg border border-bone bg-cream px-3 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:bg-surface focus:outline-none"
+                      className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-white px-3 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none"
                     />
 
                     <button
@@ -859,7 +859,7 @@ export default function Checkout() {
                       disabled={
                         couponLoading || !couponInput.trim()
                       }
-                      className="min-h-[44px] rounded-lg bg-navy px-4 py-2 text-[14px] font-semibold text-ivory transition hover:bg-gold hover:text-navy disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                      className="min-h-[44px] rounded-lg bg-navy px-4 py-2 text-[14px] font-semibold text-white transition hover:bg-gold hover:text-navy disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
                       {couponLoading ? "Applying..." : "Apply"}
                     </button>

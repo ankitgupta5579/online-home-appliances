@@ -298,7 +298,7 @@ export default function ProductDetails() {
             }
           />
 
-          <div className="rounded-[12px] border border-bone bg-surface p-6">
+          <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
             <h2 className="font-serif text-[22px] font-semibold text-ink">
               Overview
             </h2>
@@ -310,7 +310,7 @@ export default function ProductDetails() {
 
         {/* Right Column: Sticky Buy Box */}
         <div className="lg:sticky lg:top-28 lg:col-span-6">
-          <div className="space-y-6 rounded-[16px] border border-bone bg-surface p-6 shadow-sm sm:p-8">
+          <div className="space-y-6 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-8">
             {/* 1. Brand & Stock */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[13px] font-semibold uppercase tracking-[0.12em] text-gold-text">
@@ -417,12 +417,12 @@ export default function ProductDetails() {
             {/* 6. Add to cart (Primary) + Buy now (Secondary) */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex h-12 items-center rounded-[8px] border border-bone bg-cream">
+                <div className="flex h-12 items-center rounded-[8px] border border-border bg-white">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     aria-label="Decrease quantity"
-                    className="flex h-12 w-11 min-w-[44px] items-center justify-center text-ink hover:bg-bone/50 cursor-pointer"
+                    className="flex h-12 w-11 min-w-[44px] items-center justify-center text-ink hover:bg-surface-alt cursor-pointer"
                   >
                     <Minus className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -437,7 +437,7 @@ export default function ProductDetails() {
                       )
                     }
                     aria-label="Increase quantity"
-                    className="flex h-12 w-11 min-w-[44px] items-center justify-center text-ink hover:bg-bone/50 cursor-pointer"
+                    className="flex h-12 w-11 min-w-[44px] items-center justify-center text-ink hover:bg-surface-alt cursor-pointer"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -520,7 +520,7 @@ export default function ProductDetails() {
             </div>
 
             {/* Delivery PIN Code Checker */}
-            <div className="rounded-[12px] border border-bone bg-cream p-4">
+            <div className="rounded-[12px] border border-border bg-white p-4">
               <form
                 onSubmit={handleCheckPin}
                 className="flex flex-col gap-2 sm:flex-row sm:items-center"
@@ -540,7 +540,7 @@ export default function ProductDetails() {
                     }
                     placeholder="Enter 6-digit PIN code"
                     aria-label="Delivery PIN code"
-                    className="h-11 flex-1 rounded-[8px] border border-bone bg-surface px-3 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none"
+                    className="h-11 flex-1 rounded-[8px] border border-border bg-white px-3 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none"
                   />
                   <Button type="submit" variant="secondary">
                     Check
@@ -668,7 +668,7 @@ export default function ProductDetails() {
                   type="text"
                   {...register("title")}
                   placeholder="Headline for your experience"
-                  className="h-11 w-full rounded-[8px] border border-bone bg-cream px-3.5 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:bg-surface focus:outline-none"
+                  className="h-11 w-full rounded-[8px] border border-border bg-white px-3.5 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none"
                 />
                 {errors.title && (
                   <p className="mt-1 text-[14px] text-sale">
@@ -682,7 +682,7 @@ export default function ProductDetails() {
                   rows={3}
                   {...register("comment")}
                   placeholder="Share how this appliance performs in daily use..."
-                  className="w-full rounded-[8px] border border-bone bg-cream p-3.5 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:bg-surface focus:outline-none"
+                  className="w-full rounded-[8px] border border-border bg-white p-3.5 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:outline-none"
                 />
                 {errors.comment && (
                   <p className="mt-1 text-[14px] text-sale">

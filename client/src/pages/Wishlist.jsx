@@ -43,11 +43,11 @@ export default function Wishlist() {
             return (
               <article
                 key={product._id}
-                className="flex flex-col overflow-hidden rounded-[12px] border border-bone bg-surface"
+                className="flex flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(17,26,44,0.06)] transition-all duration-200 hover:border-gold-light hover:shadow-[0_10px_30px_rgba(17,26,44,0.10)]"
               >
                 <Link
                   to={`/products/${product._id}`}
-                  className="block overflow-hidden border-b border-bone/70"
+                  className="block overflow-hidden border-b border-border bg-white"
                 >
                   <ProductImage
                     src={product.images?.[0]}
@@ -56,6 +56,7 @@ export default function Wishlist() {
                     category={product.category}
                     aspectClass="aspect-[4/5]"
                     paddingClass="p-5 sm:p-6"
+                    bgClass="bg-white"
                     width={480}
                     height={600}
                   />

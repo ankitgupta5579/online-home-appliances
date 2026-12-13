@@ -44,7 +44,7 @@ export default function ForgotPassword() {
       <div className="mb-4">
         <BackToHomeButton />
       </div>
-      <div className="rounded-[12px] border border-bone bg-surface p-6 sm:p-8">
+      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)] sm:p-8">
         <div className="mb-6 text-center">
           <Link to="/" className="inline-block">
             <Logo size="large" />

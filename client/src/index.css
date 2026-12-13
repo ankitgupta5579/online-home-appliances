@@ -1,24 +1,25 @@
 @import "tailwindcss";
 
 :root {
+  --bg: #FFFFFF;
+  --surface-alt: #FAF9F6;
+  --border: #E9E6DF;
   --navy: #111A2C;
   --navy-deep: #0A1020;
   --gold: #B07A32;
   --gold-light: #E4B867;
   --gold-text: #8B5D20;
-  --cream: #F6F4EF;
-  --ivory: #FBF6EA;
   --ink: #1B2233;
   --muted: #4A5266;
   --success: #1F7A4D;
 }
 
 @theme {
-  --color-bg: #F6F4EF;
-  --color-cream: #F6F4EF;
-  --color-ivory: #FBF6EA;
+  --color-bg: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-bone: #E2DDD2;
+  --color-surface-alt: #FAF9F6;
+  --color-border: #E9E6DF;
+  --color-bone: #E9E6DF;
   --color-navy: #111A2C;
   --color-navy-deep: #0A1020;
   --color-gold: #B07A32;
@@ -47,7 +48,7 @@
   }
 
   html {
-    background-color: var(--cream);
+    background-color: var(--bg);
     color: var(--ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -58,7 +59,7 @@
 
   body {
     margin: 0;
-    background-color: var(--cream);
+    background-color: var(--bg);
     color: var(--ink);
     font-size: 1.0625rem;
     line-height: 1.65;
@@ -72,8 +73,8 @@
   }
 
   h1 {
-    font-size: clamp(2.5rem, 5.5vw, 4.5rem);
-    line-height: 1.05;
+    font-size: clamp(2.25rem, 4.6vw, 3.75rem);
+    line-height: 1.08;
   }
 
   h2 {

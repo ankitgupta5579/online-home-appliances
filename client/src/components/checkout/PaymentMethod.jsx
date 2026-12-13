@@ -26,8 +26,8 @@ export default function PaymentMethod({ value, onChange }) {
             key={method.id}
             className={`flex cursor-pointer items-start gap-3.5 rounded-[12px] border p-4 transition-colors ${
               selected
-                ? "border-primary bg-primary/[0.03]"
-                : "border-bone bg-surface hover:bg-bg"
+                ? "border-navy bg-surface-alt"
+                : "border-border bg-white hover:border-gold-light hover:bg-surface-alt"
             }`}
           >
             <input

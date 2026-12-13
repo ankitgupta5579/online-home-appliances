@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 /**
- * Product image with fixed studio container, white backdrop for cards,
+ * Product image with fixed studio container, pure white backdrop for cards,
  * automatic object-contain centering, explicit dimensions, and a minimal
- * cream + Nivaas logo-mark placeholder when no real image is present.
+ * --surface-alt + Nivaas logo-mark placeholder when no real image is present.
  */
 export default function ProductImage({
   src,
@@ -12,7 +12,7 @@ export default function ProductImage({
   paddingClass,
   className = "",
   imgClassName = "object-contain",
-  bgClass = "bg-surface",
+  bgClass = "bg-white",
   size = "default",
   priority = false,
   width,
@@ -40,7 +40,7 @@ export default function ProductImage({
 
   return (
     <div
-      className={`relative overflow-hidden ${hasError ? "bg-cream" : bgClass} ${aspectClass} ${className}`}
+      className={`relative overflow-hidden ${hasError ? "bg-surface-alt" : bgClass} ${aspectClass} ${className}`}
     >
       {!hasError ? (
         <div
@@ -60,7 +60,7 @@ export default function ProductImage({
         </div>
       ) : (
         <div
-          className="flex h-full w-full items-center justify-center bg-cream p-6"
+          className="flex h-full w-full items-center justify-center bg-surface-alt p-6"
           role="img"
           aria-label={alt || "Nivaas appliance placeholder"}
         >

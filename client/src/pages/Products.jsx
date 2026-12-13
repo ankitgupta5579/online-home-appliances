@@ -156,7 +156,7 @@ export default function Products() {
               id="catalogue-sort"
               value={sort}
               onChange={(e) => updateFilters({ sort: e.target.value })}
-              className="h-11 rounded-[8px] border border-bone bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
+              className="h-11 rounded-[8px] border border-border bg-white px-3 py-2 text-[14px] leading-tight text-ink focus:border-gold focus:outline-none"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -171,7 +171,7 @@ export default function Products() {
       <div className="grid gap-8 lg:grid-cols-[250px_1fr]">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block">
-          <div className="sticky top-28 rounded-[12px] border border-bone bg-surface p-5">
+          <div className="sticky top-28 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
             <ProductFilters
               selectedCategory={category}
               selectedBrand={brand}

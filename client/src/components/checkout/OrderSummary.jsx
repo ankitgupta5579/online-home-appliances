@@ -25,7 +25,7 @@ export default function OrderSummary({
     productSavings + Number(preview?.discount || 0);
 
   return (
-    <div className="space-y-5 rounded-[12px] border border-bone bg-surface p-6">
+    <div className="space-y-5 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(17,26,44,0.06)]">
       <h2 className="font-serif text-[22px] font-semibold text-ink">
         Order Summary
       </h2>
@@ -85,7 +85,7 @@ export default function OrderSummary({
           </div>
 
           {combinedSavings > 0 && (
-            <div className="flex items-center justify-between rounded-[8px] bg-ivory px-3 py-2 text-[15px] font-semibold text-success">
+            <div className="flex items-center justify-between rounded-[8px] border border-border bg-surface-alt px-3 py-2 text-[15px] font-semibold text-success">
               <dt>Total savings</dt>
               <dd className="tabular-nums">
                 {formatCurrency(combinedSavings)}
