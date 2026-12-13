@@ -152,9 +152,9 @@ export default function Navbar({ onOpenMobileMenu }) {
                   setSuggestions([]);
                 }}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-muted hover:text-ink cursor-pointer"
+                className="absolute right-0.5 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded text-muted hover:text-ink cursor-pointer"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
           </form>

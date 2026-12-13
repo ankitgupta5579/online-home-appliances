@@ -54,8 +54,10 @@ export default function Wishlist() {
                     alt={product.name}
                     brand={product.brand}
                     category={product.category}
-                    aspectClass="aspect-square"
-                    paddingClass="p-6"
+                    aspectClass="aspect-[4/5]"
+                    paddingClass="p-5 sm:p-6"
+                    width={480}
+                    height={600}
                   />
                 </Link>
                 <div className="flex flex-1 flex-col p-4">

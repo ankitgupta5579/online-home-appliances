@@ -34,6 +34,7 @@ const HERO_IMAGE_URL =
 
 const TRUST_ITEMS = [
   { label: "Free delivery ₹1,000+", icon: Truck },
+  // TODO: Confirm brand-wise installation charges/timelines per category and region.
   { label: "Brand installation", icon: Wrench },
   { label: "Official GST warranty", icon: ShieldCheck },
   { label: "Secure payments (Razorpay)", icon: Lock },

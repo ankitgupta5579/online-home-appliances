@@ -9,6 +9,10 @@ import { toast } from "sonner";
 
 import { CartContext } from "./CartContextDefinition";
 import { useAuth } from "../hooks/useAuth";
+import {
+  FREE_DELIVERY_THRESHOLD,
+  STANDARD_DELIVERY_FEE,
+} from "../config/storefront";
 import * as cartService from "../services/cartService";
 import * as couponService from "../services/couponService";
 
@@ -438,7 +442,9 @@ export function CartProvider({ children }) {
 
   // Match backend shipping rule: free above ₹1,000, else ₹50.
   const estimatedDelivery =
-    subtotal >= 1000 || subtotal === 0 ? 0 : 50;
+    subtotal >= FREE_DELIVERY_THRESHOLD || subtotal === 0
+      ? 0
+      : STANDARD_DELIVERY_FEE;
 
   const estimatedTotal = Math.max(
     0,

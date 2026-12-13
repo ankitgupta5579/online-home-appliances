@@ -38,9 +38,9 @@ export default function CouponInput({
           type="button"
           onClick={onRemove}
           aria-label="Remove applied coupon"
-          className="flex h-7 w-7 items-center justify-center rounded text-ink hover:bg-bone/50 cursor-pointer"
+          className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded text-ink hover:bg-bone/50 cursor-pointer"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     );

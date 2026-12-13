@@ -161,7 +161,7 @@ export default function AIChatWidget() {
           className="flex h-[470px] w-[calc(100vw-2rem)] max-w-[370px] flex-col overflow-hidden rounded-[12px] border border-bone bg-surface shadow-lg"
         >
           {/* Header */}
-          <div className="flex items-center justify-between bg-primary px-4 py-3 text-bone">
+          <div className="flex items-center justify-between bg-navy px-4 py-3 text-ivory">
             <div className="flex items-center gap-2.5">
               <img
                 src="/brand/logo-mark.svg"
@@ -171,12 +171,12 @@ export default function AIChatWidget() {
                 className="block h-8 w-8 shrink-0"
               />
               <div>
-                <p className="font-serif text-base font-semibold text-surface">
+                <p className="font-serif text-[18px] font-semibold leading-tight text-ivory">
                   {brand.assistantName}
                 </p>
 
-                <p className="text-[11px] text-bone/80">
-                  Appliance guide & comparisons
+                <p className="text-[14px] text-gold-light">
+                  Need help choosing?
                 </p>
               </div>
             </div>
@@ -185,16 +185,16 @@ export default function AIChatWidget() {
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label={`Close ${brand.assistantName}`}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-[8px] text-bone/80 transition-colors hover:bg-primary-hover hover:text-surface"
+              className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[8px] text-ivory transition-colors hover:bg-navy-deep"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
           {/* Messages */}
           <div
             ref={listRef}
-            className="relative flex-1 space-y-3 overflow-y-auto bg-bg p-4"
+            className="relative flex-1 space-y-3 overflow-y-auto bg-cream p-4"
           >
             {messages.map((msg, idx) => {
               const isLastAssistant =
@@ -208,9 +208,9 @@ export default function AIChatWidget() {
                 }`}
               >
                 <div
-                  className={`max-w-[85%] break-words rounded-[12px] px-3.5 py-2.5 text-xs leading-relaxed ${
+                  className={`max-w-[85%] break-words rounded-[12px] px-3.5 py-2.5 text-[14px] leading-relaxed ${
                     msg.role === "user"
-                      ? "whitespace-pre-line bg-primary text-surface"
+                      ? "whitespace-pre-line bg-navy text-ivory"
                       : msg.role === "error"
                       ? "whitespace-pre-line border border-sale/30 bg-sale/5 text-sale"
                       : "border border-bone bg-surface text-ink"
@@ -316,7 +316,7 @@ export default function AIChatWidget() {
             {/* Loading indicator */}
             {isTyping && (
               <div className="flex justify-start">
-                <div className="rounded-[12px] border border-bone bg-surface px-3.5 py-2 text-xs text-muted">
+                <div className="rounded-[12px] border border-bone bg-surface px-3.5 py-2 text-[14px] text-muted">
                   Thinking...
                 </div>
               </div>
@@ -324,13 +324,13 @@ export default function AIChatWidget() {
 
             {/* Suggested prompts */}
             {messages.length <= 2 && !isTyping && (
-              <div className="flex flex-wrap gap-1.5 pt-2">
+              <div className="flex flex-wrap gap-2 pt-2">
                 {SUGGESTED_PROMPTS.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
                     onClick={() => submitPrompt(prompt)}
-                    className="cursor-pointer rounded-[8px] border border-bone bg-surface px-2.5 py-1.5 text-left text-[11px] font-medium text-ink transition-colors hover:border-primary hover:bg-bone/30"
+                    className="min-h-[44px] cursor-pointer rounded-[8px] border border-bone bg-surface px-3 py-2 text-left text-[14px] font-medium text-ink transition-colors hover:border-gold hover:bg-ivory"
                   >
                     {prompt}
                   </button>
@@ -361,16 +361,16 @@ export default function AIChatWidget() {
               }}
               placeholder="Ask about capacity, specs, offers..."
               aria-label="Ask Nivaas Assistant"
-              className="min-h-10 max-h-24 flex-1 resize-none rounded-[8px] border border-bone bg-bg px-3 py-2.5 text-xs leading-relaxed text-ink placeholder:text-muted focus:border-primary focus:bg-surface focus:outline-none"
+              className="min-h-[44px] max-h-24 flex-1 resize-none rounded-[8px] border border-bone bg-cream px-3 py-2.5 text-[14px] leading-relaxed text-ink placeholder:text-muted focus:border-gold focus:bg-surface focus:outline-none"
             />
 
             <button
               type="submit"
               disabled={!input.trim() || isTyping}
               aria-label="Send message"
-              className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-primary text-surface transition-colors hover:bg-primary-hover disabled:opacity-45"
+              className="flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[8px] bg-navy text-ivory transition-colors hover:bg-gold hover:text-navy disabled:opacity-45"
             >
-              <Send className="h-4 w-4" />
+              <Send className="h-4 w-4" aria-hidden="true" />
             </button>
           </form>
         </div>
@@ -378,8 +378,8 @@ export default function AIChatWidget() {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          aria-label={`Open ${brand.assistantName}`}
-          className="flex h-12 cursor-pointer items-center gap-2.5 rounded-full border border-bone bg-primary px-4 text-sm font-medium text-surface shadow-md transition-colors hover:bg-primary-hover"
+          aria-label="Need help choosing? Open Nivaas Assistant"
+          className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-full border border-gold/50 bg-navy px-4 py-2 text-[15px] font-semibold text-ivory shadow-lg transition-colors duration-200 hover:bg-gold hover:text-navy"
         >
           <img
             src="/brand/logo-mark.svg"
@@ -390,7 +390,7 @@ export default function AIChatWidget() {
             aria-hidden="true"
           />
           <span className="hidden sm:inline">
-            {brand.assistantName}
+            Need help choosing?
           </span>
         </button>
       )}

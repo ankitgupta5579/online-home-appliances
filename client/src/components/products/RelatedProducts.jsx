@@ -4,14 +4,14 @@ export default function RelatedProducts({ products = [] }) {
   if (!products.length) return null;
 
   return (
-    <section className="mt-14 border-t border-bone pt-12">
-      <div className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-          Continue exploring
-        </p>
-        <h2 className="mt-1 font-serif text-2xl font-semibold text-ink">
+    <section className="mt-16 border-t border-bone pt-12">
+      <div className="mb-8">
+        <h2 className="font-serif text-[clamp(1.875rem,3vw,2.375rem)] font-semibold text-ink">
           Related Appliances
         </h2>
+        <p className="mt-2 text-[17px] text-muted">
+          Similar models selected for comparison and capacity.
+        </p>
       </div>
       <ProductGrid products={products} />
     </section>
