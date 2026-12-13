@@ -11,6 +11,7 @@ import { usePageTitle } from "../utils/usePageTitle";
 import Logo from "../components/common/Logo";
 import Input from "../components/common/Input";
 import Button from "../components/common/Button";
+import GoogleSignInButton from "../components/auth/GoogleSignInButton";
 
 export default function Register() {
   usePageTitle("Create Account");
@@ -146,6 +147,28 @@ export default function Register() {
             Create account
           </Button>
         </form>
+
+        <div className="my-5 flex items-center gap-3">
+          <span className="h-px flex-1 bg-bone" />
+          <span className="text-xs uppercase tracking-wider text-muted">or</span>
+          <span className="h-px flex-1 bg-bone" />
+        </div>
+
+        <GoogleSignInButton
+          label="Continue with Google"
+          onSuccess={(loggedInUser) => {
+            toast.success(`Welcome to ${brand.name}, ${loggedInUser.name.split(" ")[0]}!`);
+            if (
+              loggedInUser.role === "admin" &&
+              (redirectTo === "/" || redirectTo === "/order-success")
+            ) {
+              navigate("/admin", { replace: true });
+            } else {
+              navigate(redirectTo, { replace: true });
+            }
+          }}
+          onError={setServerError}
+        />
 
         <p className="mt-6 text-center text-sm text-muted">
           Already have an account?{" "}

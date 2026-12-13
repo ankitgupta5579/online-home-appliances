@@ -150,6 +150,21 @@ export async function register({ name, email, phone, password }) {
   });
 }
 
+export async function googleLogin(idToken) {
+  if (USE_MOCK) {
+    return {
+      message: "Google sign-in successful (mock mode)",
+      user: mockSessionUser,
+    };
+  }
+
+  const { data } = await api.post("/auth/google", { idToken });
+  if (data?.csrfToken) {
+    setCsrfToken(data.csrfToken);
+  }
+  return data;
+}
+
 export async function logout() {
   if (!USE_MOCK) {
     try {

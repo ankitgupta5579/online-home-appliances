@@ -12,6 +12,7 @@ import { usePageTitle } from "../utils/usePageTitle";
 import Logo from "../components/common/Logo";
 import Input from "../components/common/Input";
 import Button from "../components/common/Button";
+import GoogleSignInButton from "../components/auth/GoogleSignInButton";
 
 export default function Login() {
   usePageTitle("Sign in");
@@ -127,6 +128,30 @@ export default function Login() {
             Sign in
           </Button>
         </form>
+
+        <div className="my-5 flex items-center gap-3">
+          <span className="h-px flex-1 bg-bone" />
+          <span className="text-xs uppercase tracking-wider text-muted">or</span>
+          <span className="h-px flex-1 bg-bone" />
+        </div>
+
+        <GoogleSignInButton
+          label="Continue with Google"
+          onSuccess={(loggedInUser) => {
+            toast.success(
+              `Welcome back to ${brand.name}, ${loggedInUser.name.split(" ")[0]}`
+            );
+            if (
+              loggedInUser.role === "admin" &&
+              (redirectTo === "/" || redirectTo === "/order-success")
+            ) {
+              navigate("/admin", { replace: true });
+            } else {
+              navigate(redirectTo, { replace: true });
+            }
+          }}
+          onError={setServerError}
+        />
 
         {USE_MOCK && (
           <div className="mt-6 rounded-[8px] border border-bone bg-bg p-3.5 text-xs">

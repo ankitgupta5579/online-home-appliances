@@ -4,6 +4,7 @@ const router = express.Router();
 const {
     registerUser,
     loginUser,
+    googleLogin,
     logoutUser,
     getCsrfToken,
     forgotPassword,
@@ -27,6 +28,7 @@ const resetLimiter = createRateLimiter({
 router.get("/csrf-token", getCsrfToken);
 router.post("/register", authLimiter, registerUser);
 router.post("/login", authLimiter, loginUser);
+router.post("/google", authLimiter, googleLogin);
 router.post("/logout", logoutUser);
 
 router.post("/forgot-password", resetLimiter, forgotPassword);

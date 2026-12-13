@@ -15,3 +15,7 @@ dist/
 # Operating system
 .DS_Store
 Thumbs.db
+
+# Firebase Admin credentials (never commit)
+*serviceAccount*.json
+firebase-service-account*.json

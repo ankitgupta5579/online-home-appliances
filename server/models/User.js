@@ -18,8 +18,21 @@ const userSchema = new mongoose.Schema(
 
     password: {
       type: String,
-      required: true,
+      required: function () {
+        return this.authProvider !== "google";
+      },
       minlength: 8
+    },
+
+    authProvider: {
+      type: String,
+      enum: ["local", "google"],
+      default: "local"
+    },
+
+    firebaseUid: {
+      type: String,
+      default: undefined
     },
 
     phone: {
@@ -68,6 +81,13 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.index({ resetPasswordToken: 1 }, { sparse: true });
+userSchema.index(
+  { firebaseUid: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { firebaseUid: { $type: "string" } }
+  }
+);
 
 const User = mongoose.model("User", userSchema);
 

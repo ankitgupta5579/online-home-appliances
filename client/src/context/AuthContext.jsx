@@ -102,6 +102,12 @@ export function AuthProvider({ children }) {
     return res.user;
   }, []);
 
+  const googleLogin = useCallback(async (idToken) => {
+    const res = await authService.googleLogin(idToken);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
   const updateUser = useCallback((updatedUser) => {
     setUser(updatedUser);
   }, []);
@@ -113,6 +119,7 @@ export function AuthProvider({ children }) {
     isInitializing,
     login,
     register,
+    googleLogin,
     logout,
     updateUser,
   };

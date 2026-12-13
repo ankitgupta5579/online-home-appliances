@@ -89,6 +89,7 @@ api.interceptors.response.use(
     const skipHandler =
       reqUrl.includes("/users/profile") ||
       reqUrl.includes("/auth/login") ||
+      reqUrl.includes("/auth/google") ||
       reqUrl.includes("/auth/register") ||
       reqUrl.includes("/auth/reset-password");
 

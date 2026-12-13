@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const firebaseAdmin = require("../config/firebaseAdmin");
 const { sendPasswordResetEmail } = require("../services/emailService");
 const {
     setAuthCookies,
@@ -166,6 +167,12 @@ const loginUser = async (req, res) => {
             });
         }
 
+        if (!user.password) {
+            return res.status(400).json({
+                message: "This account uses Google Sign-In. Please sign in with Google or use Forgot password to set a password."
+            });
+        }
+
         const isPasswordCorrect = await bcrypt.compare(
             password,
             user.password
@@ -203,6 +210,99 @@ const loginUser = async (req, res) => {
 
         return res.status(500).json({
             message: "Server error during login"
+        });
+    }
+};
+
+// Google Sign-In via verified Firebase ID token
+const googleLogin = async (req, res) => {
+    try {
+        const { idToken } = req.body || {};
+
+        if (typeof idToken !== "string" || !idToken.trim()) {
+            return res.status(400).json({
+                message: "Google sign-in token is required"
+            });
+        }
+
+        let decoded;
+        try {
+            decoded = await firebaseAdmin.verifyFirebaseIdToken(idToken.trim());
+        } catch (verifyError) {
+            if (verifyError?.statusCode === 503) {
+                return res.status(503).json({
+                    message: verifyError.message
+                });
+            }
+            console.error("Firebase ID Token Verification Error:", verifyError.message);
+            return res.status(401).json({
+                message: "Invalid or expired Google sign-in token"
+            });
+        }
+
+        if (!decoded?.uid || typeof decoded?.email !== "string" || !decoded.email.trim()) {
+            return res.status(400).json({
+                message: "Google account email is unavailable"
+            });
+        }
+
+        if (decoded.email_verified !== true) {
+            return res.status(403).json({
+                message: "Please verify your Google email address before signing in"
+            });
+        }
+
+        const normalizedEmail = decoded.email.toLowerCase().trim();
+        let user = await User.findOne({
+            $or: [{ firebaseUid: decoded.uid }, { email: normalizedEmail }]
+        });
+
+        if (user) {
+            if (user.isActive === false) {
+                return res.status(403).json({
+                    message: "Your account has been suspended. Please contact support."
+                });
+            }
+
+            if (!user.firebaseUid) {
+                user.firebaseUid = decoded.uid;
+                await user.save();
+            }
+        } else {
+            const fallbackName = normalizedEmail.split("@")[0] || "Customer";
+            const displayName =
+                typeof decoded.name === "string" && decoded.name.trim().length >= 2
+                    ? decoded.name.trim()
+                    : fallbackName;
+
+            user = await User.create({
+                name: displayName,
+                email: normalizedEmail,
+                role: "customer",
+                authProvider: "google",
+                firebaseUid: decoded.uid
+            });
+        }
+
+        const token = signAuthToken(user);
+        const csrfToken = setAuthCookies(res, token);
+
+        return res.status(200).json({
+            message: "Google sign-in successful",
+            csrfToken,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                phone: user.phone || "",
+                role: user.role
+            }
+        });
+    } catch (error) {
+        console.error("Google Login Error:", error);
+
+        return res.status(500).json({
+            message: "Server error during Google sign-in"
         });
     }
 };
@@ -387,6 +487,7 @@ const resetPassword = async (req, res) => {
 module.exports = {
     registerUser,
     loginUser,
+    googleLogin,
     logoutUser,
     getCsrfToken,
     forgotPassword,
