@@ -8,6 +8,7 @@ import { WishlistProvider } from "./context/WishlistContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import AdminRoute from "./routes/AdminRoute";
 import MainLayout from "./layouts/MainLayout";
+import ScrollToTop from "./components/common/ScrollToTop";
 import { AdminFallback } from "./components/common/Loader";
 
 // Public & Customer pages (route-level code splitting)
@@ -56,6 +57,7 @@ function AdminShellFallback() {
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthProvider>
         <CartProvider>
           <WishlistProvider>

@@ -7,6 +7,7 @@ import ProductGrid from "../components/products/ProductGrid";
 import { ProductGridSkeleton } from "../components/common/Loader";
 import EmptyState from "../components/common/EmptyState";
 import ErrorState from "../components/common/ErrorState";
+import BackToHomeButton from "../components/common/BackToHomeButton";
 
 export default function SearchResults() {
   const [searchParams] = useSearchParams();
@@ -53,6 +54,9 @@ export default function SearchResults() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+      <div className="mb-4">
+        <BackToHomeButton />
+      </div>
       <div className="mb-8 border-b border-bone pb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Search Results

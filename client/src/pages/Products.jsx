@@ -10,6 +10,7 @@ import { ProductGridSkeleton } from "../components/common/Loader";
 import EmptyState from "../components/common/EmptyState";
 import ErrorState from "../components/common/ErrorState";
 import Button from "../components/common/Button";
+import BackToHomeButton from "../components/common/BackToHomeButton";
 
 const SORT_OPTIONS = [
   { label: "Popularity", value: "popularity" },
@@ -121,6 +122,9 @@ export default function Products() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+      <div className="mb-4">
+        <BackToHomeButton />
+      </div>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-bone pb-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">

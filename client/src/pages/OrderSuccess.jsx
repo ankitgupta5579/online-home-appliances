@@ -11,6 +11,7 @@ import { formatDate } from "../utils/formatDate";
 import { usePageTitle } from "../utils/usePageTitle";
 
 import Button from "../components/common/Button";
+import BackToHomeButton from "../components/common/BackToHomeButton";
 
 export default function OrderSuccess() {
   usePageTitle("Order Confirmed");
@@ -220,6 +221,8 @@ export default function OrderSuccess() {
               <ArrowRight className="h-4 w-4" />
             </Button>
           </Link>
+
+          <BackToHomeButton className="py-2.5 px-4 text-xs" />
 
         </div>
 

@@ -10,6 +10,7 @@ import { usePageTitle } from "../utils/usePageTitle";
 import Logo from "../components/common/Logo";
 import Input from "../components/common/Input";
 import Button from "../components/common/Button";
+import BackToHomeButton from "../components/common/BackToHomeButton";
 
 export default function ForgotPassword() {
   usePageTitle("Reset Password");
@@ -40,6 +41,9 @@ export default function ForgotPassword() {
 
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
+      <div className="mb-4">
+        <BackToHomeButton />
+      </div>
       <div className="rounded-[12px] border border-bone bg-surface p-6 sm:p-8">
         <div className="mb-6 text-center">
           <Link to="/" className="inline-block">

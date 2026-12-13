@@ -40,6 +40,7 @@ import RelatedProducts from "../components/products/RelatedProducts";
 import { DetailSkeleton } from "../components/common/Loader";
 import ErrorState from "../components/common/ErrorState";
 import Button from "../components/common/Button";
+import BackToHomeButton from "../components/common/BackToHomeButton";
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -262,6 +263,9 @@ export default function ProductDetails() {
   if (error || !product) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+        <div className="mb-4">
+          <BackToHomeButton />
+        </div>
         <ErrorState
           message={error || "Appliance not found."}
           onRetry={loadDetails}
@@ -276,6 +280,9 @@ export default function ProductDetails() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <BackToHomeButton />
+      </div>
 
       {/* Breadcrumb */}
       <nav

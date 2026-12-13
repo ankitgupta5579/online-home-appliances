@@ -15,6 +15,7 @@ import Input from "../components/common/Input";
 import Button from "../components/common/Button";
 import { SkeletonBlock } from "../components/common/Loader";
 import ErrorState from "../components/common/ErrorState";
+import BackToHomeButton from "../components/common/BackToHomeButton";
 
 export default function ResetPassword() {
   usePageTitle("Choose New Password");
@@ -95,6 +96,9 @@ export default function ResetPassword() {
 
   return (
     <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 py-12">
+      <div className="mb-4">
+        <BackToHomeButton />
+      </div>
       <div className="rounded-[12px] border border-bone bg-surface p-6 sm:p-8">
         <div className="mb-6 text-center">
           <Link to="/" className="inline-block">

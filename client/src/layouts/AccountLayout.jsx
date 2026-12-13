@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { AccountFallback } from "../components/common/Loader";
+import BackToHomeButton from "../components/common/BackToHomeButton";
 
 const ACCOUNT_LINKS = [
   { label: "Overview", to: "/account", icon: LayoutDashboard, end: true },
@@ -25,6 +26,9 @@ export default function AccountLayout() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+      <div className="mb-4">
+        <BackToHomeButton />
+      </div>
       <div className="mb-8 border-b border-bone pb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Customer Account

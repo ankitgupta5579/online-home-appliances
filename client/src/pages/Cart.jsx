@@ -4,6 +4,7 @@ import { usePageTitle } from "../utils/usePageTitle";
 import CartItem from "../components/cart/CartItem";
 import CartSummary from "../components/cart/CartSummary";
 import EmptyState from "../components/common/EmptyState";
+import BackToHomeButton from "../components/common/BackToHomeButton";
 
 export default function Cart() {
   usePageTitle("Shopping Cart");
@@ -23,6 +24,9 @@ export default function Cart() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-12">
+      <div className="mb-4">
+        <BackToHomeButton />
+      </div>
       <div className="mb-8 border-b border-bone pb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
           Your Selection
