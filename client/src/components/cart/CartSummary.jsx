@@ -1,21 +1,26 @@
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 import { formatCurrency } from "../../utils/formatCurrency";
 import CouponInput from "./CouponInput";
 import Button from "../common/Button";
 
 export default function CartSummary({
   subtotal,
-  discount,
+  productSavings = 0,
+  discount = 0,
   deliveryCharge,
   estimatedTotal,
   appliedCoupon,
   onApplyCoupon,
   onRemoveCoupon,
 }) {
+  const combinedSavings = Math.max(0, Number(productSavings || 0) + Number(discount || 0));
+
   return (
-    <div className="rounded-[12px] border border-bone bg-surface p-6 space-y-5">
-      <h2 className="font-serif text-xl font-semibold text-ink">Order Summary</h2>
+    <div className="space-y-5 rounded-[12px] border border-bone bg-surface p-6">
+      <h2 className="font-serif text-[22px] font-semibold text-ink">
+        Order Summary
+      </h2>
 
       <CouponInput
         appliedCoupon={appliedCoupon}
@@ -24,22 +29,26 @@ export default function CartSummary({
         disabled={subtotal === 0}
       />
 
-      <dl className="space-y-3 border-t border-bone pt-4 text-sm">
+      <dl className="space-y-3 border-t border-bone pt-4 text-[15px]">
         <div className="flex items-center justify-between">
           <dt className="text-muted">Subtotal</dt>
-          <dd className="font-medium text-ink">{formatCurrency(subtotal)}</dd>
+          <dd className="font-medium text-ink tabular-nums">
+            {formatCurrency(subtotal)}
+          </dd>
         </div>
 
         {discount > 0 && (
           <div className="flex items-center justify-between text-success">
             <dt>Coupon discount</dt>
-            <dd className="font-medium">−{formatCurrency(discount)}</dd>
+            <dd className="font-medium tabular-nums">
+              −{formatCurrency(discount)}
+            </dd>
           </div>
         )}
 
         <div className="flex items-center justify-between">
           <dt className="text-muted">Delivery</dt>
-          <dd className="font-medium text-ink">
+          <dd className="font-medium text-ink tabular-nums">
             {deliveryCharge === 0 ? (
               <span className="text-success">Complimentary</span>
             ) : (
@@ -48,21 +57,28 @@ export default function CartSummary({
           </dd>
         </div>
 
-        <div className="flex items-center justify-between border-t border-bone pt-3 text-base font-bold text-ink">
+        {combinedSavings > 0 && (
+          <div className="flex items-center justify-between rounded-[8px] bg-ivory px-3 py-2 text-[15px] font-semibold text-success">
+            <dt>Total savings</dt>
+            <dd className="tabular-nums">{formatCurrency(combinedSavings)}</dd>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between border-t border-bone pt-3 text-[18px] font-bold text-ink">
           <dt>Estimated Total</dt>
-          <dd>{formatCurrency(estimatedTotal)}</dd>
+          <dd className="tabular-nums">{formatCurrency(estimatedTotal)}</dd>
         </div>
       </dl>
 
-      <p className="text-[11px] text-muted">
-        Final payable amount is confirmed by the server during checkout.
+      <p className="text-[14px] text-muted">
+        Final payable amount is verified by the server during checkout.
       </p>
 
       <div className="space-y-2.5">
         <Link to="/checkout" className="block">
-          <Button variant="primary" size="lg" className="w-full">
+          <Button variant="primary" size="lg" className="min-h-[48px] w-full">
             Proceed to checkout
-            <ArrowRight className="h-4 w-4" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </Link>
         <Link to="/products" className="block">
@@ -71,6 +87,11 @@ export default function CartSummary({
           </Button>
         </Link>
       </div>
+
+      <p className="flex items-center justify-center gap-2 text-[14px] text-muted">
+        <Lock className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+        <span>Secure payment by Razorpay</span>
+      </p>
     </div>
   );
 }

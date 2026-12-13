@@ -1,3 +1,4 @@
+import { Lock } from "lucide-react";
 import { formatCurrency } from "../../utils/formatCurrency";
 import Button from "../common/Button";
 import { SkeletonBlock } from "../common/Loader";
@@ -8,32 +9,40 @@ export default function OrderSummary({
   previewLoading,
   onPlaceOrder,
   placingOrder,
-  disabled
+  disabled,
+  paymentMethod = "razorpay",
 }) {
-  return (
-    <div className="rounded-[12px] border border-bone bg-surface p-6 space-y-5">
+  const productSavings = items.reduce((sum, item) => {
+    const mrp = Number(item.originalPrice || 0);
+    const price = Number(item.price || 0);
+    if (mrp > price) {
+      return sum + (mrp - price) * item.quantity;
+    }
+    return sum;
+  }, 0);
 
-      <h2 className="font-serif text-xl font-semibold text-ink">
+  const combinedSavings =
+    productSavings + Number(preview?.discount || 0);
+
+  return (
+    <div className="space-y-5 rounded-[12px] border border-bone bg-surface p-6">
+      <h2 className="font-serif text-[22px] font-semibold text-ink">
         Order Summary
       </h2>
 
-      <ul className="max-h-64 space-y-3 overflow-y-auto divide-y divide-bone/60 pr-1">
+      <ul className="max-h-64 divide-y divide-bone/60 space-y-3 overflow-y-auto pr-1">
         {items.map((item) => (
           <li
             key={item._id}
-            className="flex items-start justify-between gap-3 pt-3 first:pt-0 text-sm"
+            className="flex items-start justify-between gap-3 pt-3 first:pt-0 text-[15px]"
           >
             <div className="min-w-0">
-              <p className="truncate font-medium text-ink">
-                {item.name}
-              </p>
-
-              <p className="text-xs text-muted">
+              <p className="truncate font-medium text-ink">{item.name}</p>
+              <p className="text-[14px] text-muted tabular-nums">
                 Qty: {item.quantity}
               </p>
             </div>
-
-            <span className="shrink-0 font-medium text-ink">
+            <span className="shrink-0 font-semibold text-ink tabular-nums">
               {formatCurrency(item.price * item.quantity)}
             </span>
           </li>
@@ -47,19 +56,18 @@ export default function OrderSummary({
           <SkeletonBlock className="h-6 w-full" />
         </div>
       ) : (
-        <dl className="space-y-2.5 border-t border-bone pt-4 text-sm">
-
+        <dl className="space-y-2.5 border-t border-bone pt-4 text-[15px]">
           <div className="flex items-center justify-between">
             <dt className="text-muted">Subtotal</dt>
-            <dd className="font-medium text-ink">
+            <dd className="font-medium text-ink tabular-nums">
               {formatCurrency(preview.subtotal)}
             </dd>
           </div>
 
           {preview.discount > 0 && (
             <div className="flex items-center justify-between text-success">
-              <dt>Discount</dt>
-              <dd className="font-medium">
+              <dt>Coupon discount</dt>
+              <dd className="font-medium tabular-nums">
                 −{formatCurrency(preview.discount)}
               </dd>
             </div>
@@ -67,43 +75,52 @@ export default function OrderSummary({
 
           <div className="flex items-center justify-between">
             <dt className="text-muted">Delivery</dt>
-            <dd className="font-medium text-ink">
+            <dd className="font-medium text-ink tabular-nums">
               {preview.deliveryCharge === 0 ? (
-                <span className="text-success">
-                  Complimentary
-                </span>
+                <span className="text-success">Complimentary</span>
               ) : (
                 formatCurrency(preview.deliveryCharge)
               )}
             </dd>
           </div>
 
-          <div className="flex items-center justify-between border-t border-bone pt-3 text-base font-bold text-ink">
+          {combinedSavings > 0 && (
+            <div className="flex items-center justify-between rounded-[8px] bg-ivory px-3 py-2 text-[15px] font-semibold text-success">
+              <dt>Total savings</dt>
+              <dd className="tabular-nums">
+                {formatCurrency(combinedSavings)}
+              </dd>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between border-t border-bone pt-3 text-[18px] font-bold text-ink">
             <dt>Payable Amount</dt>
-            <dd>
+            <dd className="tabular-nums">
               {formatCurrency(preview.totalAmount)}
             </dd>
           </div>
-
         </dl>
       )}
 
-      <Button
-        variant="primary"
-        size="lg"
-        className="w-full"
-        disabled={
-          disabled ||
-          previewLoading ||
-          !preview ||
-          placingOrder
-        }
-        isLoading={placingOrder}
-        onClick={onPlaceOrder}
-      >
-        Place order
-      </Button>
+      <div className="space-y-2.5">
+        <Button
+          variant="primary"
+          size="lg"
+          className="min-h-[52px] w-full"
+          disabled={
+            disabled || previewLoading || !preview || placingOrder
+          }
+          isLoading={placingOrder}
+          onClick={onPlaceOrder}
+        >
+          {paymentMethod === "razorpay" ? "Pay & place order" : "Place order"}
+        </Button>
 
+        <p className="flex items-center justify-center gap-2 text-[14px] text-muted">
+          <Lock className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
+          <span>Secure payment by Razorpay</span>
+        </p>
+      </div>
     </div>
   );
 }

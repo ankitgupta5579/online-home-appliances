@@ -8,33 +8,35 @@ export default function CartItem({ item, onUpdateQuantity, onRemove }) {
 
   return (
     <div className="flex flex-col gap-4 rounded-[12px] border border-bone bg-surface p-4 sm:flex-row sm:items-center">
-      <Link to={`/products/${item._id}`} className="w-full shrink-0 sm:w-28">
+      <Link to={`/products/${item._id}`} className="w-24 shrink-0 sm:w-28">
         <ProductImage
           src={item.image}
           alt={item.name}
-          aspectClass="aspect-square"
+          aspectClass="aspect-[4/5]"
           paddingClass="p-2"
+          width={112}
+          height={140}
           size="sm"
-          className="rounded-[8px]"
+          className="rounded-[8px] border border-bone/60"
         />
       </Link>
 
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted">
-          {item.brand} · {item.category}
+        <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-gold-text">
+          {item.brand}{item.category ? ` · ${item.category}` : ""}
         </p>
         <Link
           to={`/products/${item._id}`}
-          className="mt-0.5 block text-sm font-semibold text-ink hover:text-primary"
+          className="mt-1 block text-[17px] font-semibold leading-snug text-ink hover:text-navy"
         >
           {item.name}
         </Link>
-        <div className="mt-1.5 flex items-baseline gap-2">
-          <span className="text-sm font-bold text-ink">
+        <div className="mt-1.5 flex items-baseline gap-2.5">
+          <span className="font-sans text-[18px] font-bold text-ink tabular-nums">
             {formatCurrency(item.price)}
           </span>
           {item.originalPrice > item.price && (
-            <span className="text-xs text-muted line-through">
+            <span className="text-[15px] text-muted line-through tabular-nums">
               {formatCurrency(item.originalPrice)}
             </span>
           )}
@@ -66,16 +68,16 @@ export default function CartItem({ item, onUpdateQuantity, onRemove }) {
         </div>
 
         <div className="text-right">
-          <p className="text-sm font-bold text-ink">
+          <p className="font-sans text-[18px] font-bold text-ink tabular-nums">
             {formatCurrency(item.price * item.quantity)}
           </p>
           <button
             type="button"
             onClick={() => onRemove(item._id)}
             aria-label={`Remove ${item.name} from cart`}
-            className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-sale hover:underline cursor-pointer"
+            className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 px-2 text-[14px] font-medium text-sale hover:underline cursor-pointer"
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
             Remove
           </button>
         </div>

@@ -44,6 +44,8 @@ export default function ProductGallery({
             category={category}
             aspectClass="aspect-square sm:aspect-[4/3]"
             paddingClass="p-6 sm:p-8"
+            width={720}
+            height={540}
             priority
           />
         </div>
@@ -53,7 +55,7 @@ export default function ProductGallery({
           type="button"
           onClick={() => setZoomed((z) => !z)}
           aria-label={zoomed ? "Zoom out image" : "Zoom in image"}
-          className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-[8px] border border-bone bg-surface/90 text-ink shadow-sm hover:bg-surface cursor-pointer"
+          className="absolute bottom-3 right-3 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-bone bg-surface/95 text-ink shadow-sm hover:border-gold hover:bg-surface cursor-pointer"
         >
           {zoomed ? (
             <ZoomOut className="h-4 w-4" />
@@ -86,6 +88,8 @@ export default function ProductGallery({
                 alt={`${productName} thumbnail ${idx + 1}`}
                 aspectClass="aspect-square"
                 paddingClass="p-1.5"
+                width={80}
+                height={80}
                 size="sm"
               />
             </button>

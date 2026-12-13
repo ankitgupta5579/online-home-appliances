@@ -541,7 +541,7 @@ export default function Checkout() {
         },
 
         theme: {
-          color: "#8B6B4A"
+          color: "#111A2C"
         }
       };
 
@@ -610,13 +610,12 @@ export default function Checkout() {
       {/* PAGE HEADING */}
 
       <div className="mb-8 border-b border-bone pb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted">
-          Secure Checkout
-        </p>
-
-        <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
+        <h1 className="font-serif text-[clamp(2rem,3.8vw,3rem)] font-semibold leading-[1.1] text-ink">
           Delivery & Payment
         </h1>
+        <p className="mt-2 text-[15px] text-muted">
+          Confirm your delivery address and choose your payment method.
+        </p>
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12">
@@ -825,7 +824,7 @@ export default function Checkout() {
                     type="button"
                     onClick={handleRemoveCoupon}
                     disabled={couponLoading}
-                    className="text-sm font-semibold text-red-600 hover:text-red-700 disabled:opacity-50"
+                    className="min-h-[44px] px-2 text-[14px] font-semibold text-sale hover:underline disabled:opacity-50 cursor-pointer"
                   >
                     {couponLoading ? "Removing..." : "Remove"}
                   </button>
@@ -850,7 +849,8 @@ export default function Checkout() {
                         }
                       }}
                       placeholder="Enter coupon code"
-                      className="min-w-0 flex-1 rounded-lg border border-bone bg-bg px-3 py-2 text-sm text-ink outline-none focus:border-primary"
+                      aria-label="Coupon code"
+                      className="h-11 min-w-0 flex-1 rounded-lg border border-bone bg-cream px-3 text-[15px] text-ink placeholder:text-muted focus:border-gold focus:bg-surface focus:outline-none"
                     />
 
                     <button
@@ -859,14 +859,14 @@ export default function Checkout() {
                       disabled={
                         couponLoading || !couponInput.trim()
                       }
-                      className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="min-h-[44px] rounded-lg bg-navy px-4 py-2 text-[14px] font-semibold text-ivory transition hover:bg-gold hover:text-navy disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     >
                       {couponLoading ? "Applying..." : "Apply"}
                     </button>
                   </div>
 
                   {couponError && (
-                    <p className="mt-2 text-xs text-red-600">
+                    <p role="alert" className="mt-2 text-[14px] font-medium text-sale">
                       {couponError}
                     </p>
                   )}
@@ -882,6 +882,7 @@ export default function Checkout() {
               previewLoading={previewLoading}
               onPlaceOrder={handlePlaceOrder}
               placingOrder={placingOrder}
+              paymentMethod={paymentMethod}
               disabled={
                 !selectedAddressId ||
                 addressLoading ||

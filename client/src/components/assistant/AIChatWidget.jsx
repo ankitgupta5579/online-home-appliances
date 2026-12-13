@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Send, X, RefreshCw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 
@@ -19,6 +20,8 @@ const SUGGESTED_PROMPTS = [
 ];
 
 export default function AIChatWidget() {
+  const { pathname } = useLocation();
+  const isProductDetailPage = pathname.startsWith("/products/");
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -144,7 +147,13 @@ export default function AIChatWidget() {
   }
 
   return (
-    <div className="fixed bottom-20 right-4 z-40 lg:bottom-6 lg:right-6">
+    <div
+      className={`fixed right-4 z-40 lg:bottom-6 lg:right-6 ${
+        isProductDetailPage
+          ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom))]"
+          : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))]"
+      }`}
+    >
       {isOpen ? (
         <div
           role="dialog"
