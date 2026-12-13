@@ -257,16 +257,8 @@ const getLayout = ({ content, preheader }) => {
 
           <!-- COMPACT EDITORIAL HEADER -->
           <tr>
-            <td align="center" style="background-color:${COLORS.navy};padding:22px 28px 20px;">
-              <div style="font-family:${FONT_STACK};font-size:18px;font-weight:600;letter-spacing:6px;line-height:22px;color:${COLORS.white};text-transform:uppercase;">
-                NIVAAS
-              </div>
-              <div style="width:32px;height:1px;background-color:${COLORS.gold};margin:9px auto 8px;font-size:0;line-height:0;">
-                &nbsp;
-              </div>
-              <div style="font-family:${FONT_STACK};font-size:9px;font-weight:600;letter-spacing:3px;line-height:12px;color:${COLORS.gold};text-transform:uppercase;">
-                HOME &amp; LIVING
-              </div>
+            <td align="center" style="background-color:${COLORS.white};padding:20px 28px 16px;border-bottom:2px solid ${COLORS.gold};">
+              <img src="https://nivaas-one.vercel.app/brand/logo-horizontal.png" width="180" alt="Nivaas" style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;width:180px;max-width:100%;height:auto;" />
             </td>
           </tr>
 

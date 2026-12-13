@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageSquare, Send, X, RefreshCw } from "lucide-react";
+import { Send, X, RefreshCw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 
 import { brand } from "../../config/brand";
@@ -139,14 +139,23 @@ export default function AIChatWidget() {
         >
           {/* Header */}
           <div className="flex items-center justify-between bg-primary px-4 py-3 text-bone">
-            <div>
-              <p className="font-serif text-base font-semibold text-surface">
-                {brand.assistantName}
-              </p>
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/brand/logo-mark.svg"
+                alt="Nivaas Assistant"
+                width={32}
+                height={32}
+                className="block h-8 w-8 shrink-0"
+              />
+              <div>
+                <p className="font-serif text-base font-semibold text-surface">
+                  {brand.assistantName}
+                </p>
 
-              <p className="text-[11px] text-bone/80">
-                Appliance guide & comparisons
-              </p>
+                <p className="text-[11px] text-bone/80">
+                  Appliance guide & comparisons
+                </p>
+              </div>
             </div>
 
             <button
@@ -344,7 +353,14 @@ export default function AIChatWidget() {
           aria-label={`Open ${brand.assistantName}`}
           className="flex h-12 cursor-pointer items-center gap-2.5 rounded-full border border-bone bg-primary px-4 text-sm font-medium text-surface shadow-md transition-colors hover:bg-primary-hover"
         >
-          <MessageSquare className="h-4 w-4 text-bone" />
+          <img
+            src="/brand/logo-mark.svg"
+            alt=""
+            width={24}
+            height={24}
+            className="block h-6 w-6 shrink-0"
+            aria-hidden="true"
+          />
           <span className="hidden sm:inline">
             {brand.assistantName}
           </span>

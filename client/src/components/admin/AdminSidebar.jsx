@@ -28,7 +28,13 @@ export default function AdminSidebar({ collapsed, mobileOpen, onCloseMobile }) {
       <div className="flex h-16 items-center justify-between border-b border-primary-hover px-4">
         <Link to="/admin" onClick={onCloseMobile} className="truncate">
           {collapsed && !isMobile ? (
-            <span className="font-serif text-xl font-semibold text-bone">N.</span>
+            <img
+              src="/brand/logo-mark.svg"
+              alt="Nivaas Admin"
+              width={32}
+              height={32}
+              className="block h-8 w-8 shrink-0"
+            />
           ) : (
             <div className="flex items-center gap-2">
               <Logo tone="light" size="compact" />

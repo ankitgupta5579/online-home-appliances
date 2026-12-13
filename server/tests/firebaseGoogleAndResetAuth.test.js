@@ -245,12 +245,14 @@ test("Firebase Google Sign-In validation, user creation/linking, and Forgot/Rese
 });
 
 test("emailService uses Resend HTTPS API when RESEND_API_KEY is configured", async () => {
+  const prevBrevoKey = process.env.BREVO_API_KEY;
   const prevKey = process.env.RESEND_API_KEY;
   const prevResendFrom = process.env.RESEND_FROM;
   const originalFetch = global.fetch;
 
   let fetchCall = null;
   try {
+    delete process.env.BREVO_API_KEY;
     process.env.RESEND_API_KEY = "re_test_mock_key";
     delete process.env.RESEND_FROM;
 
@@ -282,6 +284,8 @@ test("emailService uses Resend HTTPS API when RESEND_API_KEY is configured", asy
     assert.match(parsedBody.from, /onboarding@resend\.dev/i);
   } finally {
     global.fetch = originalFetch;
+    if (prevBrevoKey === undefined) delete process.env.BREVO_API_KEY;
+    else process.env.BREVO_API_KEY = prevBrevoKey;
     if (prevKey === undefined) delete process.env.RESEND_API_KEY;
     else process.env.RESEND_API_KEY = prevKey;
     if (prevResendFrom === undefined) delete process.env.RESEND_FROM;

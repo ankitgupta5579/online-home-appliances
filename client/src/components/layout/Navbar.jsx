@@ -11,7 +11,6 @@ import {
   ChevronDown,
   X,
 } from "lucide-react";
-import Logo from "../common/Logo";
 import { useAuth } from "../../hooks/useAuth";
 import { useCart } from "../../hooks/useCart";
 import { useWishlist } from "../../hooks/useWishlist";
@@ -99,8 +98,24 @@ export default function Navbar({ onOpenMobileMenu }) {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <Link to="/" aria-label="Nivaas home" className="shrink-0 py-1">
-            <Logo size="compact" />
+          <Link
+            to="/"
+            aria-label="Nivaas home"
+            className="inline-flex shrink-0 items-center gap-2.5 py-0.5"
+          >
+            <img
+              src="/brand/logo-mark.svg"
+              alt="Nivaas home"
+              width={38}
+              height={38}
+              className="block h-[38px] w-[38px] shrink-0"
+            />
+            <span
+              className="hidden font-serif text-[20px] font-semibold uppercase tracking-[0.28em] leading-none text-[#111A2C] select-none sm:inline"
+              aria-hidden="true"
+            >
+              NIVAAS
+            </span>
           </Link>
         </div>
 

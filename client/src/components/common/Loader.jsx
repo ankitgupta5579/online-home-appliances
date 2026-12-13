@@ -78,6 +78,13 @@ export function PageFallback({ label = "Loading NIVAAS" }) {
       aria-label={label}
     >
       <div className="mb-6 flex items-center gap-3">
+        <img
+          src="/brand/logo-mark.svg"
+          alt="Nivaas"
+          width={56}
+          height={56}
+          className="block h-14 w-14 shrink-0"
+        />
         <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">
           NIVAAS
         </span>
@@ -109,6 +116,13 @@ export function AdminFallback() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Loading admin panel">
       <div className="flex items-center gap-3">
+        <img
+          src="/brand/logo-mark.svg"
+          alt="Nivaas Admin"
+          width={56}
+          height={56}
+          className="block h-14 w-14 shrink-0"
+        />
         <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-muted">
           NIVAAS ADMIN
         </span>

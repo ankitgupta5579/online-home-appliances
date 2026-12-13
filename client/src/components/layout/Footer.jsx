@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import Logo from "../common/Logo";
 import { brand } from "../../config/brand";
 import { Mail, Phone } from "lucide-react";
 
@@ -12,8 +11,14 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
           <div className="space-y-4">
-            <Link to="/" aria-label={brand.name}>
-              <Logo tone="light" size="large" />
+            <Link to="/" aria-label={brand.name} className="inline-block">
+              <img
+                src="/brand/logo-horizontal-dark.svg"
+                alt="Nivaas"
+                width={209}
+                height={56}
+                className="block h-14 w-auto"
+              />
             </Link>
             <p className="text-xs uppercase tracking-[0.14em] text-bone/70">
               {brand.descriptor}

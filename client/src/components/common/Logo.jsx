@@ -1,25 +1,47 @@
-import { brand } from "../../config/brand";
-
 /**
- * Text-only brand wordmark reading from src/config/brand.js.
- * @param {{ tone?: "dark" | "light", size?: "compact" | "large", className?: string }} props
+ * Brand logo component using the official Nivaas SVG brand assets.
+ * @param {{ tone?: "dark" | "light", size?: "compact" | "large", variant?: "mark" | "lockup", className?: string }} props
  */
-export default function Logo({ tone = "dark", size = "compact", className = "" }) {
-  const colorClass = tone === "light" ? "text-bone" : "text-primary";
-  const sizeClass =
-    size === "large"
-      ? "text-3xl sm:text-[34px] tracking-[0.02em]"
-      : "text-2xl tracking-[0.02em]";
+export default function Logo({
+  tone = "dark",
+  size = "compact",
+  variant,
+  className = "",
+}) {
+  const resolvedVariant = variant || (size === "large" ? "mark" : "lockup");
+
+  if (resolvedVariant === "mark") {
+    const dim = size === "large" ? 56 : 36;
+    const sizeClass = size === "large" ? "h-14 w-14" : "h-9 w-9";
+    return (
+      <img
+        src="/brand/logo-mark.svg"
+        alt="Nivaas"
+        width={dim}
+        height={dim}
+        className={`inline-block shrink-0 ${sizeClass} ${className}`}
+      />
+    );
+  }
+
+  const colorClass = tone === "light" ? "text-bone" : "text-[#111A2C]";
 
   return (
     <span
-      className={`inline-flex items-baseline font-serif font-semibold leading-none select-none ${colorClass} ${sizeClass} ${className}`}
+      className={`inline-flex items-center gap-2.5 select-none ${className}`}
     >
-      <span>{brand.name}</span>
-      <span
-        className="ml-0.5 inline-block h-1.5 w-1.5 rounded-full bg-accent"
-        aria-hidden="true"
+      <img
+        src="/brand/logo-mark.svg"
+        alt="Nivaas"
+        width={30}
+        height={30}
+        className="block h-[30px] w-[30px] shrink-0"
       />
+      <span
+        className={`font-serif text-lg font-semibold uppercase tracking-[0.24em] leading-none ${colorClass}`}
+      >
+        NIVAAS
+      </span>
     </span>
   );
 }
