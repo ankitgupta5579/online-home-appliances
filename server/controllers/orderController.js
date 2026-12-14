@@ -4,6 +4,7 @@ const {
   generateOrderInvoicePdf,
   getInvoiceFilename,
 } = require("../services/invoiceService");
+const { clearStoreCache } = require("../utils/storeCache");
 const mongoose = require("mongoose");
 const crypto = require("crypto");
 
@@ -313,10 +314,13 @@ const createOrder = async (req, res) => {
       createdOrder = order;
     });
 
-    // COD ORDER CONFIRMATION EMAIL
-    // This runs only after the database transaction commits.
+    clearStoreCache();
+
+    // COD ORDER CONFIRMATION EMAIL (non-blocking after DB commit)
     if (createdOrder.paymentMethod === "COD") {
-      await notifyOrderCustomer(createdOrder._id, "ORDER_CONFIRMED");
+      void notifyOrderCustomer(createdOrder._id, "ORDER_CONFIRMED").catch((err) =>
+        console.error("Background ORDER_CONFIRMED email error:", err.message)
+      );
     }
 
     return res.status(201).json({
@@ -477,7 +481,10 @@ const cancelOrder = async (req, res) => {
       cancelledOrder = order;
     });
 
-    await notifyOrderCustomer(cancelledOrder._id, "CANCELLED");
+    clearStoreCache();
+    void notifyOrderCustomer(cancelledOrder._id, "CANCELLED").catch((err) =>
+      console.error("Background CANCELLED email error:", err.message)
+    );
 
     return res.status(200).json({
       message: "Order cancelled, stock restored and coupon released",
@@ -795,9 +802,12 @@ const updateOrderStatus = async (req, res) => {
       CANCELLED: "CANCELLED"
     };
 
+    clearStoreCache();
     const emailEvent = STATUS_TO_EMAIL_EVENT[orderStatus];
     if (emailEvent) {
-      await notifyOrderCustomer(updatedOrder._id, emailEvent);
+      void notifyOrderCustomer(updatedOrder._id, emailEvent).catch((err) =>
+        console.error("Background status email error:", err.message)
+      );
     }
 
     return res.status(200).json({
@@ -874,7 +884,10 @@ const markCodOrderAsPaid = async (req, res) => {
       updatedOrder = order;
     });
 
-    await notifyOrderCustomer(updatedOrder._id, "PAYMENT_RECEIVED");
+    clearStoreCache();
+    void notifyOrderCustomer(updatedOrder._id, "PAYMENT_RECEIVED").catch((err) =>
+      console.error("Background payment email error:", err.message)
+    );
 
     return res.status(200).json({
       message: "COD payment marked as paid successfully",

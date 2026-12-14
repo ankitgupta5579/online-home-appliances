@@ -1,6 +1,11 @@
 const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Category = require("../models/Category");
+const {
+    getCached,
+    setCached,
+    clearStoreCache
+} = require("../utils/storeCache");
 
 // Generate URL-friendly slug
 const generateSlug = (name) => {
@@ -35,7 +40,9 @@ const resolveCategoryIds = async (categoryInput) => {
         const categories = await Category.find({
             isActive: true,
             $or: orClauses
-        }).select("_id");
+        })
+            .select("_id")
+            .lean();
 
         categories.forEach((cat) => matchedIds.push(cat._id));
     }
@@ -213,6 +220,7 @@ const createProduct = async (req, res) => {
         });
 
         await product.populate("category", "name slug");
+        clearStoreCache();
 
         return res.status(201).json({
             message: "Product created successfully",
@@ -383,22 +391,34 @@ const getAllProducts = async (req, res) => {
             sortOption = { numReviews: -1, rating: -1, createdAt: -1 };
         }
 
-        const [totalProducts, products, availableBrands] = await Promise.all([
+        const cachedBrands = getCached("availableBrands");
+        const [totalProducts, products, rawBrands] = await Promise.all([
             Product.countDocuments(filter),
             Product.find(filter)
+                .select("-description -__v")
                 .populate("category", "name slug")
                 .sort(sortOption)
                 .skip((currentPage - 1) * pageSize)
-                .limit(pageSize),
-            Product.distinct("brand", { isActive: true })
+                .limit(pageSize)
+                .lean(),
+            cachedBrands
+                ? Promise.resolve(cachedBrands)
+                : Product.distinct("brand", { isActive: true })
         ]);
+
+        const availableBrands = Array.isArray(rawBrands)
+            ? rawBrands.filter(Boolean).sort()
+            : [];
+        if (!cachedBrands) {
+            setCached("availableBrands", availableBrands, 60 * 1000);
+        }
 
         return res.status(200).json({
             message: "Products fetched successfully",
             currentPage,
             totalPages: Math.max(1, Math.ceil(totalProducts / pageSize)),
             totalProducts,
-            availableBrands: availableBrands.filter(Boolean).sort(),
+            availableBrands,
             products
         });
 
@@ -415,35 +435,51 @@ const getAllProducts = async (req, res) => {
 // GET FEATURED & STOREFRONT HOME PRODUCTS (Public)
 const getFeaturedProducts = async (req, res) => {
     try {
+        const cachedPayload = getCached("featuredProducts");
+        if (cachedPayload) {
+            return res.status(200).json(cachedPayload);
+        }
+
+        const cardSelect = "-description -__v";
         const [featured, bestSellers, trending, offers, recommended] = await Promise.all([
             Product.find({ isActive: true, isFeatured: true })
+                .select(cardSelect)
                 .populate("category", "name slug")
                 .sort({ createdAt: -1 })
-                .limit(8),
+                .limit(8)
+                .lean(),
             Product.find({ isActive: true })
+                .select(cardSelect)
                 .populate("category", "name slug")
                 .sort({ numReviews: -1, rating: -1, createdAt: -1 })
-                .limit(4),
+                .limit(4)
+                .lean(),
             Product.find({ isActive: true })
+                .select(cardSelect)
                 .populate("category", "name slug")
                 .sort({ createdAt: -1 })
-                .limit(8),
+                .limit(8)
+                .lean(),
             Product.find({
                 isActive: true,
                 $expr: { $gt: ["$originalPrice", "$price"] }
             })
+                .select(cardSelect)
                 .populate("category", "name slug")
                 .sort({ createdAt: -1 })
-                .limit(4),
+                .limit(4)
+                .lean(),
             Product.find({ isActive: true })
+                .select(cardSelect)
                 .populate("category", "name slug")
                 .sort({ rating: -1, numReviews: -1 })
-                .limit(4),
+                .limit(4)
+                .lean(),
         ]);
 
         const products = featured.length > 0 ? featured : trending;
 
-        return res.status(200).json({
+        const payload = {
             message: "Featured products fetched successfully",
             totalProducts: products.length,
             products,
@@ -452,7 +488,11 @@ const getFeaturedProducts = async (req, res) => {
             trending,
             offers,
             recommended
-        });
+        };
+
+        setCached("featuredProducts", payload, 60 * 1000);
+
+        return res.status(200).json(payload);
 
     } catch (error) {
         console.error("Get Featured Products Error:", error);
@@ -481,7 +521,10 @@ const getProductById = async (req, res) => {
             query.isActive = true;
         }
 
-        const product = await Product.findOne(query).populate("category", "name slug");
+        const product = await Product.findOne(query)
+            .select("-__v")
+            .populate("category", "name slug")
+            .lean();
 
         if (!product) {
             return res.status(404).json({
@@ -495,9 +538,11 @@ const getProductById = async (req, res) => {
                 category: product.category._id,
                 isActive: true
             })
+                .select("-description -__v")
                 .populate("category", "name slug")
                 .sort({ rating: -1, createdAt: -1 })
                 .limit(4)
+                .lean()
             : [];
 
         return res.status(200).json({
@@ -647,6 +692,7 @@ const updateProduct = async (req, res) => {
 
         await product.save();
         await product.populate("category", "name slug");
+        clearStoreCache();
 
         return res.status(200).json({
             message: "Product updated successfully",
@@ -698,6 +744,7 @@ const deleteProduct = async (req, res) => {
         product.isActive = false;
 
         await product.save();
+        clearStoreCache();
 
         return res.status(200).json({
             message: "Product deactivated successfully"

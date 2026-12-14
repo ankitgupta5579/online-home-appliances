@@ -4,6 +4,7 @@ const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
 const multer = require("multer");
+const zlib = require("zlib");
 const connectDB = require("./config/db");
 const { verifyCsrf } = require("./middleware/csrfMiddleware");
 const { startOrderCleanupScheduler } = require("./services/orderCleanupService");
@@ -67,6 +68,46 @@ app.use("/api/webhooks", webhookRoutes);
 app.use(cookieParser());
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true, limit: "1mb" }));
+
+// Lightweight gzip compression for JSON API responses >= 1 KB
+app.use((req, res, next) => {
+    const acceptEncoding = String(req.headers["accept-encoding"] || "");
+    if (!/\bgzip\b/i.test(acceptEncoding)) {
+        return next();
+    }
+
+    const originalJson = res.json.bind(res);
+    res.json = (body) => {
+        if (res.headersSent || res.getHeader("Content-Encoding")) {
+            return originalJson(body);
+        }
+
+        const serialized = JSON.stringify(body);
+        if (typeof serialized !== "string" || serialized.length < 1024) {
+            return originalJson(body);
+        }
+
+        return zlib.gzip(Buffer.from(serialized), (err, compressed) => {
+            if (err || res.headersSent) {
+                return originalJson(body);
+            }
+            res.setHeader("Content-Encoding", "gzip");
+            res.setHeader("Vary", "Accept-Encoding");
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
+            return res.send(compressed);
+        });
+    };
+
+    return next();
+});
+
+// Health check endpoint (zero-DB fast probe for uptime monitors / cold-start checks)
+app.get("/api/health", (req, res) => {
+    return res.status(200).json({
+        ok: true,
+        uptime: Math.round(process.uptime())
+    });
+});
 
 // Double-submit CSRF protection for cookie-authenticated API mutations
 app.use("/api", verifyCsrf);

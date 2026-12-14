@@ -34,8 +34,14 @@ const protect = async (req, res, next) => {
             process.env.JWT_SECRET
         );
 
-        // Find user from database
-        const user = await User.findById(decoded.id).select("-password");
+        // Find user from database (use lean object on real Mongoose queries)
+        const userQuery = User.findById(decoded.id).select(
+            "name email phone role isActive tokenVersion createdAt"
+        );
+        const user =
+            userQuery && typeof userQuery.lean === "function"
+                ? await userQuery.lean()
+                : await userQuery;
 
         if (!user) {
             return res.status(401).json({
@@ -93,7 +99,13 @@ const optionalProtect = async (req, res, next) => {
         }
 
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(decoded.id).select("-password");
+        const userQuery = User.findById(decoded.id).select(
+            "name email phone role isActive tokenVersion createdAt"
+        );
+        const user =
+            userQuery && typeof userQuery.lean === "function"
+                ? await userQuery.lean()
+                : await userQuery;
 
         if (
             user &&

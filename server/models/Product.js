@@ -134,6 +134,10 @@ productSchema.index({ sku: 1 }, { unique: true, sparse: true });
 productSchema.index({ modelNumber: 1 });
 productSchema.index({ isFeatured: 1 });
 productSchema.index({ isActive: 1, createdAt: -1 });
+productSchema.index({ isActive: 1, numReviews: -1, rating: -1, createdAt: -1 });
+productSchema.index({ isActive: 1, price: 1 });
+productSchema.index({ isActive: 1, rating: -1 });
+productSchema.index({ isActive: 1, isFeatured: 1, createdAt: -1 });
 
 const Product = mongoose.model("Product", productSchema);
 

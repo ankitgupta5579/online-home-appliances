@@ -131,7 +131,7 @@ const registerUser = async (req, res) => {
         const token = signAuthToken(user);
         const csrfToken = setAuthCookies(res, token);
 
-        await notifyAuthEvent(req, user, "REGISTER", "email");
+        void notifyAuthEvent(req, user, "REGISTER", "email");
 
         return res.status(201).json({
             message: "Registration successful",
@@ -212,7 +212,7 @@ const loginUser = async (req, res) => {
         const token = signAuthToken(user);
         const csrfToken = setAuthCookies(res, token);
 
-        await notifyAuthEvent(req, user, "LOGIN", "email");
+        void notifyAuthEvent(req, user, "LOGIN", "email");
 
         return res.status(200).json({
             message: "Login successful",
@@ -309,7 +309,7 @@ const googleLogin = async (req, res) => {
         const token = signAuthToken(user);
         const csrfToken = setAuthCookies(res, token);
 
-        await notifyAuthEvent(
+        void notifyAuthEvent(
             req,
             user,
             isNewUser ? "REGISTER" : "LOGIN",

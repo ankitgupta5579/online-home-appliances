@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Product = require("../models/Product");
 const Category = require("../models/Category");
 const cloudinaryService = require("../services/cloudinaryService");
+const { clearStoreCache } = require("../utils/storeCache");
 const {
   resolveUploadFolder,
   formatSafeCloudinaryError,
@@ -327,6 +328,10 @@ const bulkUploadImages = async (req, res) => {
           imageCount: productDoc.images.length,
         });
       }
+    }
+
+    if (updatedCategory || updatedProducts.length > 0) {
+      clearStoreCache();
     }
 
     const failedCount = fileResults.length - verifiedUploads.length;

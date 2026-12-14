@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Review = require("../models/Review");
 const Product = require("../models/Product");
 const Order = require("../models/Order");
+const { clearStoreCache } = require("../utils/storeCache");
 
 const recalculateProductRating = async (productId) => {
     const ratingStats = await Review.aggregate([
@@ -29,6 +30,7 @@ const recalculateProductRating = async (productId) => {
         rating,
         numReviews,
     });
+    clearStoreCache();
 
     return { rating, numReviews };
 };
@@ -51,7 +53,8 @@ const getProductReviews = async (req, res) => {
             status: "approved",
             })
             .populate("user", "name")
-            .sort({ createdAt: -1 });
+            .sort({ createdAt: -1 })
+            .lean();
 
         const totalReviews = reviews.length;
 

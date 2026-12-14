@@ -2,6 +2,11 @@
 const mongoose = require("mongoose");
 const Category = require("../models/Category");
 const Product = require("../models/Product");
+const {
+    getCached,
+    setCached,
+    clearStoreCache
+} = require("../utils/storeCache");
 
 // Generate URL-friendly slug
 const generateSlug = (name) => {
@@ -52,6 +57,8 @@ const createCategory = async (req, res) => {
             image
         });
 
+        clearStoreCache();
+
         return res.status(201).json({
             message: "Category created successfully",
             category
@@ -82,6 +89,11 @@ const createCategory = async (req, res) => {
 // GET ALL ACTIVE CATEGORIES (Public)
 const getAllCategories = async (req, res) => {
     try {
+        const cachedCategories = getCached("categories");
+        if (cachedCategories) {
+            return res.status(200).json(cachedCategories);
+        }
+
         const categories = await Category.aggregate([
             { $match: { isActive: true } },
             {
@@ -115,11 +127,15 @@ const getAllCategories = async (req, res) => {
             { $sort: { name: 1 } }
         ]);
 
-        return res.status(200).json({
+        const payload = {
             message: "Categories fetched successfully",
             totalCategories: categories.length,
             categories
-        });
+        };
+
+        setCached("categories", payload, 60 * 1000);
+
+        return res.status(200).json(payload);
 
     } catch (error) {
         console.error("Get Categories Error:", error);
@@ -215,6 +231,7 @@ const updateCategory = async (req, res) => {
         }
 
         await category.save();
+        clearStoreCache();
 
         return res.status(200).json({
             message: "Category updated successfully",
@@ -276,6 +293,7 @@ const deleteCategory = async (req, res) => {
         category.isActive = false;
 
         await category.save();
+        clearStoreCache();
 
         return res.status(200).json({
             message: "Category deactivated successfully"
