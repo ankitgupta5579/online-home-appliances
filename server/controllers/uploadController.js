@@ -330,8 +330,15 @@ const bulkUploadImages = async (req, res) => {
     }
 
     const failedCount = fileResults.length - verifiedUploads.length;
+    const allClientFailures =
+      verifiedUploads.length === 0 &&
+      fileResults.every(
+        (item) => item.error === "Mapped product was not found in MongoDB"
+      );
+    const statusCode =
+      verifiedUploads.length > 0 ? 200 : allClientFailures ? 404 : 502;
 
-    return res.status(verifiedUploads.length > 0 ? 200 : 502).json({
+    return res.status(statusCode).json({
       message:
         verifiedUploads.length === 0
           ? fileResults[0]?.error || "All uploads failed"

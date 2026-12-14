@@ -37,13 +37,24 @@ export default function Navbar({ onOpenMobileMenu }) {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [showCategoryNav, setShowCategoryNav] = useState(true);
 
   const searchRef = useRef(null);
   const accountRef = useRef(null);
+  const lastScrollYRef = useRef(0);
 
   useEffect(() => {
     const onScroll = () => {
-      setIsScrolled(window.scrollY > 4);
+      const currentY = window.scrollY;
+      setIsScrolled(currentY > 4);
+
+      if (currentY <= 40) {
+        setShowCategoryNav(true);
+      } else if (Math.abs(currentY - lastScrollYRef.current) > 6) {
+        setShowCategoryNav(currentY < lastScrollYRef.current);
+      }
+
+      lastScrollYRef.current = currentY;
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -102,7 +113,8 @@ export default function Navbar({ onOpenMobileMenu }) {
         isScrolled ? "shadow-[0_1px_12px_rgba(16,32,45,0.06)]" : ""
       }`}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="relative z-10 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -290,12 +302,12 @@ export default function Navbar({ onOpenMobileMenu }) {
                   )}
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       setShowAccountMenu(false);
+                      await logout();
                       navigate("/", { replace: true });
-                      logout();
                     }}
-                    className="flex w-full items-center gap-2 border-t border-border px-4 py-2.5 text-left text-[15px] text-sale hover:bg-surface-alt cursor-pointer"
+                    className="flex min-h-[44px] w-full items-center gap-2 border-t border-border px-4 py-2.5 text-left text-[15px] text-sale hover:bg-surface-alt cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" />
                     Sign out
@@ -331,28 +343,49 @@ export default function Navbar({ onOpenMobileMenu }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search appliances or brands..."
             aria-label="Search appliances"
-            className="h-11 w-full rounded-[10px] border border-border bg-white pl-9 pr-3 text-[15px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+            className="h-11 w-full rounded-[10px] border border-border bg-white pl-9 pr-11 text-[15px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label="Clear search"
+              className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-muted hover:text-ink cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </form>
       </div>
+      </div>
 
-      {/* Desktop Category Sub-Nav */}
-      <nav
-        aria-label="Primary categories"
-        className="hidden border-t border-border bg-white lg:block"
+      {/* Desktop Category Sub-Nav (slides away on scroll down, returns on scroll up) */}
+      <div
+        className={`hidden overflow-hidden transition-[grid-template-rows,transform,opacity] duration-200 ease-out motion-reduce:transition-none lg:grid ${
+          showCategoryNav
+            ? "grid-rows-[1fr] translate-y-0 opacity-100"
+            : "pointer-events-none grid-rows-[0fr] -translate-y-full opacity-0"
+        }`}
       >
-        <div className="mx-auto flex max-w-7xl items-center gap-6 px-6 py-2.5 text-[16px]">
-          {QUICK_NAV.map((item) => (
-            <Link
-              key={item.label}
-              to={item.to}
-              className="whitespace-nowrap font-medium text-muted transition-colors hover:text-primary"
-            >
-              {item.label}
-            </Link>
-          ))}
+        <div className="overflow-hidden">
+          <nav
+            aria-label="Primary categories"
+            className="border-t border-border bg-white"
+          >
+            <div className="mx-auto flex max-w-7xl items-center gap-6 px-6 py-2.5 text-[16px]">
+              {QUICK_NAV.map((item) => (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  className="whitespace-nowrap font-medium text-muted transition-colors hover:text-primary"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </nav>
         </div>
-      </nav>
+      </div>
     </header>
   );
 }

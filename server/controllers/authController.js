@@ -3,7 +3,7 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const firebaseAdmin = require("../config/firebaseAdmin");
-const { sendPasswordResetEmail } = require("../services/emailService");
+const emailService = require("../services/emailService");
 const {
     setAuthCookies,
     ensureCsrfCookie,
@@ -51,13 +51,13 @@ const getPrimaryClientOrigin = (req) => {
         return httpsOrigin;
     }
 
-    return configured[0] || requestOrigin || "http://localhost:5173";
+    return configured[0] || "http://localhost:5173";
 };
 
 // Register a new user
 const registerUser = async (req, res) => {
     try {
-        const { name, email, password, phone } = req.body;
+        const { name, email, password, phone } = req.body || {};
 
         // Check required fields and types
         if (
@@ -131,6 +131,8 @@ const registerUser = async (req, res) => {
         const token = signAuthToken(user);
         const csrfToken = setAuthCookies(res, token);
 
+        await notifyAuthEvent(req, user, "REGISTER", "email");
+
         return res.status(201).json({
             message: "Registration successful",
             csrfToken,
@@ -161,7 +163,7 @@ const registerUser = async (req, res) => {
 // Login an existing user
 const loginUser = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body || {};
 
         if (
             typeof email !== "string" ||
@@ -209,6 +211,8 @@ const loginUser = async (req, res) => {
 
         const token = signAuthToken(user);
         const csrfToken = setAuthCookies(res, token);
+
+        await notifyAuthEvent(req, user, "LOGIN", "email");
 
         return res.status(200).json({
             message: "Login successful",
@@ -273,6 +277,7 @@ const googleLogin = async (req, res) => {
         let user = await User.findOne({
             $or: [{ firebaseUid: decoded.uid }, { email: normalizedEmail }]
         });
+        const isNewUser = !user;
 
         if (user) {
             if (user.isActive === false) {
@@ -303,6 +308,13 @@ const googleLogin = async (req, res) => {
 
         const token = signAuthToken(user);
         const csrfToken = setAuthCookies(res, token);
+
+        await notifyAuthEvent(
+            req,
+            user,
+            isNewUser ? "REGISTER" : "LOGIN",
+            "google"
+        );
 
         return res.status(200).json({
             message: "Google sign-in successful",
@@ -338,6 +350,32 @@ const getCsrfToken = async (req, res) => {
     return res.status(200).json({ csrfToken });
 };
 
+// Send registration or login confirmation email without blocking auth flows
+const notifyAuthEvent = async (req, user, type, method = "email") => {
+    if (!user || !user.email) return;
+
+    try {
+        const mailResult = await emailService.sendAuthNotificationEmail({
+            to: user.email,
+            name: user.name,
+            type,
+            method,
+            storefrontUrl: getPrimaryClientOrigin(req)
+        });
+
+        if (mailResult && mailResult.configured === false) {
+            console.warn(
+                `${type} confirmation email skipped: email provider is not configured.`
+            );
+        }
+    } catch (mailError) {
+        console.error(
+            `${type} confirmation email delivery failed:`,
+            mailError.message
+        );
+    }
+};
+
 // Request password reset (prevents user enumeration; never returns raw token)
 const forgotPassword = async (req, res) => {
     try {
@@ -368,7 +406,7 @@ const forgotPassword = async (req, res) => {
             )}`;
 
             try {
-                const mailResult = await sendPasswordResetEmail({
+                const mailResult = await emailService.sendPasswordResetEmail({
                     to: user.email,
                     name: user.name,
                     resetUrl

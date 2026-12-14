@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { Send, X, RefreshCw } from "lucide-react";
+import { Send, Sparkles, X, RefreshCw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 
 import { brand } from "../../config/brand";
@@ -26,6 +26,8 @@ export default function AIChatWidget() {
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [lastFailedText, setLastFailedText] = useState("");
+  const [isScrolledPast300, setIsScrolledPast300] = useState(false);
+  const [isLauncherExpandedByFocus, setIsLauncherExpandedByFocus] = useState(false);
 
   const [messages, setMessages] = useState(() =>
     createInitialMessages(brand.assistantGreeting)
@@ -90,6 +92,19 @@ export default function AIChatWidget() {
     };
   }, [isOpen]);
 
+  // Collapse desktop launcher pill after scrolling past 300px
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolledPast300(window.scrollY > 300);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const showDesktopLabel =
+    (pathname === "/" && !isScrolledPast300) || isLauncherExpandedByFocus;
+
   // Send customer message to Gemini backend (supports retrying failed turns without duplicating)
   async function submitPrompt(rawText, { failedUserId = null, errorId = null } = {}) {
     const text = rawText.trim();
@@ -138,12 +153,17 @@ export default function AIChatWidget() {
 
       setLastFailedText(text);
 
+      const errorMessage =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Could not reach the assistant right now.";
+
       commitMessages((prev) =>
         applyFailureState(prev, activeUserId, {
           id: nextId("e"),
           role: "error",
           failedUserId: activeUserId,
-          text: "Could not reach the assistant right now.",
+          text: errorMessage,
         })
       );
     } finally {
@@ -153,21 +173,22 @@ export default function AIChatWidget() {
 
   return (
     <div
-      className={`fixed z-40 ${
+      className={`fixed z-[34] ${
         isOpen
-          ? "inset-x-4 sm:inset-x-auto sm:right-6"
-          : "right-3 sm:right-6"
+          ? "inset-x-4 md:inset-x-auto md:right-6"
+          : "right-4 md:right-6"
       } ${
         isProductDetailPage
-          ? "bottom-[calc(9.5rem+env(safe-area-inset-bottom))] lg:bottom-6"
-          : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6"
+          ? "bottom-[calc(10.5rem+env(safe-area-inset-bottom))] md:bottom-6"
+          : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6"
       }`}
     >
       {isOpen ? (
         <div
           role="dialog"
+          aria-modal="true"
           aria-label={brand.assistantName}
-          className="ml-auto flex h-[min(460px,calc(100dvh-10.5rem))] w-full max-w-[370px] flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-lg sm:h-[470px] sm:w-[370px]"
+          className="ml-auto flex h-[min(460px,calc(100dvh-7.5rem))] w-full max-w-[370px] flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-lg sm:h-[470px] sm:w-[370px]"
         >
           {/* Header */}
           <div className="flex items-center justify-between bg-primary-deep px-4 py-3 text-white">
@@ -295,6 +316,23 @@ export default function AIChatWidget() {
                             {children}
                           </code>
                         ),
+
+                        pre: ({ children }) => (
+                          <pre className="my-2 overflow-x-auto rounded bg-bg p-2 text-[12px]">
+                            {children}
+                          </pre>
+                        ),
+
+                        a: ({ href, children }) => (
+                          <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-primary underline"
+                          >
+                            {children}
+                          </a>
+                        ),
                       }}
                     >
                       {msg.text}
@@ -311,9 +349,9 @@ export default function AIChatWidget() {
                           errorId: msg.id,
                         })
                       }
-                      className="mt-2 inline-flex cursor-pointer items-center gap-1 font-semibold underline"
+                      className="mt-2 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 px-2 font-semibold underline"
                     >
-                      <RefreshCw className="h-3 w-3" />
+                      <RefreshCw className="h-3.5 w-3.5" />
                       Retry
                     </button>
                   )}
@@ -360,6 +398,7 @@ export default function AIChatWidget() {
               id="assistant-prompt"
               name="assistantPrompt"
               rows={1}
+              maxLength={2000}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -370,7 +409,7 @@ export default function AIChatWidget() {
               }}
               placeholder="Ask about capacity, specs, offers..."
               aria-label="Ask Nivaas Assistant"
-              className="min-h-[44px] max-h-24 flex-1 resize-none rounded-[10px] border border-border bg-white px-3 py-2.5 text-[14px] leading-relaxed text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+              className="h-11 min-h-[44px] max-h-24 flex-1 resize-none overflow-y-auto rounded-[10px] border border-border bg-white px-3 py-2.5 text-[14px] leading-5 text-ink placeholder:text-muted focus:border-accent focus:outline-none"
             />
 
             <button
@@ -387,8 +426,16 @@ export default function AIChatWidget() {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          aria-label="Need help choosing? Open Nivaas Assistant"
-          className="flex h-11 w-11 min-h-[44px] cursor-pointer items-center justify-center gap-2.5 rounded-full border border-accent bg-primary p-0 text-[15px] font-medium text-white shadow-lg transition-all duration-200 hover:-translate-y-px hover:bg-primary-deep sm:min-h-[48px] sm:w-auto sm:px-4 sm:py-2"
+          onMouseEnter={() => setIsLauncherExpandedByFocus(true)}
+          onMouseLeave={() => setIsLauncherExpandedByFocus(false)}
+          onFocus={() => setIsLauncherExpandedByFocus(true)}
+          onBlur={() => setIsLauncherExpandedByFocus(false)}
+          aria-label="Ask Nivaas AI"
+          className={`flex h-14 w-14 min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-accent bg-primary p-0 text-[15px] font-medium text-white shadow-lg transition-all duration-200 hover:-translate-y-px hover:bg-primary-deep motion-reduce:transition-none ${
+            showDesktopLabel
+              ? "md:h-12 md:w-auto md:gap-2 md:px-4 md:py-2"
+              : "md:h-14 md:w-14 md:p-0"
+          }`}
         >
           <img
             src="/brand/logo-mark.svg"
@@ -398,8 +445,15 @@ export default function AIChatWidget() {
             className="block h-6 w-6 shrink-0"
             aria-hidden="true"
           />
-          <span className="hidden sm:inline">
-            Need help choosing?
+          <span
+            className={
+              showDesktopLabel
+                ? "hidden md:inline-flex md:items-center md:gap-1.5"
+                : "hidden"
+            }
+          >
+            <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+            <span>Ask Nivaas AI</span>
           </span>
         </button>
       )}

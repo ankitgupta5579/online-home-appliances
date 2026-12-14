@@ -288,6 +288,7 @@ export default function ProductDetails() {
         {/* Left Column: Gallery */}
         <div className="min-w-0 space-y-8 lg:col-span-6">
           <ProductGallery
+            key={product._id}
             images={product.images}
             productName={product.name}
           />
@@ -303,7 +304,7 @@ export default function ProductDetails() {
         </div>
 
         {/* Right Column: Sticky Buy Box */}
-        <div className="min-w-0 lg:sticky lg:top-28 lg:col-span-6">
+        <div className="min-w-0 lg:sticky lg:top-32 lg:col-span-6">
           <div className="space-y-6 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-8">
             {/* 1. Brand & Stock */}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -442,7 +443,7 @@ export default function ProductDetails() {
                   size="lg"
                   disabled={!inStock}
                   onClick={() => addItem(product, quantity)}
-                  className="min-h-[52px] flex-1 min-w-[170px]"
+                  className="order-3 min-h-[52px] w-full whitespace-nowrap sm:order-none sm:w-auto sm:flex-1 sm:min-w-[170px]"
                 >
                   <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                   {inStock ? "Add to cart" : "Out of stock"}
@@ -455,7 +456,7 @@ export default function ProductDetails() {
                   aria-label={
                     saved ? "Remove from wishlist" : "Add to wishlist"
                   }
-                  className="min-h-[52px] min-w-[52px]"
+                  className="ml-auto min-h-[52px] min-w-[52px] sm:ml-0"
                 >
                   <Heart
                     className={`h-5 w-5 ${
@@ -527,6 +528,7 @@ export default function ProductDetails() {
                 <div className="flex flex-1 gap-2">
                   <input
                     type="text"
+                    inputMode="numeric"
                     maxLength={6}
                     value={pincode}
                     onChange={(e) =>
@@ -571,12 +573,12 @@ export default function ProductDetails() {
           <div className="mt-5 overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
             <dl className="divide-y divide-border">
               <div className="grid grid-cols-2 gap-4 px-4 py-3 text-[15px]">
-                <dt className="font-medium text-muted">Brand</dt>
-                <dd className="font-medium text-ink">{product.brand}</dd>
+                <dt className="min-w-0 break-words font-medium text-muted">Brand</dt>
+                <dd className="min-w-0 break-words font-medium text-ink">{product.brand}</dd>
               </div>
               <div className="grid grid-cols-2 gap-4 px-4 py-3 text-[15px]">
-                <dt className="font-medium text-muted">Category</dt>
-                <dd className="font-medium text-ink">
+                <dt className="min-w-0 break-words font-medium text-muted">Category</dt>
+                <dd className="min-w-0 break-words font-medium text-ink">
                   {typeof product.category === "object"
                     ? product.category?.name
                     : product.category}
@@ -587,8 +589,8 @@ export default function ProductDetails() {
                   key={key}
                   className="grid grid-cols-2 gap-4 px-4 py-3 text-[15px]"
                 >
-                  <dt className="font-medium text-muted">{key}</dt>
-                  <dd className="font-medium text-ink">{val}</dd>
+                  <dt className="min-w-0 break-words font-medium text-muted">{key}</dt>
+                  <dd className="min-w-0 break-words font-medium text-ink">{val}</dd>
                 </div>
               ))}
             </dl>
@@ -658,7 +660,11 @@ export default function ProductDetails() {
               </div>
 
               <div>
+                <label htmlFor="review-title" className="sr-only">
+                  Review headline
+                </label>
                 <input
+                  id="review-title"
                   type="text"
                   {...register("title")}
                   placeholder="Headline for your experience"
@@ -672,7 +678,11 @@ export default function ProductDetails() {
               </div>
 
               <div>
+                <label htmlFor="review-comment" className="sr-only">
+                  Review comment
+                </label>
                 <textarea
+                  id="review-comment"
                   rows={3}
                   {...register("comment")}
                   placeholder="Share how this appliance performs in daily use..."
@@ -740,9 +750,9 @@ export default function ProductDetails() {
                       {formatDate(rev.createdAt)}
                     </span>
                   </div>
-                  <h4 className="mt-2 text-[17px] font-semibold text-ink">
+                  <p className="mt-2 text-[17px] font-semibold text-ink">
                     {rev.title}
-                  </h4>
+                  </p>
                   <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
                     {rev.comment}
                   </p>
@@ -762,13 +772,13 @@ export default function ProductDetails() {
       <div
         className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-[35] border-t border-border bg-white px-4 py-3 shadow-[0_-10px_30px_-15px_rgba(16,32,45,0.2)] lg:hidden"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-sans text-[22px] font-semibold leading-tight text-ink tabular-nums">
+            <p className="font-sans text-[20px] font-semibold leading-tight text-ink tabular-nums sm:text-[22px]">
               {formatCurrency(product.price)}
             </p>
             {savings > 0 && (
-              <p className="text-[14px] font-medium text-success tabular-nums">
+              <p className="truncate text-[14px] font-medium text-success tabular-nums">
                 You save {formatCurrency(savings)}
               </p>
             )}
@@ -779,9 +789,9 @@ export default function ProductDetails() {
             size="lg"
             disabled={!inStock}
             onClick={() => addItem(product, quantity)}
-            className="min-h-[48px] flex-1 max-w-[220px]"
+            className="min-h-[48px] shrink-0 whitespace-nowrap px-4 text-[14px] sm:flex-1 sm:max-w-[220px] sm:text-[15px]"
           >
-            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+            <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
             {inStock ? "Add to cart" : "Out of stock"}
           </Button>
         </div>

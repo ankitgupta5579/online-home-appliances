@@ -119,7 +119,7 @@ const createProduct = async (req, res) => {
             stockQuantity,
             isFeatured,
             isActive
-        } = req.body;
+        } = req.body || {};
 
         // Validate required fields
         if (
@@ -545,14 +545,20 @@ const updateProduct = async (req, res) => {
             product.category = resolvedCategoryId;
         }
 
-        if (req.body.name !== undefined) {
+        if (req.body?.name !== undefined) {
             if (typeof req.body.name !== "string" || !req.body.name.trim()) {
                 return res.status(400).json({
                     message: "Product name cannot be empty"
                 });
             }
+            const nextSlug = generateSlug(req.body.name);
+            if (!nextSlug) {
+                return res.status(400).json({
+                    message: "Product name must contain alphanumeric characters"
+                });
+            }
             product.name = req.body.name.trim();
-            product.slug = generateSlug(req.body.name);
+            product.slug = nextSlug;
         }
 
         if (req.body.brand !== undefined) {

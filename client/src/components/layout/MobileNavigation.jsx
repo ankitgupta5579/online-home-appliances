@@ -58,6 +58,9 @@ export default function MobileNavigation({ isDrawerOpen, onCloseDrawer }) {
       {/* Slide-in Drawer Menu */}
       {isDrawerOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation menu"
           className="fixed inset-0 z-50 flex bg-primary/45 backdrop-blur-[2px] lg:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) onCloseDrawer();

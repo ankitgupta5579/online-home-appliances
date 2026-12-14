@@ -15,15 +15,20 @@ const generateSlug = (name) => {
 // CREATE CATEGORY (Admin)
 const createCategory = async (req, res) => {
     try {
-        const { name, description, image } = req.body;
+        const { name, description, image } = req.body || {};
 
-        if (!name || !name.trim()) {
+        if (typeof name !== "string" || !name.trim()) {
             return res.status(400).json({
                 message: "Category name is required"
             });
         }
 
         const slug = generateSlug(name);
+        if (!slug) {
+            return res.status(400).json({
+                message: "Category name must contain alphanumeric characters"
+            });
+        }
 
         const existingCategory = await Category.findOne({
             $or: [
@@ -34,7 +39,9 @@ const createCategory = async (req, res) => {
 
         if (existingCategory) {
             return res.status(409).json({
-                message: "Category already exists"
+                message: existingCategory.isActive
+                    ? "Category already exists"
+                    : "A deactivated category with this name or slug already exists"
             });
         }
 
@@ -56,6 +63,12 @@ const createCategory = async (req, res) => {
         if (error.code === 11000) {
             return res.status(409).json({
                 message: "Category already exists"
+            });
+        }
+
+        if (error.name === "ValidationError") {
+            return res.status(400).json({
+                message: "Invalid category details"
             });
         }
 
@@ -159,7 +172,7 @@ const getCategoryById = async (req, res) => {
 const updateCategory = async (req, res) => {
     try {
         const { id } = req.params;
-        const { name, description, image } = req.body;
+        const { name, description, image } = req.body || {};
 
         if (!mongoose.isValidObjectId(id)) {
             return res.status(400).json({
@@ -182,8 +195,15 @@ const updateCategory = async (req, res) => {
                 });
             }
 
+            const nextSlug = generateSlug(name);
+            if (!nextSlug) {
+                return res.status(400).json({
+                    message: "Category name must contain alphanumeric characters"
+                });
+            }
+
             category.name = name.trim();
-            category.slug = generateSlug(name);
+            category.slug = nextSlug;
         }
 
         if (description !== undefined) {

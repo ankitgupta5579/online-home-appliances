@@ -8,7 +8,7 @@ const Order = require("../models/Order");
 
 const createPaymentOrder = async (req, res) => {
   try {
-    const { orderId } = req.body;
+    const { orderId } = req.body || {};
 
     if (!orderId || !mongoose.Types.ObjectId.isValid(orderId)) {
       return res.status(400).json({
@@ -49,9 +49,17 @@ const createPaymentOrder = async (req, res) => {
       });
     }
 
-    if (!order.razorpayOrderId) {
+    const amountInPaise = Math.round(Number(order.totalAmount || 0) * 100);
+    if (amountInPaise < 100) {
+      return res.status(400).json({
+        message: "Online payment requires an order total of at least ₹1"
+      });
+    }
+
+    let activeRazorpayOrderId = order.razorpayOrderId;
+    if (!activeRazorpayOrderId) {
       const razorpayOrder = await razorpay.orders.create({
-        amount: Math.round(order.totalAmount * 100),
+        amount: amountInPaise,
         currency: "INR",
         receipt: order.orderNumber,
         notes: {
@@ -60,15 +68,26 @@ const createPaymentOrder = async (req, res) => {
         }
       });
 
-      order.razorpayOrderId = razorpayOrder.id;
-      await order.save();
+      const updatedOrder = await Order.findOneAndUpdate(
+        {
+          _id: order._id,
+          $or: [{ razorpayOrderId: null }, { razorpayOrderId: { $exists: false } }]
+        },
+        { $set: { razorpayOrderId: razorpayOrder.id } },
+        { new: true }
+      );
+
+      activeRazorpayOrderId = updatedOrder
+        ? updatedOrder.razorpayOrderId
+        : (await Order.findById(order._id).select("razorpayOrderId"))?.razorpayOrderId ||
+          razorpayOrder.id;
     }
 
     return res.status(200).json({
       message: "Payment order created successfully",
       keyId: process.env.RAZORPAY_KEY_ID,
-      razorpayOrderId: order.razorpayOrderId,
-      amount: Math.round(order.totalAmount * 100),
+      razorpayOrderId: activeRazorpayOrderId,
+      amount: amountInPaise,
       currency: "INR",
       orderId: order._id
     });
@@ -88,7 +107,7 @@ const verifyPayment = async (req, res) => {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature
-    } = req.body;
+    } = req.body || {};
 
     if (
       !orderId ||
@@ -188,7 +207,9 @@ const verifyPayment = async (req, res) => {
 
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || "Payment verification failed"
+      message: error.statusCode
+        ? error.message || "Payment verification failed"
+        : "Payment verification failed"
     });
   }
 };

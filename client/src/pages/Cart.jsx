@@ -116,7 +116,7 @@ export default function Cart() {
             </div>
 
             <div className="min-w-0 lg:col-span-4">
-              <div className="sticky top-28">
+              <div className="sticky top-32">
                 <CartSummary
                   subtotal={subtotal}
                   productSavings={totalSavings}

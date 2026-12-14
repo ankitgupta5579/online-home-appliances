@@ -10,6 +10,12 @@ export default function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-bg text-ink">
+      <a
+        href="#admin-main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[10px] focus:border focus:border-accent focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <AdminSidebar
         collapsed={collapsed}
         mobileOpen={mobileOpen}
@@ -21,7 +27,7 @@ export default function AdminLayout() {
           onToggleCollapse={() => setCollapsed((c) => !c)}
           onOpenMobileSidebar={() => setMobileOpen(true)}
         />
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="admin-main-content" tabIndex={-1} className="flex-1 p-4 focus:outline-none sm:p-6 lg:p-8">
           <div className="mx-auto max-w-7xl">
             <Suspense fallback={<AdminFallback />}>
               <Outlet />

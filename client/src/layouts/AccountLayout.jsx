@@ -63,9 +63,9 @@ export default function AccountLayout() {
             })}
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
+                await logout();
                 navigate("/", { replace: true });
-                logout();
               }}
               className="flex min-h-[44px] shrink-0 items-center gap-3 rounded-[10px] border border-border bg-white px-3.5 py-2.5 text-[15px] font-medium text-sale transition-colors hover:bg-sale/5 cursor-pointer"
             >

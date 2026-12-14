@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Download, Eye, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 
@@ -157,13 +157,18 @@ export default function AdminOrders() {
     return () => clearTimeout(timer);
   }, [loadOrders]);
 
+  const detailsRequestIdRef = useRef(0);
+
   // FETCH COMPLETE ORDER DETAILS
   const handleViewOrder = async (orderId) => {
+    const requestId = ++detailsRequestIdRef.current;
     setDetailsLoading(true);
     setSelectedOrder(null);
 
     try {
       const order = await getAdminOrderById(orderId);
+
+      if (detailsRequestIdRef.current !== requestId) return;
 
       if (!order) {
         throw new Error("Order not found.");
@@ -171,13 +176,16 @@ export default function AdminOrders() {
 
       setSelectedOrder(order);
     } catch (err) {
+      if (detailsRequestIdRef.current !== requestId) return;
       toast.error(
         err.response?.data?.message ||
           err.message ||
           "Unable to load order details."
       );
     } finally {
-      setDetailsLoading(false);
+      if (detailsRequestIdRef.current === requestId) {
+        setDetailsLoading(false);
+      }
     }
   };
 
@@ -633,6 +641,7 @@ export default function AdminOrders() {
         onClose={() => {
           if (paymentUpdating) return;
 
+          detailsRequestIdRef.current += 1;
           setSelectedOrder(null);
           setDetailsLoading(false);
         }}
@@ -673,9 +682,9 @@ export default function AdminOrders() {
 
             {/* ORDER INFORMATION */}
             <div className="grid grid-cols-2 gap-3 rounded-[8px] border border-bone p-3.5">
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-muted">Order Number</p>
-                <p className="mt-1 font-medium text-ink">
+                <p className="mt-1 break-all font-medium text-ink">
                   {selectedOrder.orderNumber}
                 </p>
               </div>

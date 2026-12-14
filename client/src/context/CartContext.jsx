@@ -94,16 +94,13 @@ export function CartProvider({ children }) {
 
         if (!active) return;
 
-        localStorage.setItem(
-          CART_STORAGE_KEY,
-          JSON.stringify(remainingGuestItems)
-        );
+        localStorage.removeItem(CART_STORAGE_KEY);
 
         setItems(remoteCart.items || []);
 
         if (remainingGuestItems.length > 0) {
           toast.warning(
-            "Some guest cart items could not be transferred. Please review your cart."
+            "Some unavailable guest cart items could not be transferred and were skipped."
           );
         }
       } catch (error) {
@@ -205,6 +202,7 @@ export function CartProvider({ children }) {
       } catch (error) {
         if (active) {
           setCouponDiscount(0);
+          setAppliedCoupon(null);
           console.error("Coupon revalidation failed:", error);
         }
       }
@@ -234,7 +232,7 @@ export function CartProvider({ children }) {
   // Add a product.
   const addItem = useCallback(
     async (product, quantity = 1, options = {}) => {
-      const maxStock = product.stockQuantity ?? 99;
+      const maxStock = product.stockQuantity ?? 10;
 
       if (maxStock <= 0) {
         toast.error("This appliance is currently out of stock.");
@@ -393,17 +391,19 @@ export function CartProvider({ children }) {
       try {
         await cartService.clearCart();
       } catch (error) {
-        toast.error(
-          error.response?.data?.message ||
-            "Unable to clear cart."
-        );
-        return;
+        console.error("Cart remote clear failed:", error);
       }
     }
 
     setItems([]);
     setAppliedCoupon(null);
     setCouponDiscount(0);
+    try {
+      localStorage.removeItem(CART_STORAGE_KEY);
+      localStorage.removeItem(COUPON_STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors
+    }
   }, [isAuthenticated]);
 
   // Apply a coupon.

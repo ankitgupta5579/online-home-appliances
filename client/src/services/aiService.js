@@ -58,7 +58,7 @@ export async function sendChatMessage(message, history = []) {
     if (q.includes("delivery") || q.includes("warranty") || q.includes("install")) {
       return {
         reply:
-          "Orders above ₹5,000 qualify for complimentary doorstep delivery across serviceable PIN codes, with brand-authorised installation scheduled within 24–48 hours of delivery.",
+          "Orders above ₹1,000 qualify for complimentary doorstep delivery across serviceable PIN codes (₹50 otherwise), with brand-authorised installation scheduled within 24–48 hours of delivery.",
       };
     }
 

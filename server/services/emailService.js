@@ -411,18 +411,43 @@ const sendEmail = async ({ to, subject, text, html, attachments = [] }) => {
   }
 
   const normalized = normalizeAttachments(attachments);
+  const providers = [];
 
   if (hasBrevoConfig()) {
-    return sendViaBrevo({ to, subject, text, html, attachments: normalized });
+    providers.push(() =>
+      sendViaBrevo({ to, subject, text, html, attachments: normalized })
+    );
   }
-
   if (hasResendConfig()) {
-    return sendViaResend({ to, subject, text, html, attachments: normalized });
+    providers.push(() =>
+      sendViaResend({ to, subject, text, html, attachments: normalized })
+    );
   }
 
   const transporter = createTransporter();
+  if (transporter) {
+    providers.push(async () => {
+      const result = await transporter.sendMail({
+        from: getEmailSender(),
+        to,
+        subject,
+        text,
+        html,
+        ...(normalized.length > 0 ? { attachments: normalized } : {}),
+      });
 
-  if (!transporter) {
+      console.log("Nivaas email sent:", result.messageId);
+
+      return {
+        sent: true,
+        configured: true,
+        provider: "smtp",
+        messageId: result.messageId,
+      };
+    });
+  }
+
+  if (providers.length === 0) {
     console.warn("Nivaas email not sent: Email provider not configured");
 
     return {
@@ -431,23 +456,17 @@ const sendEmail = async ({ to, subject, text, html, attachments = [] }) => {
     };
   }
 
-  const result = await transporter.sendMail({
-    from: getEmailSender(),
-    to,
-    subject,
-    text,
-    html,
-    ...(normalized.length > 0 ? { attachments: normalized } : {}),
-  });
+  let lastError = null;
+  for (const attemptSend of providers) {
+    try {
+      return await attemptSend();
+    } catch (error) {
+      lastError = error;
+      console.warn("Email provider attempt failed, trying fallback if configured:", error.message);
+    }
+  }
 
-  console.log("Nivaas email sent:", result.messageId);
-
-  return {
-    sent: true,
-    configured: true,
-    provider: "smtp",
-    messageId: result.messageId,
-  };
+  throw lastError;
 };
 
 // ================================================
@@ -867,6 +886,140 @@ const sendOrderNotification = async ({
   });
 };
 
+const formatISTTimestamp = (date = new Date()) => {
+  try {
+    return `${new Intl.DateTimeFormat("en-IN", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "Asia/Kolkata",
+    }).format(date)} IST`;
+  } catch {
+    return date.toISOString();
+  }
+};
+
+const resolveStorefrontBaseUrl = (explicitUrl) => {
+  if (isValidHttpUrl(explicitUrl)) {
+    return explicitUrl.trim().replace(/\/+$/, "");
+  }
+
+  const clientOrigin = String(process.env.CLIENT_URL || "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .find((entry) => isValidHttpUrl(entry));
+
+  return clientOrigin ? clientOrigin.replace(/\/+$/, "") : null;
+};
+
+// Send confirmation email for new account registration or returning user sign-in
+const sendAuthNotificationEmail = async ({
+  to,
+  name,
+  type = "LOGIN",
+  method = "email",
+  storefrontUrl,
+}) => {
+  const isRegister = String(type || "").toUpperCase() === "REGISTER";
+  const safeName = escapeHtml(name || "Customer");
+  const safeEmail = escapeHtml(to || "");
+  const methodLabel =
+    String(method || "").toLowerCase() === "google"
+      ? "Google Sign-In"
+      : "Email & Password";
+  const timestamp = formatISTTimestamp(new Date());
+  const baseUrl = resolveStorefrontBaseUrl(storefrontUrl);
+  const ctaUrl = baseUrl ? (isRegister ? baseUrl : `${baseUrl}/account`) : null;
+  const ctaLabel = isRegister ? "Explore NIVAAS" : "View Your Account";
+
+  const subject = isRegister
+    ? "Welcome to NIVAAS — Your account is registered"
+    : "NIVAAS Sign-In Confirmation";
+  const preheader = isRegister
+    ? "Your NIVAAS account has been registered successfully."
+    : `Confirmation of recent sign-in to your NIVAAS account via ${methodLabel}.`;
+  const eyebrow = isRegister ? "ACCOUNT REGISTERED" : "LOGIN CONFIRMATION";
+  const heading = isRegister
+    ? "Welcome to NIVAAS"
+    : "You signed in to NIVAAS";
+  const intro = isRegister
+    ? "Your NIVAAS account has been registered successfully. You can now explore curated home appliances, save items to your wishlist, and receive GST invoices on every order."
+    : "This is a confirmation email that your NIVAAS account was just signed in.";
+
+  const calloutBg = isRegister ? COLORS.greenBg : COLORS.amberBg;
+  const calloutBorder = isRegister ? COLORS.greenBorder : COLORS.amberBorder;
+  const calloutAccent = isRegister ? COLORS.green : COLORS.amber;
+  const calloutText = isRegister
+    ? "Your account is active and ready for shopping and order tracking."
+    : "Didn't recognize this sign-in? Please reset your password immediately from the Login page or contact NIVAAS Support.";
+
+  const ctaHtml = ctaUrl
+    ? `
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;">
+        <tr>
+          <td align="center" style="background-color:${COLORS.navy};">
+            <a href="${escapeHtml(ctaUrl)}" target="_blank" style="display:inline-block;padding:13px 26px;font-family:${FONT_STACK};font-size:13px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:${COLORS.white};text-decoration:none;">
+              ${escapeHtml(ctaLabel)}
+            </a>
+          </td>
+        </tr>
+      </table>`
+    : "";
+
+  const content = `
+    <p style="margin:0 0 8px;font-family:${FONT_STACK};font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${COLORS.gold};">
+      ${eyebrow}
+    </p>
+    <h1 style="margin:0 0 12px;font-family:${FONT_STACK};font-size:24px;font-weight:700;line-height:32px;color:${COLORS.navy};">
+      ${heading}
+    </h1>
+    <p style="margin:0 0 18px;font-family:${FONT_STACK};font-size:14px;line-height:22px;color:${COLORS.charcoal};">
+      Hi ${safeName},<br />
+      ${intro}
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;background-color:${COLORS.warmGrey};border:1px solid ${COLORS.border};">
+      <tr>
+        <td style="padding:14px 18px;font-family:${FONT_STACK};font-size:13px;line-height:22px;color:${COLORS.charcoal};">
+          <div><strong style="color:${COLORS.navy};">Account:</strong> ${safeEmail}</div>
+          <div><strong style="color:${COLORS.navy};">Sign-in Method:</strong> ${escapeHtml(methodLabel)}</div>
+          <div><strong style="color:${COLORS.navy};">${isRegister ? "Registered On" : "Signed In At"}:</strong> ${escapeHtml(timestamp)}</div>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${calloutBg};border:1px solid ${calloutBorder};">
+      <tr>
+        <td style="padding:12px 16px;font-family:${FONT_STACK};font-size:13px;line-height:20px;color:${calloutAccent};">
+          ${calloutText}
+        </td>
+      </tr>
+    </table>
+    ${ctaHtml}
+  `;
+
+  const text = [
+    `Hi ${name || "Customer"},`,
+    "",
+    intro,
+    "",
+    `Account: ${to}`,
+    `Sign-in Method: ${methodLabel}`,
+    `${isRegister ? "Registered On" : "Signed In At"}: ${timestamp}`,
+    "",
+    calloutText,
+    ctaUrl ? `\n${ctaLabel}: ${ctaUrl}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return sendEmail({
+    to,
+    subject,
+    text,
+    html: getLayout({ preheader, content }),
+  });
+};
+
 // ================================================
 // 6. EXPORTS
 // ================================================
@@ -875,5 +1028,6 @@ module.exports = {
   isEmailConfigured,
   sendEmail,
   sendPasswordResetEmail,
+  sendAuthNotificationEmail,
   sendOrderNotification,
 };

@@ -50,7 +50,7 @@ const getWishlist = async (req, res) => {
 // POST: Add product to wishlist
 const addToWishlist = async (req, res) => {
   try {
-    const { productId } = req.body;
+    const { productId } = req.body || {};
 
     if (!mongoose.isValidObjectId(productId)) {
       return res.status(400).json({
@@ -69,19 +69,15 @@ const addToWishlist = async (req, res) => {
       });
     }
 
-    let wishlist = await Wishlist.findOne({
-      user: req.user._id,
-    });
-
-    if (!wishlist) {
-      wishlist = new Wishlist({
-        user: req.user._id,
-        products: [],
-      });
-    }
+    const normalizedProductId = String(product._id);
+    const wishlist = await Wishlist.findOneAndUpdate(
+      { user: req.user._id },
+      { $setOnInsert: { user: req.user._id, products: [] } },
+      { upsert: true, new: true }
+    );
 
     const alreadyExists = wishlist.products.some(
-      (id) => id.toString() === productId
+      (id) => id.toString() === normalizedProductId
     );
 
     if (alreadyExists) {
@@ -135,7 +131,7 @@ const removeFromWishlist = async (req, res) => {
     const originalLength = wishlist.products.length;
 
     wishlist.products = wishlist.products.filter(
-      (id) => id.toString() !== productId
+      (id) => id.toString() !== productId.toLowerCase()
     );
 
     if (wishlist.products.length === originalLength) {

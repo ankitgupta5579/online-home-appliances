@@ -18,10 +18,17 @@ delete require.cache[require.resolve("../controllers/authController")];
 delete require.cache[require.resolve("../routes/authRoutes")];
 
 const capturedResetEmails = [];
+const capturedAuthEmails = [];
 const originalSendPasswordResetEmail = emailService.sendPasswordResetEmail;
+const originalSendAuthNotificationEmail =
+  emailService.sendAuthNotificationEmail;
 emailService.sendPasswordResetEmail = async (payload) => {
   capturedResetEmails.push(payload);
   return { sent: true, messageId: "mock-reset-email-id" };
+};
+emailService.sendAuthNotificationEmail = async (payload) => {
+  capturedAuthEmails.push(payload);
+  return { sent: true, messageId: "mock-auth-email-id" };
 };
 
 const authRoutes = require("../routes/authRoutes");
@@ -200,6 +207,56 @@ test("Firebase Google Sign-In validation, user creation/linking, and Forgot/Rese
     assert.equal(dbLinkedUser.firebaseUid, localGoogleUid);
     assert.ok(dbLinkedUser.password);
 
+    // 9b. Verify confirmation emails were sent accurately for Google register,
+    // local login, local register, and Google login (and skipped on rejected attempts)
+    assert.deepEqual(
+      capturedAuthEmails.map((mail) => ({
+        to: mail.to,
+        type: mail.type,
+        method: mail.method,
+      })),
+      [
+        { to: googleEmail, type: "REGISTER", method: "google" },
+        { to: googleEmail, type: "LOGIN", method: "email" },
+        { to: localEmail, type: "REGISTER", method: "email" },
+        { to: localEmail, type: "LOGIN", method: "google" },
+      ]
+    );
+
+    // Wrong password login -> 401 and must NOT send login confirmation email
+    const countBeforeBadLogin = capturedAuthEmails.length;
+    const wrongPassRes = await postJson("/login", {
+      email: localEmail,
+      password: "WrongPassword@999",
+    });
+    assert.equal(wrongPassRes.status, 401);
+    assert.equal(capturedAuthEmails.length, countBeforeBadLogin);
+
+    // Auth email delivery error must not break registration or login
+    const prevAuthEmailMock = emailService.sendAuthNotificationEmail;
+    const resilientEmail = `mail-fail-${Date.now()}@example.com`;
+    createdEmails.push(resilientEmail);
+    emailService.sendAuthNotificationEmail = async () => {
+      throw new Error("Simulated mail transport outage");
+    };
+    try {
+      const regRes = await postJson("/register", {
+        name: "Mail Fail Safe",
+        email: resilientEmail,
+        phone: "9876543211",
+        password: "SafeUser@2026",
+      });
+      assert.equal(regRes.status, 201);
+
+      const loginRes = await postJson("/login", {
+        email: resilientEmail,
+        password: "SafeUser@2026",
+      });
+      assert.equal(loginRes.status, 200);
+    } finally {
+      emailService.sendAuthNotificationEmail = prevAuthEmailMock;
+    }
+
     // 10. Multi-origin CLIENT_URL selects matching HTTPS Origin for password reset link
     const prevClientUrl = process.env.CLIENT_URL;
     try {
@@ -229,6 +286,7 @@ test("Firebase Google Sign-In validation, user creation/linking, and Forgot/Rese
   } finally {
     firebaseAdmin.verifyFirebaseIdToken = originalVerify;
     emailService.sendPasswordResetEmail = originalSendPasswordResetEmail;
+    emailService.sendAuthNotificationEmail = originalSendAuthNotificationEmail;
 
     if (createdEmails.length > 0 && mongoose.connection.readyState === 1) {
       await User.deleteMany({ email: { $in: createdEmails } });

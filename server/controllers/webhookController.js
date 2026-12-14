@@ -95,48 +95,35 @@ const handleRazorpayWebhook = async (req, res) => {
       }
     }
 
-    // PAYMENT FAILED
+    // PAYMENT FAILED: Keep PENDING so customer can retry inside checkout window;
+    // abandoned orders expire automatically via orderCleanupService.
     if (event.event === "payment.failed" && payment?.order_id) {
-      const session = await mongoose.startSession();
+      console.warn(
+        `Razorpay payment attempt failed for order ${payment.order_id} (payment ${payment.id || "unknown"})`
+      );
+    }
 
-      try {
-        await session.withTransaction(async () => {
-          const order = await Order.findOne({
-            razorpayOrderId: payment.order_id,
-            paymentMethod: "RAZORPAY"
-          }).session(session);
+    // REFUND PROCESSED / FAILED
+    const refundEntity = event.payload?.refund?.entity;
+    if (
+      (event.event === "refund.processed" || event.event === "refund.failed") &&
+      refundEntity?.payment_id
+    ) {
+      const nextRefundStatus =
+        event.event === "refund.processed" ? "PROCESSED" : "FAILED";
+      const updateFields = {
+        refundStatus: nextRefundStatus,
+        ...(refundEntity.id ? { refundId: refundEntity.id } : {}),
+        ...(nextRefundStatus === "PROCESSED" ? { paymentStatus: "REFUNDED" } : {})
+      };
 
-          if (!order) return;
-
-          const expectedAmount = Math.round(order.totalAmount * 100);
-
-          if (
-            payment.amount !== expectedAmount ||
-            payment.currency !== "INR"
-          ) {
-            const error = new Error(
-              "Payment amount or currency mismatch"
-            );
-            error.statusCode = 400;
-            throw error;
-          }
-
-          // Only mark a still-pending, non-cancelled order as failed,
-          // and release reserved coupon and stock once.
-          if (
-            order.paymentStatus === "PENDING" &&
-            order.orderStatus !== "CANCELLED"
-          ) {
-            order.paymentStatus = "FAILED";
-            order.orderStatus = "CANCELLED";
-            await restoreStock(order, session);
-            await releaseCouponForOrder(order._id, session);
-            await order.save({ session });
-          }
-        });
-      } finally {
-        await session.endSession();
-      }
+      await Order.findOneAndUpdate(
+        {
+          paymentId: refundEntity.payment_id,
+          paymentMethod: "RAZORPAY"
+        },
+        { $set: updateFields }
+      );
     }
 
     await WebhookEvent.create({
@@ -158,10 +145,15 @@ const handleRazorpayWebhook = async (req, res) => {
       });
     }
 
-    console.error("Razorpay Webhook Error:", error.message);
+    console.error(
+      "Razorpay Webhook Error:",
+      error?.error?.description || error.message || error
+    );
 
     return res.status(error.statusCode || 500).json({
-      message: error.message || "Webhook processing failed"
+      message: error.statusCode
+        ? error.message || "Webhook processing failed"
+        : "Webhook processing failed"
     });
   }
 };

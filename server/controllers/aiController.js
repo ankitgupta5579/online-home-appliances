@@ -35,7 +35,7 @@ const sanitizeHistory = (history) => {
 // Handle customer chatbot messages
 const chatWithAI = async (req, res) => {
   try {
-    const { message, history = [] } = req.body;
+    const { message, history = [] } = req.body || {};
 
     // Validate the message
     if (

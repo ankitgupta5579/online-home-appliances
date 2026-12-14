@@ -14,7 +14,8 @@ const createRateLimiter = ({
       req.ip ||
       req.headers["x-forwarded-for"]?.split(",")[0]?.trim() ||
       "unknown";
-    const key = `${req.baseUrl}:${req.path}:${ip}`;
+    const routePath = req.route?.path || req.path;
+    const key = `${req.baseUrl}:${routePath}:${ip}`;
     const now = Date.now();
 
     const entry = buckets.get(key);

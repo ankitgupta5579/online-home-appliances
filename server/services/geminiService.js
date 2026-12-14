@@ -1,7 +1,7 @@
 
 const { GoogleGenAI } = require("@google/genai");
 const Product = require("../models/Product");
-require("../models/Category");
+const Category = require("../models/Category");
 
 // Initialize Gemini client
 const ai = new GoogleGenAI({
@@ -146,11 +146,31 @@ const fetchActiveCatalogueProducts = async (prompt = "", history = []) => {
       if (keywords.length > 0) {
         const keywordPattern = keywords.map(escapeRegex).join("|");
         const keywordRegex = new RegExp(keywordPattern, "i");
+        let matchingCategoryIds = [];
+        try {
+          if (Category.db?.readyState === 1) {
+            const matchingCategories = await Category.find({
+              isActive: true,
+              $or: [{ name: keywordRegex }, { slug: keywordRegex }],
+            })
+              .select("_id")
+              .lean();
+            matchingCategoryIds = Array.isArray(matchingCategories)
+              ? matchingCategories.map((c) => c._id).filter(Boolean)
+              : [];
+          }
+        } catch {
+          matchingCategoryIds = [];
+        }
+
         relevantQuery.$or = [
           { name: keywordRegex },
           { brand: keywordRegex },
           { modelNumber: keywordRegex },
           { description: keywordRegex },
+          ...(matchingCategoryIds.length > 0
+            ? [{ category: { $in: matchingCategoryIds } }]
+            : []),
         ];
       }
 
@@ -262,7 +282,12 @@ const generateGeminiResponse = async (prompt, history = []) => {
     contents: conversationHistory,
   });
 
-  return response.text;
+  const replyText = typeof response?.text === "string" ? response.text.trim() : "";
+  if (!replyText) {
+    throw new Error("Empty response received from Gemini");
+  }
+
+  return replyText;
 };
 
 module.exports = {

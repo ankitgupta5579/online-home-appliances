@@ -127,21 +127,26 @@ const initiateOrderRefund = async ({
     notes: {
       orderNumber: latestOrder.orderNumber,
       reason: latestOrder.refundReason,
+      idempotencyKey,
     },
   };
 
-  // 9. Create refund with Razorpay idempotency header
-  const refund = await razorpay.payments.refund(
-    paymentId,
-    refundRequest,
-    {
-      headers: {
-        "X-Refund-Idempotency": idempotencyKey,
-      },
-    }
-  );
+  // 9. Create refund (Razorpay SDK expects params as 2nd arg; DB lock enforces single attempt)
+  let refund;
+  try {
+    refund = await razorpay.payments.refund(paymentId, refundRequest);
+  } catch (sdkError) {
+    const err = new Error(
+      sdkError?.error?.description ||
+        sdkError?.message ||
+        "Razorpay refund initiation failed"
+    );
+    err.statusCode = sdkError?.statusCode || 502;
+    throw err;
+  }
 
   // 10. Save Razorpay refund details
+  const isProcessed = refund.status === "processed";
   const updatedOrder = await Order.findOneAndUpdate(
     {
       _id: latestOrder._id,
@@ -151,10 +156,8 @@ const initiateOrderRefund = async ({
     {
       $set: {
         refundId: refund.id,
-        refundStatus:
-          refund.status === "processed"
-            ? "PROCESSED"
-            : "PENDING",
+        refundStatus: isProcessed ? "PROCESSED" : "PENDING",
+        ...(isProcessed ? { paymentStatus: "REFUNDED" } : {}),
       },
     },
     { new: true }

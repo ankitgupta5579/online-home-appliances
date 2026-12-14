@@ -63,7 +63,8 @@ const getAddresses = async (req, res) => {
 // POST: Add a new address
 const addAddress = async (req, res) => {
   try {
-    const validationError = validateAddress(req.body);
+    const payload = req.body || {};
+    const validationError = validateAddress(payload);
 
     if (validationError) {
       return res.status(400).json({
@@ -82,7 +83,7 @@ const addAddress = async (req, res) => {
       country,
       addressType,
       isDefault,
-    } = req.body;
+    } = payload;
 
     const addressCount = await Address.countDocuments({
       user: req.user._id,

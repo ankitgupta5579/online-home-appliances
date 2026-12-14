@@ -34,7 +34,7 @@ const generateOrderNumber = () => {
 // ORDER PRICE PREVIEW
 const getOrderPreview = async (req, res) => {
   try {
-    const { couponCode } = req.body;
+    const { couponCode } = req.body || {};
 
     const cart = await Cart.findOne({
       user: req.user._id
@@ -72,7 +72,8 @@ const getOrderPreview = async (req, res) => {
       subtotal += product.price * item.quantity;
     }
 
-    const deliveryCharge = subtotal >= 1000 ? 0 : 50;
+    const roundedSubtotal = Math.round(subtotal * 100) / 100;
+    const deliveryCharge = roundedSubtotal >= 1000 ? 0 : 50;
 
     let discount = 0;
     let appliedCoupon = null;
@@ -83,7 +84,7 @@ const getOrderPreview = async (req, res) => {
         const result = await validateCouponForUser({
           code: couponCode,
           userId: req.user._id,
-          subtotal
+          subtotal: roundedSubtotal
         });
 
         discount = result.discount;
@@ -101,12 +102,12 @@ const getOrderPreview = async (req, res) => {
 
     const totalAmount = Math.max(
       0,
-      subtotal + deliveryCharge - discount
+      Math.round((roundedSubtotal + deliveryCharge - discount) * 100) / 100
     );
 
     return res.status(200).json({
       message: "Order preview calculated successfully",
-      subtotal,
+      subtotal: roundedSubtotal,
       discount,
       deliveryCharge,
       totalAmount,
@@ -127,7 +128,7 @@ const createOrder = async (req, res) => {
   const session = await mongoose.startSession();
 
   try {
-    const { addressId, paymentMethod, couponCode } = req.body;
+    const { addressId, paymentMethod, couponCode } = req.body || {};
 
     if (!addressId || !mongoose.Types.ObjectId.isValid(addressId)) {
       return res.status(400).json({
@@ -215,7 +216,8 @@ const createOrder = async (req, res) => {
         });
       }
 
-      const shippingFee = subtotal >= 1000 ? 0 : 50;
+      const roundedSubtotal = Math.round(subtotal * 100) / 100;
+      const shippingFee = roundedSubtotal >= 1000 ? 0 : 50;
 
       let discount = 0;
       let appliedCoupon = null;
@@ -224,7 +226,7 @@ const createOrder = async (req, res) => {
         const result = await validateCouponForUser({
           code: couponCode,
           userId: req.user._id,
-          subtotal,
+          subtotal: roundedSubtotal,
           session
         });
 
@@ -234,8 +236,16 @@ const createOrder = async (req, res) => {
 
       const totalAmount = Math.max(
         0,
-        subtotal + shippingFee - discount
+        Math.round((roundedSubtotal + shippingFee - discount) * 100) / 100
       );
+
+      if (paymentMethod === "RAZORPAY" && totalAmount < 1) {
+        const error = new Error(
+          "Online payment requires an order total of at least ₹1. Please choose Cash on Delivery."
+        );
+        error.statusCode = 400;
+        throw error;
+      }
 
       const shippingAddress = {
         fullName: address.fullName,
@@ -248,9 +258,10 @@ const createOrder = async (req, res) => {
         country: address.country
       };
 
+      const parsedExpiry = Number(process.env.PAYMENT_EXPIRY_MINUTES);
       const expiryMinutes = Math.max(
         5,
-        Number(process.env.PAYMENT_EXPIRY_MINUTES || 30)
+        Number.isFinite(parsedExpiry) ? parsedExpiry : 30
       );
 
       const paymentExpiresAt =
@@ -263,7 +274,7 @@ const createOrder = async (req, res) => {
         user: req.user._id,
         items: orderItems,
         shippingAddress,
-        subtotal,
+        subtotal: roundedSubtotal,
         shippingFee,
         discount,
         couponCode: appliedCoupon?.code || null,
@@ -458,6 +469,9 @@ const cancelOrder = async (req, res) => {
       await releaseCouponForOrder(order._id, session);
 
       order.orderStatus = "CANCELLED";
+      if (order.paymentMethod === "RAZORPAY" && order.paymentStatus === "PENDING") {
+        order.paymentStatus = "FAILED";
+      }
       await order.save({ session });
 
       cancelledOrder = order;
@@ -638,7 +652,7 @@ const updateOrderStatus = async (req, res) => {
   try {
     const { orderId } = req.params;
     const orderStatus = String(
-      req.body.orderStatus || ""
+      req.body?.orderStatus || ""
     ).toUpperCase();
 
     const allowedStatuses = [
@@ -724,6 +738,9 @@ const updateOrderStatus = async (req, res) => {
         await releaseCouponForOrder(order._id, session);
 
         order.orderStatus = "CANCELLED";
+        if (order.paymentMethod === "RAZORPAY" && order.paymentStatus === "PENDING") {
+          order.paymentStatus = "FAILED";
+        }
 
         await order.save({ session });
 
@@ -889,7 +906,7 @@ const getAdminAnalytics = async (req, res) => {
 
     if (range === "30d") {
       startDate = new Date(now);
-      startDate.setDate(startDate.getDate() - 28);
+      startDate.setDate(startDate.getDate() - 27);
       startDate.setHours(0, 0, 0, 0);
 
       buckets = Array.from({ length: 4 }, (_, index) => {

@@ -50,7 +50,7 @@ export default function CartItem({ item, onUpdateQuantity, onRemove }) {
             type="button"
             onClick={() => onUpdateQuantity(item._id, item.quantity - 1)}
             aria-label={`Decrease quantity for ${item.name}`}
-            className="flex h-11 w-10 items-center justify-center text-ink hover:bg-surface-alt cursor-pointer"
+            className="flex h-11 w-11 min-w-[44px] items-center justify-center text-ink hover:bg-surface-alt cursor-pointer"
           >
             <Minus className="h-3.5 w-3.5" />
           </button>
@@ -62,7 +62,7 @@ export default function CartItem({ item, onUpdateQuantity, onRemove }) {
             disabled={item.quantity >= maxQty}
             onClick={() => onUpdateQuantity(item._id, item.quantity + 1)}
             aria-label={`Increase quantity for ${item.name}`}
-            className="flex h-11 w-10 items-center justify-center text-ink hover:bg-surface-alt disabled:opacity-40 cursor-pointer"
+            className="flex h-11 w-11 min-w-[44px] items-center justify-center text-ink hover:bg-surface-alt disabled:opacity-40 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
           </button>

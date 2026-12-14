@@ -236,7 +236,7 @@ export async function calculateOrderPreview({
   }
 
   const deliveryCharge =
-    subtotal >= 5000 || subtotal === 0 ? 0 : 299;
+    subtotal >= 1000 || subtotal === 0 ? 0 : 50;
 
   const totalAmount = Math.max(
     0,

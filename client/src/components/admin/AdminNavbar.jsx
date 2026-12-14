@@ -47,11 +47,11 @@ export default function AdminNavbar({
         </div>
         <button
           type="button"
-          onClick={() => {
-            logout();
-            navigate("/login");
+          onClick={async () => {
+            await logout();
+            navigate("/login", { replace: true });
           }}
-          className="flex h-10 items-center gap-2 rounded-[8px] border border-bone px-3 text-xs font-medium text-sale transition-colors hover:bg-sale/5 cursor-pointer"
+          className="flex h-11 min-h-[44px] items-center gap-2 rounded-[8px] border border-bone px-3 text-xs font-medium text-sale transition-colors hover:bg-sale/5 cursor-pointer"
         >
           <LogOut className="h-4 w-4" />
           <span>Sign out</span>

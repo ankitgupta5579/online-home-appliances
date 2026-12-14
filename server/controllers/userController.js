@@ -23,7 +23,7 @@ const getUserProfile = async (req, res) => {
 // Update logged-in user's own profile (name & phone only)
 const updateUserProfile = async (req, res) => {
   try {
-    const { name, phone } = req.body;
+    const { name, phone } = req.body || {};
 
     if (typeof name !== "string" || name.trim().length < 2) {
       return res.status(400).json({
@@ -136,6 +136,8 @@ const getAllCustomers = async (req, res) => {
       {
         $project: {
           password: 0,
+          resetPasswordToken: 0,
+          resetPasswordExpires: 0,
           __v: 0,
           orderStats: 0
         }

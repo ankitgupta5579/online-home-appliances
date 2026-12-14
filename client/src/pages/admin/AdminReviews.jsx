@@ -167,7 +167,7 @@ export default function AdminReviews() {
                         ? "bg-success/15 text-success"
                         : rev.status === "hidden"
                         ? "bg-sale/10 text-sale"
-                        : "bg-accent/15 text-accent"
+                        : "bg-accent/15 text-accent-text"
                     }`}
                   >
                     {rev.status}
@@ -193,38 +193,38 @@ export default function AdminReviews() {
                 </p>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
-                {rev.status !== "approved" && (
+                <div className="flex shrink-0 items-center gap-2">
+                  {rev.status !== "approved" && (
+                    <button
+                      type="button"
+                      onClick={() => handleStatus(rev._id, "approved")}
+                      className="inline-flex h-11 min-h-[44px] items-center gap-1.5 rounded-[8px] border border-bone px-3 text-xs font-medium text-success hover:bg-success/10 cursor-pointer"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      Approve
+                    </button>
+                  )}
+
+                  {rev.status !== "hidden" && (
+                    <button
+                      type="button"
+                      onClick={() => handleStatus(rev._id, "hidden")}
+                      className="inline-flex h-11 min-h-[44px] items-center gap-1.5 rounded-[8px] border border-bone px-3 text-xs font-medium text-ink hover:bg-bg cursor-pointer"
+                    >
+                      <EyeOff className="h-3.5 w-3.5" />
+                      Hide
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    onClick={() => handleStatus(rev._id, "approved")}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-bone px-3 text-xs font-medium text-success hover:bg-success/10 cursor-pointer"
+                    onClick={() => setDeleteTarget(rev)}
+                    aria-label={`Delete review by ${rev.userName || "customer"}`}
+                    className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-bone text-sale hover:bg-sale/5 cursor-pointer"
                   >
-                    <Check className="h-3.5 w-3.5" />
-                    Approve
+                    <Trash2 className="h-4 w-4" />
                   </button>
-                )}
-
-                {rev.status !== "hidden" && (
-                  <button
-                    type="button"
-                    onClick={() => handleStatus(rev._id, "hidden")}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-bone px-3 text-xs font-medium text-ink hover:bg-bg cursor-pointer"
-                  >
-                    <EyeOff className="h-3.5 w-3.5" />
-                    Hide
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => setDeleteTarget(rev)}
-                  aria-label="Delete review"
-                  className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-bone text-sale hover:bg-sale/5 cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
+                </div>
             </article>
           ))}
         </div>

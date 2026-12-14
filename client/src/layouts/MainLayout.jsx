@@ -1,6 +1,5 @@
 import { Suspense, lazy, useState } from "react";
 import { Outlet } from "react-router-dom";
-import AnnouncementBar from "../components/layout/AnnouncementBar";
 import Navbar from "../components/layout/Navbar";
 import MobileNavigation from "../components/layout/MobileNavigation";
 import Footer from "../components/layout/Footer";
@@ -16,9 +15,14 @@ export default function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
-      <AnnouncementBar />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[10px] focus:border focus:border-accent focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <Navbar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
-      <main className="flex-1">
+      <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <Suspense fallback={<PageFallback />}>
           <Outlet />
         </Suspense>

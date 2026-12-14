@@ -170,7 +170,7 @@ const checkReviewEligibility = async (req, res) => {
 const createReview = async (req, res) => {
     try {
         const { productId } = req.params;
-        const { rating, title, comment } = req.body;
+        const { rating, title, comment } = req.body || {};
 
         // Validate product ID
         if (!mongoose.Types.ObjectId.isValid(productId)) {
@@ -186,10 +186,26 @@ const createReview = async (req, res) => {
             });
         }
 
-        // Validate comment
-        if (!comment || !comment.trim()) {
+        // Validate title & comment types/lengths
+        if (title !== undefined && title !== null && typeof title !== "string") {
+            return res.status(400).json({
+                message: "Review title must be text",
+            });
+        }
+        if (typeof title === "string" && title.trim().length > 100) {
+            return res.status(400).json({
+                message: "Review title cannot exceed 100 characters",
+            });
+        }
+
+        if (typeof comment !== "string" || !comment.trim()) {
             return res.status(400).json({
                 message: "Review comment is required",
+            });
+        }
+        if (comment.trim().length > 1000) {
+            return res.status(400).json({
+                message: "Review comment cannot exceed 1000 characters",
             });
         }
 
@@ -315,7 +331,7 @@ const getAllReviews = async (req, res) => {
 const updateReviewStatus = async (req, res) => {
   try {
     const { reviewId } = req.params;
-    const { status } = req.body;
+    const { status } = req.body || {};
 
     if (!mongoose.Types.ObjectId.isValid(reviewId)) {
       return res.status(400).json({

@@ -17,6 +17,7 @@ import DataTable from "../../components/admin/DataTable";
 import Button from "../../components/common/Button";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import Modal from "../../components/common/Modal";
+import Pagination from "../../components/common/Pagination";
 import ProductImage from "../../components/common/ProductImage";
 import { TableSkeleton } from "../../components/common/Loader";
 import ErrorState from "../../components/common/ErrorState";
@@ -26,6 +27,9 @@ export default function AdminProducts() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalProducts, setTotalProducts] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -39,17 +43,19 @@ export default function AdminProducts() {
     setError(null);
     try {
       const [prodRes, catList] = await Promise.all([
-        getProducts({ limit: 100, includeInactive: true, search }),
+        getProducts({ page, limit: 20, includeInactive: true, search }),
         getCategories(),
       ]);
       setProducts(prodRes?.items || []);
+      setTotalPages(Math.max(1, prodRes?.totalPages || 1));
+      setTotalProducts(prodRes?.total ?? prodRes?.items?.length ?? 0);
       setCategories(catList || []);
     } catch (err) {
       setError(err.message || "Could not load products.");
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [page, search]);
 
   useEffect(() => {
     const timer = setTimeout(loadData, 200);
@@ -188,7 +194,7 @@ export default function AdminProducts() {
           <Link
             to={`/admin/products/edit/${row._id}`}
             aria-label={`Edit ${row.name}`}
-            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-bone text-ink hover:bg-bg"
+            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-bone text-ink hover:bg-bg"
           >
             <Edit2 className="h-4 w-4" />
           </Link>
@@ -196,7 +202,7 @@ export default function AdminProducts() {
             type="button"
             onClick={() => setDeleteTarget(row)}
             aria-label={`Delete ${row.name}`}
-            className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-bone text-sale hover:bg-sale/5 cursor-pointer"
+            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-bone text-sale hover:bg-sale/5 cursor-pointer"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -213,7 +219,7 @@ export default function AdminProducts() {
             Catalogue Operations
           </p>
           <h1 className="mt-1 font-serif text-3xl font-semibold text-ink">
-            Products ({products.length})
+            Products ({totalProducts})
           </h1>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -237,7 +243,10 @@ export default function AdminProducts() {
         <input
           type="search"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search products by name, brand, category..."
           aria-label="Search admin products"
           className="h-11 w-full rounded-[8px] border border-bone bg-surface pl-10 pr-4 text-sm text-ink focus:border-primary focus:outline-none"
@@ -249,7 +258,14 @@ export default function AdminProducts() {
       ) : loading ? (
         <TableSkeleton rows={6} cols={5} />
       ) : (
-        <DataTable columns={columns} data={products} />
+        <>
+          <DataTable columns={columns} data={products} />
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
+        </>
       )}
 
       <ConfirmDialog
@@ -276,7 +292,11 @@ export default function AdminProducts() {
       >
         <div className="space-y-4">
           <form onSubmit={handleAddCategory} className="flex gap-2">
+            <label htmlFor="new-category-name" className="sr-only">
+              New category name
+            </label>
             <input
+              id="new-category-name"
               type="text"
               value={newCategoryName}
               onChange={(e) => setNewCategoryName(e.target.value)}
@@ -304,7 +324,7 @@ export default function AdminProducts() {
                   type="button"
                   onClick={() => handleDeleteCategory(cat._id)}
                   aria-label={`Delete category ${cat.name}`}
-                  className="text-sale hover:underline text-xs cursor-pointer"
+                  className="min-h-[44px] px-2 text-sale hover:underline text-xs cursor-pointer"
                 >
                   Remove
                 </button>

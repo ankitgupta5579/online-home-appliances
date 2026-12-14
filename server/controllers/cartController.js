@@ -75,7 +75,7 @@ const getCart = async (req, res) => {
 // POST: Add product to cart
 const addToCart = async (req, res) => {
   try {
-    const { productId, quantity = 1 } = req.body;
+    const { productId, quantity = 1 } = req.body || {};
 
     if (!mongoose.isValidObjectId(productId)) {
       return res.status(400).json({
@@ -83,7 +83,8 @@ const addToCart = async (req, res) => {
       });
     }
 
-    const parsedQuantity = Number(quantity);
+    const parsedQuantity =
+      typeof quantity === "boolean" ? NaN : Number(quantity);
 
     if (
       !Number.isInteger(parsedQuantity) ||
@@ -111,19 +112,21 @@ const addToCart = async (req, res) => {
       });
     }
 
+    const normalizedProductId = String(product._id);
     let cart = await Cart.findOne({
       user: req.user._id,
     });
 
     if (!cart) {
-      cart = new Cart({
-        user: req.user._id,
-        items: [],
-      });
+      cart = await Cart.findOneAndUpdate(
+        { user: req.user._id },
+        { $setOnInsert: { user: req.user._id, items: [] } },
+        { upsert: true, new: true }
+      );
     }
 
     const existingItem = cart.items.find(
-      (item) => item.product.toString() === productId
+      (item) => item.product.toString() === normalizedProductId
     );
 
     if (existingItem) {
@@ -164,7 +167,7 @@ const addToCart = async (req, res) => {
 const updateCartItem = async (req, res) => {
   try {
     const { productId } = req.params;
-    const { quantity } = req.body;
+    const { quantity } = req.body || {};
 
     if (!mongoose.isValidObjectId(productId)) {
       return res.status(400).json({
@@ -172,7 +175,8 @@ const updateCartItem = async (req, res) => {
       });
     }
 
-    const parsedQuantity = Number(quantity);
+    const parsedQuantity =
+      typeof quantity === "boolean" ? NaN : Number(quantity);
 
     if (
       !Number.isInteger(parsedQuantity) ||
@@ -194,7 +198,7 @@ const updateCartItem = async (req, res) => {
     }
 
     const cartItem = cart.items.find(
-      (item) => item.product.toString() === productId
+      (item) => item.product.toString() === productId.toLowerCase()
     );
 
     if (!cartItem) {
@@ -263,7 +267,7 @@ const removeCartItem = async (req, res) => {
     const originalLength = cart.items.length;
 
     cart.items = cart.items.filter(
-      (item) => item.product.toString() !== productId
+      (item) => item.product.toString() !== productId.toLowerCase()
     );
 
     if (cart.items.length === originalLength) {

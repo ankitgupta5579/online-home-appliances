@@ -59,6 +59,7 @@ export default function AddressForm({
         <Input
           label="PIN code (6 digits)"
           type="text"
+          inputMode="numeric"
           maxLength={6}
           placeholder="400050"
           error={errors.pincode?.message}

@@ -29,13 +29,17 @@ export async function getProductReviews(productId) {
     };
   }
 
-  return mockRequest(() =>
-    reviewsStore.filter(
+  return mockRequest(() => {
+    const filtered = reviewsStore.filter(
       (review) =>
         review.productId === productId &&
         review.status === "approved"
-    )
-  );
+    );
+    return {
+      reviews: filtered,
+      totalReviews: filtered.length,
+    };
+  });
 }
 
 // ==========================================

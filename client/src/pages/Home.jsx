@@ -215,7 +215,7 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4 pt-8 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:pt-[56px] lg:pb-[48px]">
         <div className="hero-fade-up grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="min-w-0 space-y-5 lg:col-span-6">
-            <h1 className="max-w-[16ch] font-serif text-[clamp(2.75rem,5vw,4.25rem)] font-semibold leading-[1.02] tracking-[-0.02em] text-primary">
+            <h1 className="max-w-[16ch] font-serif text-[clamp(2.125rem,5vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-primary">
               Appliances engineered for calmer, quieter living.
             </h1>
             <p className="max-w-xl text-[17px] leading-[1.65] text-muted">
@@ -345,6 +345,7 @@ export default function Home() {
       ) : (
         <>
           {/* Best Sellers */}
+          {(sections?.bestSellers || []).length > 0 && (
           <section className="bg-white">
             <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
               <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
@@ -367,8 +368,10 @@ export default function Home() {
               <ProductGrid products={(sections?.bestSellers || []).slice(0, 4)} />
             </div>
           </section>
+          )}
 
           {/* Special Offers Band */}
+          {(sections?.offers || []).length > 0 && (
           <section className="bg-surface-alt py-12 lg:py-20">
             <div className="mx-auto max-w-7xl px-4 sm:px-6">
               <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
@@ -391,8 +394,10 @@ export default function Home() {
               <ProductGrid products={(sections?.offers || []).slice(0, 4)} />
             </div>
           </section>
+          )}
 
           {/* Trending Carousel (Swiper) */}
+          {(sections?.trending?.length ? sections.trending : sections?.featured || []).length > 0 && (
           <section className="bg-white">
             <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-20">
               <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
@@ -426,7 +431,7 @@ export default function Home() {
                 }}
                 className="!pb-12"
               >
-                {(sections?.trending || sections?.featured || []).map((product) => (
+                {(sections?.trending?.length ? sections.trending : sections?.featured || []).map((product) => (
                   <SwiperSlide key={product._id} className="h-auto">
                     <ProductCard product={product} />
                   </SwiperSlide>
@@ -434,8 +439,10 @@ export default function Home() {
               </Swiper>
             </div>
           </section>
+          )}
 
           {/* Recommended For Your Home */}
+          {(sections?.recommended || []).length > 0 && (
           <section className="bg-white">
             <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:pb-20">
               <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
@@ -458,6 +465,7 @@ export default function Home() {
               <ProductGrid products={(sections?.recommended || []).slice(0, 4)} />
             </div>
           </section>
+          )}
         </>
       )}
 

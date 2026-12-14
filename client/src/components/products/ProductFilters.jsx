@@ -182,13 +182,14 @@ export default function ProductFilters({
             return (
               <label
                 key={r.value}
-                className="flex min-h-[38px] cursor-pointer items-center gap-2.5 rounded-[10px] px-2 text-[15px] text-ink hover:bg-surface-alt"
+                className="flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-[10px] px-2 text-[15px] text-ink hover:bg-surface-alt"
               >
                 <input
                   type="radio"
                   name="minRating"
                   checked={checked}
-                  onChange={() =>
+                  onChange={() => {}}
+                  onClick={() =>
                     onFilterChange({ minRating: checked ? "" : r.value })
                   }
                   className="h-4 w-4 accent-primary"

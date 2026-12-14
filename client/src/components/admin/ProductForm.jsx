@@ -107,12 +107,13 @@ export default function ProductForm({
     if (!files.length) return;
 
     if (images.length + files.length > 5) {
-      toast.error("You can attach up to 5 images per upload batch.");
+      toast.error("You can attach up to 5 images per product/upload batch.");
+      return;
     }
 
     setUploadingImages(true);
     try {
-      const uploaded = await uploadProductImages(files.slice(0, 5));
+      const uploaded = await uploadProductImages(files);
       if (uploaded.length > 0) {
         setImages((prev) => [...prev, ...uploaded]);
         toast.success(
@@ -302,8 +303,8 @@ export default function ProductForm({
                 <button
                   type="button"
                   onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                  aria-label="Remove image"
-                  className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-surface/90 text-sale shadow-sm hover:bg-surface cursor-pointer"
+                  aria-label={`Remove image ${idx + 1}`}
+                  className="absolute right-2 top-2 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-surface/90 text-sale shadow-sm hover:bg-surface cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -335,6 +336,7 @@ export default function ProductForm({
               <input
                 type="text"
                 value={spec.key}
+                aria-label={`Specification attribute ${idx + 1}`}
                 placeholder="Attribute (e.g., Capacity)"
                 onChange={(e) =>
                   setSpecs((prev) =>
@@ -346,6 +348,7 @@ export default function ProductForm({
               <input
                 type="text"
                 value={spec.value}
+                aria-label={`Specification value ${idx + 1}`}
                 placeholder="Value (e.g., 253 Litres)"
                 onChange={(e) =>
                   setSpecs((prev) =>

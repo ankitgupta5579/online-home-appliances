@@ -145,7 +145,7 @@ export default function MyAddresses() {
                 <button
                   type="button"
                   onClick={() => setModalMode({ mode: "edit", address: addr })}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-medium text-primary hover:underline cursor-pointer"
                 >
                   <Edit2 className="h-3.5 w-3.5" />
                   Edit
@@ -153,7 +153,7 @@ export default function MyAddresses() {
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(addr)}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-sale hover:underline cursor-pointer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-medium text-sale hover:underline cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Delete

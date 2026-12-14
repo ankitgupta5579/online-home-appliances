@@ -124,6 +124,8 @@ export default function Checkout() {
 
   const [placingOrder, setPlacingOrder] =
     useState(false);
+  const [pendingOrder, setPendingOrder] =
+    useState(null);
 
   // -----------------------------------
   // COUPON STATES
@@ -236,8 +238,6 @@ export default function Checkout() {
       await applyCoupon(code);
 
       setCouponInput(code);
-
-      toast.success("Coupon applied successfully.");
     } catch (error) {
       setCouponError(
         error.message || "Could not apply coupon."
@@ -261,8 +261,6 @@ export default function Checkout() {
 
       setCouponInput("");
       setCouponError("");
-
-      toast.info("Coupon removed successfully.");
     } catch (error) {
       toast.error(
         error.message || "Could not remove coupon."
@@ -338,7 +336,9 @@ export default function Checkout() {
 
       setAddresses((previous) => [
         created,
-        ...previous
+        ...previous.map((addr) =>
+          created.isDefault ? { ...addr, isDefault: false } : addr
+        ),
       ]);
 
       setSelectedAddressId(created._id);
@@ -363,12 +363,9 @@ export default function Checkout() {
       await clearCart();
     } catch (error) {
       console.error("Cart clearing error:", error);
-
-      toast.warning(
-        "Your order was successful, but the cart could not be refreshed."
-      );
     }
 
+    setPendingOrder(null);
     toast.success(message);
 
     navigate("/order-success", {
@@ -398,30 +395,60 @@ export default function Checkout() {
       return;
     }
 
+    if (paymentMethod === "razorpay" && Number(preview.totalAmount) < 1) {
+      toast.error(
+        "Online payment requires an order total of at least ₹1. Please choose Cash on Delivery."
+      );
+      return;
+    }
+
+    const activeCouponCode = appliedCoupon?.code || null;
+    const selectedAddress = addresses.find(
+      (addr) => addr._id === selectedAddressId
+    );
+    const canReusePendingOrder =
+      paymentMethod === "razorpay" &&
+      pendingOrder &&
+      pendingOrder.addressId === selectedAddressId &&
+      pendingOrder.couponCode === activeCouponCode &&
+      Number(pendingOrder.totalAmount) === Number(preview.totalAmount);
+
     setPlacingOrder(true);
 
     try {
-      // STEP 1: CREATE ORDER
-
-      const orderResponse =
-        await orderService.createOrder({
-          addressId: selectedAddressId,
-
-          paymentMethod:
-            paymentMethod === "cod"
-              ? "COD"
-              : "RAZORPAY",
-
-          couponCode: appliedCoupon?.code || null
-        });
-
-      const localOrder =
-        orderResponse.order || orderResponse;
+      // STEP 1: CREATE ORDER (OR REUSE UNPAID PENDING ORDER ON RETRY)
+      let localOrder = canReusePendingOrder ? pendingOrder.order : null;
 
       if (!localOrder?._id) {
-        throw new Error(
-          "The server did not return a valid order."
-        );
+        const orderResponse =
+          await orderService.createOrder({
+            addressId: selectedAddressId,
+
+            paymentMethod:
+              paymentMethod === "cod"
+                ? "COD"
+                : "RAZORPAY",
+
+            couponCode: activeCouponCode
+          });
+
+        localOrder =
+          orderResponse.order || orderResponse;
+
+        if (!localOrder?._id) {
+          throw new Error(
+            "The server did not return a valid order."
+          );
+        }
+
+        if (paymentMethod === "razorpay") {
+          setPendingOrder({
+            order: localOrder,
+            addressId: selectedAddressId,
+            couponCode: activeCouponCode,
+            totalAmount: preview.totalAmount
+          });
+        }
       }
 
       // STEP 2: CASH ON DELIVERY
@@ -478,9 +505,9 @@ export default function Checkout() {
         order_id: rzpOrder.razorpayOrderId,
 
         prefill: {
-          name: user?.name || "",
+          name: user?.name || selectedAddress?.fullName || "",
           email: user?.email || "",
-          contact: ""
+          contact: selectedAddress?.phone || user?.phone || ""
         },
 
         // STEP 6: VERIFY PAYMENT
@@ -632,22 +659,22 @@ export default function Checkout() {
             </h2>
 
             <div className="mt-4 grid gap-4 text-[15px] sm:grid-cols-2">
-              <div>
+              <div className="min-w-0">
                 <p className="text-[14px] text-muted">
                   Signed in as
                 </p>
 
-                <p className="mt-0.5 font-semibold text-ink">
+                <p className="mt-0.5 break-words font-semibold text-ink">
                   {user?.name}
                 </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-[14px] text-muted">
                   Email for GST invoice & updates
                 </p>
 
-                <p className="mt-0.5 font-semibold text-ink">
+                <p className="mt-0.5 break-all font-semibold text-ink">
                   {user?.email}
                 </p>
               </div>
@@ -795,12 +822,12 @@ export default function Checkout() {
         {/* RIGHT SECTION */}
 
         <div className="min-w-0 lg:col-span-4">
-          <div className="sticky top-28">
+          <div className="sticky top-32">
 
             {/* COUPON SECTION */}
 
             <section className="mb-5 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
-              <h2 className="font-semibold text-ink">
+              <h2 className="font-sans text-[18px] font-semibold text-ink">
                 Have a coupon code?
               </h2>
 
@@ -883,6 +910,12 @@ export default function Checkout() {
               onPlaceOrder={handlePlaceOrder}
               placingOrder={placingOrder}
               paymentMethod={paymentMethod}
+              hasPendingOrder={Boolean(
+                paymentMethod === "razorpay" &&
+                pendingOrder &&
+                pendingOrder.addressId === selectedAddressId &&
+                pendingOrder.couponCode === (appliedCoupon?.code || null)
+              )}
               disabled={
                 !selectedAddressId ||
                 addressLoading ||

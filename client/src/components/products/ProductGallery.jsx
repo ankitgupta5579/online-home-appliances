@@ -23,20 +23,20 @@ export default function ProductGallery({
   const [activeIndex, setActiveIndex] = useState(0);
   const [zoomed, setZoomed] = useState(false);
 
+  const safeActiveIndex = activeIndex < displayImages.length ? activeIndex : 0;
+  const currentSrc = displayImages[safeActiveIndex] ?? displayImages[0];
+
   return (
     <div className="space-y-3">
       {/* Main Product Image */}
       <div className="relative overflow-hidden rounded-[16px] border border-border bg-white shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
         <div
-          onClick={() => setZoomed((z) => !z)}
-          className={`cursor-zoom-in transition-transform duration-200 ${
-            zoomed
-              ? "scale-125 cursor-zoom-out"
-              : "scale-100"
+          className={`transition-transform duration-200 ${
+            zoomed ? "scale-125" : "scale-100"
           }`}
         >
           <ProductImage
-            src={displayImages[activeIndex]}
+            src={currentSrc}
             alt={productName}
             aspectClass="aspect-[4/5] sm:aspect-square"
             bgClass="bg-white"

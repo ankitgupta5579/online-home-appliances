@@ -87,7 +87,7 @@ const validateCouponFields = (data, isUpdate = false) => {
 // CUSTOMER: VALIDATE COUPON AGAINST DATABASE CART
 const validateCoupon = async (req, res) => {
   try {
-    const code = String(req.body.code || "").trim().toUpperCase();
+    const code = String(req.body?.code || "").trim().toUpperCase();
 
     if (!code) {
       return res.status(400).json({
@@ -148,7 +148,9 @@ const validateCoupon = async (req, res) => {
     console.error("Validate Coupon Error:", error);
 
     return res.status(error.statusCode || 500).json({
-      message: error.message || "Coupon validation failed.",
+      message: error.statusCode
+        ? error.message
+        : "Coupon validation failed.",
     });
   }
 };
@@ -185,9 +187,9 @@ const createCoupon = async (req, res) => {
       usageLimit,
       perUserLimit,
       isActive,
-    } = req.body;
+    } = req.body || {};
 
-    if (!code || !description || !discountType || !expiresAt) {
+    if (!code || !description || !discountType || value === undefined || value === null || value === "" || !expiresAt) {
       return res.status(400).json({
         message: "Please provide all required coupon fields.",
       });
@@ -228,11 +230,20 @@ const createCoupon = async (req, res) => {
   } catch (error) {
     console.error("Create Coupon Error:", error);
 
-    return res.status(error.code === 11000 ? 409 : 400).json({
-      message:
-        error.code === 11000
-          ? "A coupon with this code already exists."
-          : error.message || "Could not create coupon.",
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "A coupon with this code already exists.",
+      });
+    }
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: "Invalid coupon details.",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Could not create coupon.",
     });
   }
 };
@@ -383,11 +394,20 @@ const updateCoupon = async (req, res) => {
   } catch (error) {
     console.error("Update Coupon Error:", error);
 
-    return res.status(error.code === 11000 ? 409 : 400).json({
-      message:
-        error.code === 11000
-          ? "Coupon code already exists."
-          : error.message || "Could not update coupon.",
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Coupon code already exists.",
+      });
+    }
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: "Invalid coupon details.",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Could not update coupon.",
     });
   }
 };

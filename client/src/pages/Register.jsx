@@ -22,7 +22,9 @@ export default function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState("");
 
-  const redirectTo = location.state?.from || "/";
+  const rawFrom = location.state?.from;
+  const redirectTo =
+    typeof rawFrom === "string" && !rawFrom.startsWith("/admin") ? rawFrom : "/";
 
   const {
     register,
@@ -124,7 +126,7 @@ export default function Register() {
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="flex h-9 w-9 items-center justify-center rounded text-muted hover:text-ink cursor-pointer"
+                className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded text-muted hover:text-ink cursor-pointer"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>

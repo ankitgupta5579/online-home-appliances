@@ -39,17 +39,18 @@ app.use((req, res, next) => {
 // CORS configuration
 const allowedOrigins = (process.env.CLIENT_URL || "")
     .split(",")
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
     .filter(Boolean);
 
 app.use(
     cors({
         origin: (origin, callback) => {
             if (!origin) return callback(null, true);
-            if (allowedOrigins.includes(origin)) return callback(null, true);
+            const normalizedOrigin = origin.trim().replace(/\/+$/, "");
+            if (allowedOrigins.includes(normalizedOrigin)) return callback(null, true);
             if (
                 process.env.NODE_ENV !== "production" &&
-                /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+                /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalizedOrigin)
             ) {
                 return callback(null, true);
             }

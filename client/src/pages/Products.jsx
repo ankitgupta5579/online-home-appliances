@@ -99,6 +99,20 @@ export default function Products() {
     };
   }, [category, brand, minPrice, maxPrice, minRating, sort, search, page]);
 
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [drawerOpen]);
+
   const updateFilters = (patch) => {
     setLoading(true);
     const next = new URLSearchParams(searchParams);
@@ -171,7 +185,7 @@ export default function Products() {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[250px_1fr]">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block">
-          <div className="sticky top-28 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
+          <div className="sticky top-32 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
             <ProductFilters
               selectedCategory={category}
               selectedBrand={brand}

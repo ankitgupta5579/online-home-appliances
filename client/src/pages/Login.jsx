@@ -105,7 +105,7 @@ export default function Login() {
                 type="button"
                 onClick={() => setShowPassword((s) => !s)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="flex h-9 w-9 items-center justify-center rounded text-muted hover:text-ink cursor-pointer"
+                className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded text-muted hover:text-ink cursor-pointer"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -116,7 +116,7 @@ export default function Login() {
           <div className="flex justify-end">
             <Link
               to="/forgot-password"
-              className="text-[14px] font-medium text-primary hover:underline"
+              className="inline-flex min-h-[44px] items-center text-[14px] font-medium text-primary hover:underline"
             >
               Forgot password?
             </Link>
@@ -188,7 +188,9 @@ export default function Login() {
           New to {brand.name}?{" "}
           <Link
             to="/register"
-            state={{ from: redirectTo }}
+            state={{
+              from: redirectTo.startsWith("/admin") ? "/" : redirectTo,
+            }}
             className="font-semibold text-primary hover:underline"
           >
             Create an account

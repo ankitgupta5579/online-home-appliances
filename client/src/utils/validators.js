@@ -129,14 +129,19 @@ export const couponSchema = z.object({
 });
 
 
-export const productFormSchema = z.object({
-  name: z.string().trim().min(3, "Product name is required"),
-  brand: z.string().trim().min(2, "Brand is required"),
-  category: z.string().trim().min(2, "Category is required"),
-  description: z.string().trim().min(10, "Description must be at least 10 characters"),
-  price: z.coerce.number().positive("Price must be positive"),
-  originalPrice: z.coerce.number().positive("Original price must be positive"),
-  stockQuantity: z.coerce.number().int().min(0, "Stock cannot be negative"),
-  isFeatured: z.boolean().default(false),
-  isActive: z.boolean().default(true),
-});
+export const productFormSchema = z
+  .object({
+    name: z.string().trim().min(3, "Product name is required"),
+    brand: z.string().trim().min(2, "Brand is required"),
+    category: z.string().trim().min(2, "Category is required"),
+    description: z.string().trim().min(10, "Description must be at least 10 characters"),
+    price: z.coerce.number().positive("Price must be positive"),
+    originalPrice: z.coerce.number().positive("Original price must be positive"),
+    stockQuantity: z.coerce.number().int().min(0, "Stock cannot be negative"),
+    isFeatured: z.boolean().default(false),
+    isActive: z.boolean().default(true),
+  })
+  .refine((data) => data.price <= data.originalPrice, {
+    message: "Selling price cannot exceed MRP (original price)",
+    path: ["price"],
+  });

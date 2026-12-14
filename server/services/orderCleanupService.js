@@ -91,9 +91,10 @@ const releaseExpiredPendingOrders = async ({
 };
 
 const startOrderCleanupScheduler = () => {
+  const parsedInterval = Number(process.env.PAYMENT_CLEANUP_INTERVAL_MS);
   const intervalMs = Math.max(
     60 * 1000,
-    Number(process.env.PAYMENT_CLEANUP_INTERVAL_MS || 5 * 60 * 1000)
+    Number.isFinite(parsedInterval) ? parsedInterval : 5 * 60 * 1000
   );
 
   // Run an initial sweep shortly after boot, then on a fixed interval.

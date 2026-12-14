@@ -11,6 +11,7 @@ export default function OrderSummary({
   placingOrder,
   disabled,
   paymentMethod = "razorpay",
+  hasPendingOrder = false,
 }) {
   const productSavings = items.reduce((sum, item) => {
     const mrp = Number(item.originalPrice || 0);
@@ -99,6 +100,11 @@ export default function OrderSummary({
               {formatCurrency(preview.totalAmount)}
             </dd>
           </div>
+          {preview.couponError && (
+            <p role="alert" className="text-[14px] font-medium text-sale">
+              {preview.couponError}
+            </p>
+          )}
         </dl>
       )}
 
@@ -113,7 +119,11 @@ export default function OrderSummary({
           isLoading={placingOrder}
           onClick={onPlaceOrder}
         >
-          {paymentMethod === "razorpay" ? "Pay & place order" : "Place order"}
+          {paymentMethod === "razorpay"
+            ? hasPendingOrder
+              ? "Retry Razorpay payment"
+              : "Pay & place order"
+            : "Place order"}
         </Button>
 
         <p className="flex items-center justify-center gap-2 text-[14px] text-muted">
