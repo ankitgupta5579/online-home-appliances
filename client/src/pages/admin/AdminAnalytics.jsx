@@ -1,10 +1,14 @@
 import { Suspense, lazy, useEffect, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { getAdminAnalytics } from "../../services/orderService";
+import { getAdminAnalyticsSummary } from "../../services/aiService";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatOrderStatus } from "../../utils/orderStatus";
 import { usePageTitle } from "../../utils/usePageTitle";
 import { SkeletonBlock } from "../../components/common/Loader";
 import ErrorState from "../../components/common/ErrorState";
+import Button from "../../components/common/Button";
 
 const AnalyticsChartsSection = lazy(() =>
   import("../../components/admin/AnalyticsChartsSection")
@@ -36,6 +40,10 @@ export default function AdminAnalytics() {
   const [analytics, setAnalytics] = useState(EMPTY_ANALYTICS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [aiSummary, setAiSummary] = useState("");
+  const [aiSummaryRange, setAiSummaryRange] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState(null);
 
   const loadAnalytics = async (selectedRange = range) => {
     setLoading(true);
@@ -98,7 +106,30 @@ export default function AdminAnalytics() {
   const handleRangeChange = (nextRange) => {
     if (nextRange === range) return;
     setLoading(true);
+    setAiSummary("");
+    setAiSummaryRange(null);
+    setAiError(null);
     setRange(nextRange);
+  };
+
+  const handleGenerateAiSummary = async () => {
+    if (aiLoading || loading) return;
+    setAiLoading(true);
+    setAiError(null);
+
+    try {
+      const response = await getAdminAnalyticsSummary(analytics, range);
+      setAiSummary(response?.summary || "");
+      setAiSummaryRange(range);
+    } catch (err) {
+      setAiError(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not generate AI analytics summary right now."
+      );
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   return (
@@ -212,6 +243,97 @@ export default function AdminAnalytics() {
               ))}
             </div>
           )}
+
+          {/* AI Executive Summary Card */}
+          <section
+            aria-label="AI Analytics Executive Summary"
+            className="rounded-[12px] border border-border bg-surface p-5 sm:p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-accent/40 bg-primary text-accent">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                </div>
+                <div>
+                  <h2 className="font-serif text-lg font-semibold text-ink">
+                    AI Business Insights
+                  </h2>
+                  <p className="text-xs text-muted">
+                    Summarizes aggregated store metrics for the selected time range using Gemini AI (no customer PII shared).
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleGenerateAiSummary}
+                disabled={aiLoading}
+              >
+                {aiLoading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Generating insights...
+                  </>
+                ) : aiSummary && aiSummaryRange === range ? (
+                  <>
+                    <RefreshCw className="h-4 w-4" />
+                    Regenerate summary
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4 text-accent-text" />
+                    Generate AI Summary
+                  </>
+                )}
+              </Button>
+            </div>
+
+            {aiError && (
+              <div
+                role="alert"
+                className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-sale/25 bg-sale/5 px-4 py-3 text-sm text-sale"
+              >
+                <span>{aiError}</span>
+                <button
+                  type="button"
+                  onClick={handleGenerateAiSummary}
+                  className="cursor-pointer font-semibold underline"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            {aiSummary && aiSummaryRange === range ? (
+              <div className="mt-4 rounded-[10px] border border-border bg-surface-alt p-4 text-sm leading-relaxed text-ink">
+                <ReactMarkdown
+                  components={{
+                    ul: ({ children }) => (
+                      <ul className="list-disc space-y-2 pl-5">{children}</ul>
+                    ),
+                    li: ({ children }) => <li>{children}</li>,
+                    p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+                    strong: ({ children }) => (
+                      <strong className="font-semibold text-primary">
+                        {children}
+                      </strong>
+                    ),
+                  }}
+                >
+                  {aiSummary}
+                </ReactMarkdown>
+              </div>
+            ) : (
+              !aiLoading &&
+              !aiError && (
+                <p className="mt-4 text-xs text-muted">
+                  Click <strong>Generate AI Summary</strong> to get a 4-point executive brief on paid revenue, pending COD balance, top appliances, and next actions.
+                </p>
+              )
+            )}
+          </section>
 
           <Suspense
             fallback={

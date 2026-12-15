@@ -90,6 +90,7 @@ const buildCatalogueContext = (products = []) => {
       const rating = Number(product.rating ?? 0);
       const numReviews = Number(product.numReviews ?? 0);
       const specsText = formatSpecifications(product.specifications);
+      const productLink = product._id ? `/products/${String(product._id)}` : "";
 
       return [
         `${index + 1}. ${product.name}`,
@@ -99,7 +100,10 @@ const buildCatalogueContext = (products = []) => {
         `Stock: ${stockText}`,
         `Rating: ${rating}/5 (${numReviews} reviews)`,
         specsText ? `Specifications: ${specsText}` : "Specifications: Not listed",
-      ].join(" | ");
+        productLink ? `Product Link: ${productLink}` : "",
+      ]
+        .filter(Boolean)
+        .join(" | ");
     })
     .join("\n");
 };
@@ -115,6 +119,8 @@ const buildSystemInstruction = (products = [], catalogueUnavailable = false) => 
     "Follow these rules strictly:",
     "- Recommend only products present in the NIVAAS Catalogue below.",
     "- Never invent product names, brands, model numbers, prices, ratings, stock status, or specifications.",
+    "- When recommending or comparing a product that has a Product Link, make its name a clickable Markdown link using that exact relative path (e.g., [Product Name](/products/<id>)). Never invent product IDs or URLs.",
+    "- Present lists and comparisons using clean bullet points instead of Markdown tables.",
     "- Clearly distinguish Selling Price (current price) from Original Price (MRP).",
     "- Never claim an out-of-stock product (Out of stock (0 available)) is available to buy.",
     "- If a requested product category has no matching products in the catalogue, honestly explain that NIVAAS currently does not have products in that category.",
@@ -290,12 +296,120 @@ const generateGeminiResponse = async (prompt, history = []) => {
   return replyText;
 };
 
+const RANGE_LABELS = {
+  "30d": "Last 30 days",
+  "90d": "Last 90 days",
+  "180d": "Last 6 months",
+};
+
+// Format aggregated, non-PII store analytics into a concise factual prompt for Gemini
+const buildAnalyticsSummaryPrompt = (analytics = {}, range = "180d") => {
+  const periodLabel = RANGE_LABELS[range] || "Last 6 months";
+  const summary = analytics.summary || {};
+  const payment = analytics.paymentBreakdown || {};
+  const cod = payment.cod || {};
+  const razorpay = payment.razorpay || {};
+  const statusEntries = Object.entries(analytics.statusBreakdown || {})
+    .filter(([, count]) => Number(count) > 0)
+    .map(([status, count]) => `${status}: ${Number(count)}`);
+
+  const topProducts = Array.isArray(analytics.bestSelling)
+    ? analytics.bestSelling
+        .slice(0, 5)
+        .map((item) => `${item.name} (${Number(item.units || 0)} units)`)
+    : [];
+
+  const categorySales = Array.isArray(analytics.categorySales)
+    ? analytics.categorySales
+        .slice(0, 6)
+        .map(
+          (item) =>
+            `${item.category}: INR ${Math.round(Number(item.paidRevenue || 0))}`
+        )
+    : [];
+
+  return [
+    `Time Period: ${periodLabel}`,
+    `Total Orders: ${Number(summary.totalOrders || 0)} (Active: ${Number(
+      summary.activeOrders || 0
+    )}, Cancelled: ${Number(summary.cancelledOrders || 0)})`,
+    `Paid Revenue: INR ${Math.round(Number(summary.paidRevenue || 0))} across ${Number(
+      summary.paidOrders || 0
+    )} paid orders`,
+    `Pending COD Collection: INR ${Math.round(
+      Number(summary.pendingCodAmount || 0)
+    )} (${Number(summary.pendingOrders || 0)} pending orders)`,
+    `COD Breakdown: ${Number(cod.orders || 0)} orders, Paid INR ${Math.round(
+      Number(cod.paidRevenue || 0)
+    )}, Pending INR ${Math.round(Number(cod.pendingRevenue || 0))}`,
+    `Razorpay Breakdown: ${Number(razorpay.orders || 0)} orders, Paid INR ${Math.round(
+      Number(razorpay.paidRevenue || 0)
+    )}`,
+    `Order Status Counts: ${
+      statusEntries.length > 0 ? statusEntries.join(", ") : "None"
+    }`,
+    `Top Selling Appliances: ${
+      topProducts.length > 0 ? topProducts.join("; ") : "No product sales yet"
+    }`,
+    `Category Paid Revenue: ${
+      categorySales.length > 0 ? categorySales.join("; ") : "No category revenue yet"
+    }`,
+  ].join("\n");
+};
+
+// Generate an executive summary from aggregated analytics metrics
+const generateAnalyticsSummary = async (analytics = {}, range = "180d") => {
+  const metricsText = buildAnalyticsSummaryPrompt(analytics, range);
+
+  const systemInstruction = [
+    "You are an e-commerce retail analyst for NIVAAS Home Appliances (India).",
+    "Summarize the store's performance for the admin using ONLY the exact metrics provided.",
+    "Rules:",
+    "- Never invent revenue numbers, percentages, order counts, or product names.",
+    "- Format rupee amounts cleanly in INR (e.g., ₹1,25,000).",
+    "- Keep it concise and actionable with exactly 4 short bullet points:",
+    "  - **Revenue & Payment Mix**: summarize paid revenue vs pending COD and Razorpay vs COD share.",
+    "  - **Top Performers**: highlight leading appliances and categories by units or revenue (or note if none yet).",
+    "  - **Attention Needed**: flag pending COD collection, cancelled orders, or unfulfilled orders if notable.",
+    "  - **Next Action**: give one practical merchandising or promotion recommendation tied to these numbers.",
+    "- Do not use Markdown tables.",
+  ].join("\n");
+
+  const response = await ai.models.generateContent({
+    model: "gemini-3.5-flash-lite",
+    config: {
+      systemInstruction,
+    },
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            text: `Please analyze these NIVAAS store metrics and produce the 4-bullet executive summary:\n\n${metricsText}`,
+          },
+        ],
+      },
+    ],
+  });
+
+  const summaryText =
+    typeof response?.text === "string" ? response.text.trim() : "";
+
+  if (!summaryText) {
+    throw new Error("Empty analytics summary received from Gemini");
+  }
+
+  return summaryText;
+};
+
 module.exports = {
   ai,
   buildGeminiConversation,
   buildCatalogueContext,
   buildSystemInstruction,
+  buildAnalyticsSummaryPrompt,
   extractCatalogueHints,
   fetchActiveCatalogueProducts,
   generateGeminiResponse,
+  generateAnalyticsSummary,
 };

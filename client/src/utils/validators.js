@@ -84,49 +84,126 @@ export const profileSchema = z.object({
 });
 
 
-export const couponSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .min(3, "Code must be at least 3 characters")
-    .max(20)
-    .transform((value) => value.toUpperCase()),
+const COUPON_CODE_REGEX = /^[A-Z0-9_-]{3,20}$/;
 
-  description: z
-    .string()
-    .min(5, "Description is required"),
+export function getTodayDateInputValue() {
+  const now = new Date();
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0"),
+  ].join("-");
+}
 
-  discountType: z.enum(["percent", "flat"]),
+function parseFiniteNumber(value) {
+  if (value === "" || value === null || value === undefined) return NaN;
+  return Number(value);
+}
 
-  value: z.coerce
-    .number()
-    .positive("Value must be greater than 0"),
+function parseOptionalNullableNumber(value) {
+  if (value === "" || value === null || value === undefined) return null;
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? NaN : parsed;
+}
 
-  minOrderAmount: z.coerce
-    .number()
-    .min(0, "Minimum order cannot be negative"),
+export function buildCouponSchema({ requireFutureExpiry = false } = {}) {
+  return z
+    .object({
+      code: z
+        .string()
+        .trim()
+        .transform((value) => value.toUpperCase())
+        .refine(
+          (value) => COUPON_CODE_REGEX.test(value),
+          "Use 3–20 letters, numbers, hyphens, or underscores (no spaces)"
+        ),
 
-  maxDiscount: z.preprocess(
-    (value) =>
-      value === "" || value == null ? null : Number(value),
-    z.number().positive().nullable()
-  ).optional(),
+      description: z
+        .string()
+        .trim()
+        .min(5, "Description must be at least 5 characters")
+        .max(160, "Keep description under 160 characters"),
 
-  usageLimit: z.preprocess(
-    (value) =>
-      value === "" || value == null ? null : Number(value),
-    z.number().int().positive().nullable()
-  ).optional(),
+      discountType: z.enum(["percent", "flat"]),
 
-  perUserLimit: z.coerce
-    .number()
-    .int()
-    .positive(),
+      value: z.preprocess(
+        parseFiniteNumber,
+        z
+          .number({ error: "Enter a valid discount amount" })
+          .finite("Enter a valid discount amount")
+          .positive("Discount value must be greater than 0")
+      ),
 
-  expiresAt: z.string().min(1, "Expiry date is required"),
+      minOrderAmount: z.preprocess(
+        (value) =>
+          value === "" || value === null || value === undefined ? 0 : Number(value),
+        z
+          .number({ error: "Enter a valid minimum order amount" })
+          .finite("Enter a valid minimum order amount")
+          .min(0, "Minimum order cannot be negative")
+      ),
 
-  isActive: z.boolean().default(true),
-});
+      maxDiscount: z
+        .preprocess(
+          parseOptionalNullableNumber,
+          z
+            .number({ error: "Enter a valid maximum cap" })
+            .finite("Enter a valid maximum cap")
+            .positive("Maximum discount cap must be greater than 0")
+            .nullable()
+        )
+        .optional(),
+
+      usageLimit: z
+        .preprocess(
+          parseOptionalNullableNumber,
+          z
+            .number({ error: "Enter a valid whole number" })
+            .int("Total usage limit must be a whole number")
+            .positive("Total usage limit must be at least 1")
+            .nullable()
+        )
+        .optional(),
+
+      perUserLimit: z.preprocess(
+        parseFiniteNumber,
+        z
+          .number({ error: "Enter a valid per-customer limit" })
+          .int("Per-customer limit must be a whole number")
+          .positive("Per-customer limit must be at least 1")
+      ),
+
+      expiresAt: z
+        .string()
+        .trim()
+        .min(1, "Expiry date is required")
+        .refine(
+          (value) => !Number.isNaN(new Date(`${value}T23:59:59.999Z`).getTime()),
+          "Select a valid expiry date"
+        ),
+
+      isActive: z.boolean().default(true),
+    })
+    .superRefine((data, ctx) => {
+      if (data.discountType === "percent" && data.value > 100) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["value"],
+          message: "Percentage discount cannot exceed 100%",
+        });
+      }
+
+      if (requireFutureExpiry && data.expiresAt < getTodayDateInputValue()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["expiresAt"],
+          message: "Expiry date cannot be in the past",
+        });
+      }
+    });
+}
+
+export const couponSchema = buildCouponSchema();
 
 
 export const productFormSchema = z

@@ -9,13 +9,34 @@ const {
   validateCouponForUser,
 } = require("../services/couponService");
 
+const COUPON_CODE_REGEX = /^[A-Z0-9_-]{3,20}$/;
+
+// Treat date-only strings (YYYY-MM-DD) as end-of-day UTC so today's expiry stays valid.
+const parseExpiryDate = (value) => {
+  if (value instanceof Date) return value;
+  const raw = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return new Date(`${raw}T23:59:59.999Z`);
+  }
+  return new Date(raw);
+};
+
 const isValidDate = (value) => {
-  const date = new Date(value);
+  const date = parseExpiryDate(value);
   return !Number.isNaN(date.getTime());
 };
 
 const validateCouponFields = (data, isUpdate = false) => {
   const errors = [];
+
+  if (data.code !== undefined) {
+    const normalizedCode = String(data.code).trim().toUpperCase();
+    if (!COUPON_CODE_REGEX.test(normalizedCode)) {
+      errors.push(
+        "Coupon code must be 3 to 20 characters using only letters, numbers, hyphens, or underscores."
+      );
+    }
+  }
 
   if (!isUpdate || data.discountType !== undefined) {
     if (
@@ -49,7 +70,12 @@ const validateCouponFields = (data, isUpdate = false) => {
     }
   }
 
-  if (data.maxDiscount !== undefined && data.maxDiscount !== null && data.maxDiscount !== "") {
+  if (
+    data.discountType !== "flat" &&
+    data.maxDiscount !== undefined &&
+    data.maxDiscount !== null &&
+    data.maxDiscount !== ""
+  ) {
     const maxDiscount = Number(data.maxDiscount);
 
     if (!Number.isFinite(maxDiscount) || maxDiscount <= 0) {
@@ -76,8 +102,8 @@ const validateCouponFields = (data, isUpdate = false) => {
   if (data.expiresAt !== undefined) {
     if (!isValidDate(data.expiresAt)) {
       errors.push("Please provide a valid expiry date.");
-    } else if (!isUpdate && new Date(data.expiresAt) <= new Date()) {
-      errors.push("Expiry date must be in the future.");
+    } else if (!isUpdate && parseExpiryDate(data.expiresAt) <= new Date()) {
+      errors.push("Expiry date must be today or in the future.");
     }
   }
 
@@ -204,17 +230,21 @@ const createCoupon = async (req, res) => {
       });
     }
 
+    const normalizedDiscountType = discountType;
+
     const coupon = await Coupon.create({
       code: String(code).trim().toUpperCase(),
       description: String(description).trim(),
-      discountType,
+      discountType: normalizedDiscountType,
       value: Number(value),
       minOrderAmount: Number(minOrderAmount || 0),
       maxDiscount:
-        maxDiscount === "" || maxDiscount == null
+        normalizedDiscountType === "flat" ||
+        maxDiscount === "" ||
+        maxDiscount == null
           ? null
           : Number(maxDiscount),
-      expiresAt: new Date(expiresAt),
+      expiresAt: parseExpiryDate(expiresAt),
       usageLimit:
         usageLimit === "" || usageLimit == null
           ? null
@@ -315,6 +345,7 @@ const updateCoupon = async (req, res) => {
     }
 
     const validationData = {
+      ...(updates.code !== undefined ? { code: updates.code } : {}),
       discountType:
         updates.discountType ?? currentCoupon.discountType,
       value: updates.value ?? currentCoupon.value,
@@ -356,7 +387,12 @@ const updateCoupon = async (req, res) => {
       updates.minOrderAmount = Number(updates.minOrderAmount);
     }
 
-    if (updates.maxDiscount !== undefined) {
+    const effectiveDiscountType =
+      updates.discountType ?? currentCoupon.discountType;
+
+    if (effectiveDiscountType === "flat") {
+      updates.maxDiscount = null;
+    } else if (updates.maxDiscount !== undefined) {
       updates.maxDiscount =
         updates.maxDiscount === "" || updates.maxDiscount == null
           ? null
@@ -375,7 +411,7 @@ const updateCoupon = async (req, res) => {
     }
 
     if (updates.expiresAt !== undefined) {
-      updates.expiresAt = new Date(updates.expiresAt);
+      updates.expiresAt = parseExpiryDate(updates.expiresAt);
     }
 
     const updatedCoupon = await Coupon.findByIdAndUpdate(

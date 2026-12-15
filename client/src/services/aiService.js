@@ -1,6 +1,6 @@
-import api, { USE_MOCK, mockRequest } from "./api";
-import { mockProducts } from "../data/mockProducts";
-import { formatCurrency } from "../utils/formatCurrency";
+import api, { USE_MOCK, mockRequest } from "./api.js";
+import { mockProducts } from "../data/mockProducts.js";
+import { formatCurrency } from "../utils/formatCurrency.js";
 
 /**
  * Sends a prompt to the backend AI chat endpoint (/api/ai/chat).
@@ -19,7 +19,7 @@ export async function sendChatMessage(message, history = []) {
       const picks = mockProducts
         .filter((p) => p.category === "Refrigerators")
         .slice(0, 2)
-        .map((p) => `• ${p.name} (${formatCurrency(p.price)})`)
+        .map((p) => `• [${p.name}](/products/${p._id}) (${formatCurrency(p.price)})`)
         .join("\n");
       return {
         reply: `For energy-efficient cooling, these double-door and convertible models are customer favourites:\n\n${picks}\n\nLet me know your family size or kitchen dimensions and I can narrow it down.`,
@@ -30,7 +30,7 @@ export async function sendChatMessage(message, history = []) {
       const picks = mockProducts
         .filter((p) => p.category === "Washing Machines")
         .slice(0, 2)
-        .map((p) => `• ${p.name} (${formatCurrency(p.price)})`)
+        .map((p) => `• [${p.name}](/products/${p._id}) (${formatCurrency(p.price)})`)
         .join("\n");
       return {
         reply: `Front-load inverter washers save water and protect delicate fabrics. Two standout options:\n\n${picks}`,
@@ -41,7 +41,7 @@ export async function sendChatMessage(message, history = []) {
       const picks = mockProducts
         .filter((p) => p.category === "Air Conditioners")
         .slice(0, 2)
-        .map((p) => `• ${p.name} (${formatCurrency(p.price)})`)
+        .map((p) => `• [${p.name}](/products/${p._id}) (${formatCurrency(p.price)})`)
         .join("\n");
       return {
         reply: `For rooms between 130–180 sq ft, a 1.5 Ton 5-Star Inverter Split AC gives the best balance of fast cooling and lower power bills:\n\n${picks}`,
@@ -65,6 +65,44 @@ export async function sendChatMessage(message, history = []) {
     return {
       reply:
         "I can help you compare appliances by room size, star rating, or budget. Try asking about 5-star inverter ACs, front-load washing machines, dishwashers, or active coupon codes.",
+    };
+  });
+}
+
+/**
+ * Generates an executive summary from aggregated admin analytics metrics.
+ */
+export async function getAdminAnalyticsSummary(analytics, range = "180d") {
+  if (!USE_MOCK) {
+    const { data } = await api.post("/ai/admin/analytics-summary", {
+      analytics,
+      range,
+    });
+    return data;
+  }
+
+  return mockRequest(() => {
+    const paid = formatCurrency(analytics?.summary?.paidRevenue || 0);
+    const pendingCod = formatCurrency(
+      analytics?.summary?.pendingCodAmount || 0
+    );
+    const activeOrders = Number(analytics?.summary?.activeOrders || 0);
+    const topItem = analytics?.bestSelling?.[0];
+
+    return {
+      success: true,
+      range,
+      generatedAt: new Date().toISOString(),
+      summary: [
+        `- **Revenue & Payment Mix**: Paid revenue stands at ${paid} across ${activeOrders} active orders, with ${pendingCod} pending COD collection.`,
+        `- **Top Performers**: ${
+          topItem
+            ? `${topItem.name} leads with ${topItem.units} units sold.`
+            : "No top-selling product data recorded for this period yet."
+        }`,
+        "- **Attention Needed**: Track pending COD orders through delivery completion and clear older pending orders.",
+        "- **Next Action**: Run a targeted festival coupon for slower categories to lift average order value.",
+      ].join("\n"),
     };
   });
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { Send, Sparkles, X, RefreshCw } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowUpRight, Send, Sparkles, X, RefreshCw } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 
 import { brand } from "../../config/brand";
@@ -18,6 +18,27 @@ const SUGGESTED_PROMPTS = [
   "Any active coupon codes?",
   "How does delivery & installation work?",
 ];
+
+const resolveInternalProductPath = (href) => {
+  if (typeof href !== "string") return null;
+  const trimmed = href.trim();
+  if (/^\/products\/[A-Za-z0-9_-]+$/.test(trimmed)) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    const isAllowedHost =
+      parsed.hostname === "nivaas-one.vercel.app" ||
+      parsed.hostname === "localhost" ||
+      parsed.hostname === "127.0.0.1";
+    if (isAllowedHost && /^\/products\/[A-Za-z0-9_-]+$/.test(parsed.pathname)) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    // Ignore invalid URLs
+  }
+  return null;
+};
 
 export default function AIChatWidget() {
   const { pathname } = useLocation();
@@ -323,16 +344,46 @@ export default function AIChatWidget() {
                           </pre>
                         ),
 
-                        a: ({ href, children }) => (
-                          <a
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-medium text-primary underline"
-                          >
-                            {children}
-                          </a>
-                        ),
+                        a: ({ href, children }) => {
+                          const internalPath = resolveInternalProductPath(href);
+                          if (internalPath) {
+                            return (
+                              <Link
+                                to={internalPath}
+                                onClick={() => {
+                                  if (
+                                    typeof window !== "undefined" &&
+                                    window.innerWidth < 768
+                                  ) {
+                                    setIsOpen(false);
+                                  }
+                                }}
+                                className="inline rounded-[6px] border border-primary/20 bg-white px-1.5 py-0.5 font-semibold text-primary underline decoration-accent underline-offset-2 box-decoration-clone transition-colors hover:border-accent hover:bg-surface-alt"
+                              >
+                                {children}
+                                <ArrowUpRight
+                                  className="ml-0.5 inline h-3.5 w-3.5 align-text-bottom text-accent-text"
+                                  aria-hidden="true"
+                                />
+                              </Link>
+                            );
+                          }
+
+                          if (typeof href === "string" && /^https?:\/\//i.test(href.trim())) {
+                            return (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-medium text-primary underline"
+                              >
+                                {children}
+                              </a>
+                            );
+                          }
+
+                          return <span className="font-medium">{children}</span>;
+                        },
                       }}
                     >
                       {msg.text}

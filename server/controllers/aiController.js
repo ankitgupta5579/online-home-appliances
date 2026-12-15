@@ -1,6 +1,7 @@
 
 const {
   generateGeminiResponse,
+  generateAnalyticsSummary,
 } = require("../services/geminiService");
 
 const MAX_USER_TEXT_LENGTH = 2000;
@@ -84,7 +85,42 @@ const chatWithAI = async (req, res) => {
   }
 };
 
+// Handle admin sales analytics executive summary
+const summarizeAnalytics = async (req, res) => {
+  try {
+    const { analytics, range = "180d" } = req.body || {};
+
+    if (
+      !analytics ||
+      typeof analytics !== "object" ||
+      Array.isArray(analytics)
+    ) {
+      return res.status(400).json({
+        message: "Valid analytics metrics are required.",
+      });
+    }
+
+    const safeRange = ["30d", "90d", "180d"].includes(range) ? range : "180d";
+    const summary = await generateAnalyticsSummary(analytics, safeRange);
+
+    return res.status(200).json({
+      success: true,
+      summary,
+      range: safeRange,
+      generatedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("AI analytics summary error:", error.message);
+
+    return res.status(502).json({
+      success: false,
+      message: "AI analytics summary is temporarily unavailable. Please try again.",
+    });
+  }
+};
+
 module.exports = {
   chatWithAI,
+  summarizeAnalytics,
   sanitizeHistory,
 };

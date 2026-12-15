@@ -82,7 +82,7 @@ test("Admin orders pagination, filtering, authorization, and analytics API work 
   let serverProc = null;
 
   const waitForServer = async () => {
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 80; i++) {
       try {
         const res = await fetch(`http://127.0.0.1:${PORT}/`);
         if (res.ok) return;

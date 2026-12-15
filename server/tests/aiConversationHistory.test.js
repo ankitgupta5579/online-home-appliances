@@ -239,6 +239,13 @@ test("Catalogue context formats fields accurately and handles DB failure gracefu
   assert.ok(instruction.includes("currently does not have products in that category"));
   assert.ok(instruction.includes("Never fabricate discounts, warranties, delivery dates, or coupon codes."));
   assert.ok(instruction.includes("clearly distinguish general advice from verified NIVAAS catalogue product information"));
+  assert.ok(instruction.includes("clickable Markdown link"));
+
+  // Product link grounding check
+  const withIdContext = buildCatalogueContext([
+    { ...SAMPLE_PRODUCTS[0], _id: "65f1a2b3c4d5e6f7a8b9c0d1" },
+  ]);
+  assert.ok(withIdContext.includes("Product Link: /products/65f1a2b3c4d5e6f7a8b9c0d1"));
 
   // Empty catalogue handling
   assert.equal(
