@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,6 +6,10 @@ import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { registerSchema } from "../utils/validators";
 import { useAuth } from "../hooks/useAuth";
+import {
+  formatAuthErrorMessage,
+  warmupAuthBackend,
+} from "../services/authService";
 import { brand } from "../config/brand";
 import { usePageTitle } from "../utils/usePageTitle";
 import Logo from "../components/common/Logo";
@@ -21,10 +25,15 @@ export default function Register() {
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState("");
+  const [slowNotice, setSlowNotice] = useState(false);
 
   const rawFrom = location.state?.from;
   const redirectTo =
     typeof rawFrom === "string" && !rawFrom.startsWith("/admin") ? rawFrom : "/";
+
+  useEffect(() => {
+    warmupAuthBackend();
+  }, []);
 
   const {
     register,
@@ -32,6 +41,8 @@ export default function Register() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(registerSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: {
       name: "",
       email: "",
@@ -41,8 +52,27 @@ export default function Register() {
     },
   });
 
+  const handleGoogleSuccess = useCallback(
+    (loggedInUser) => {
+      toast.success(
+        `Welcome to ${brand.name}, ${loggedInUser.name.split(" ")[0]}!`
+      );
+      if (
+        loggedInUser.role === "admin" &&
+        (redirectTo === "/" || redirectTo === "/order-success")
+      ) {
+        navigate("/admin", { replace: true });
+      } else {
+        navigate(redirectTo, { replace: true });
+      }
+    },
+    [navigate, redirectTo]
+  );
+
   const onSubmit = async (values) => {
     setServerError("");
+    setSlowNotice(false);
+    const slowTimer = setTimeout(() => setSlowNotice(true), 3500);
     try {
       await registerAccount({
         name: values.name,
@@ -53,9 +83,12 @@ export default function Register() {
       toast.success(`Account created. Welcome to ${brand.name}!`);
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      const msg =
-        err.response?.data?.message || err.message || "Could not create account.";
-      setServerError(msg);
+      setServerError(
+        formatAuthErrorMessage(err, "Could not create account.")
+      );
+    } finally {
+      clearTimeout(slowTimer);
+      setSlowNotice(false);
     }
   };
 
@@ -108,11 +141,16 @@ export default function Register() {
           <Input
             label="Mobile number (10 digits)"
             type="tel"
+            inputMode="numeric"
             maxLength={10}
             autoComplete="tel"
             placeholder="9820145101"
             error={errors.phone?.message}
-            {...register("phone")}
+            {...register("phone", {
+              onChange: (event) => {
+                event.target.value = event.target.value.replace(/\D/g, "").slice(0, 10);
+              },
+            })}
           />
 
           <Input
@@ -152,6 +190,12 @@ export default function Register() {
           >
             Create account
           </Button>
+
+          {slowNotice && (
+            <p className="text-center text-xs text-muted">
+              Waking up the server (free-tier startup can take up to 30–50 seconds)...
+            </p>
+          )}
         </form>
 
         <div className="my-5 flex items-center gap-3">
@@ -162,17 +206,7 @@ export default function Register() {
 
         <GoogleSignInButton
           label="Continue with Google"
-          onSuccess={(loggedInUser) => {
-            toast.success(`Welcome to ${brand.name}, ${loggedInUser.name.split(" ")[0]}!`);
-            if (
-              loggedInUser.role === "admin" &&
-              (redirectTo === "/" || redirectTo === "/order-success")
-            ) {
-              navigate("/admin", { replace: true });
-            } else {
-              navigate(redirectTo, { replace: true });
-            }
-          }}
+          onSuccess={handleGoogleSuccess}
           onError={setServerError}
         />
 

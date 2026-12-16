@@ -38,6 +38,8 @@ export default function ResetPassword() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(resetPasswordSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: { password: "", confirmPassword: "" },
   });
 

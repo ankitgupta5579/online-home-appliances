@@ -94,9 +94,13 @@ export default function AdminProducts() {
 
   const handleAddCategory = async (e) => {
     e.preventDefault();
-    if (!newCategoryName.trim()) return;
+    const trimmed = newCategoryName.trim();
+    if (trimmed.length < 2) {
+      toast.error("Category name must be at least 2 characters.");
+      return;
+    }
     try {
-      await createCategory({ name: newCategoryName.trim() });
+      await createCategory({ name: trimmed });
       setNewCategoryName("");
       toast.success("Category added");
       loadData();

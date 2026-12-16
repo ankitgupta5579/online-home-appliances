@@ -1,8 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { USE_MOCK } from "../../services/api";
-import { isFirebaseConfigured, signInWithGooglePopup } from "../../config/firebase";
+import {
+  consumeGoogleRedirectResult,
+  isFirebaseConfigured,
+  preloadFirebaseAuth,
+  signInWithGooglePopup,
+} from "../../config/firebase";
 
 function GoogleIcon() {
   return (
@@ -37,13 +42,59 @@ export default function GoogleSignInButton({
 
   const canAttempt = isFirebaseConfigured || USE_MOCK;
 
+  // Pre-warm Firebase Auth on mount so clicking Continue with Google opens
+  // the popup synchronously within the user-click gesture, plus complete any redirect return.
+  useEffect(() => {
+    if (USE_MOCK || !isFirebaseConfigured) return undefined;
+
+    let active = true;
+    preloadFirebaseAuth();
+
+    consumeGoogleRedirectResult()
+      .then(async (idToken) => {
+        if (!active || !idToken) return;
+        setIsLoading(true);
+        const user = await googleLogin(idToken);
+        if (active) {
+          onSuccess?.(user);
+        }
+      })
+      .catch((error) => {
+        if (!active) return;
+        const message =
+          error?.response?.data?.message ||
+          error?.message ||
+          "Google Sign-In failed. Please try again.";
+        onError?.(message);
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [googleLogin, onError, onSuccess]);
+
   const handleGoogleClick = async () => {
     if (isLoading) return;
     setIsLoading(true);
     onError?.("");
 
     try {
-      const idToken = USE_MOCK ? "mock-firebase-id-token" : await signInWithGooglePopup();
+      if (USE_MOCK) {
+        const user = await googleLogin("mock-firebase-id-token");
+        onSuccess?.(user);
+        return;
+      }
+
+      const { idToken, redirected } = await signInWithGooglePopup();
+      if (redirected || !idToken) {
+        return;
+      }
+
       const user = await googleLogin(idToken);
       onSuccess?.(user);
     } catch (error) {
@@ -63,7 +114,7 @@ export default function GoogleSignInButton({
         type="button"
         onClick={handleGoogleClick}
         disabled={isLoading || !canAttempt}
-        className="flex w-full items-center justify-center gap-2.5 rounded-[8px] border border-bone bg-white px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full min-h-[44px] cursor-pointer items-center justify-center gap-2.5 rounded-[8px] border border-bone bg-white px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isLoading ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted" />

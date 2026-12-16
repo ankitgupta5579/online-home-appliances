@@ -57,6 +57,8 @@ export default function ProductForm({
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(productFormSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: {
       name: defaultValues?.name || "",
       brand: defaultValues?.brand || "",

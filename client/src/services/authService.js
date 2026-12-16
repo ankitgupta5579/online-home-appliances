@@ -271,12 +271,34 @@ export async function updateProfile(updates) {
       throw new Error("Not authenticated");
     }
 
-    mockSessionUser = {
-      ...mockSessionUser,
-      name: updates.name ?? mockSessionUser.name,
-      phone: updates.phone ?? mockSessionUser.phone,
-    };
+    mockSessionUser = { ...mockSessionUser, name: updates.name ?? mockSessionUser.name, phone: updates.phone ?? mockSessionUser.phone };
 
     return { user: mockSessionUser };
   });
+}
+
+// Silently wake Render free-tier backend when visiting login/register pages.
+export function warmupAuthBackend() {
+  if (USE_MOCK) return;
+  void api.get("/health", { timeout: 65000 }).catch(() => {});
+}
+
+// Provide clear human-readable auth errors including cold-start/network timeouts.
+export function formatAuthErrorMessage(error, fallbackMessage) {
+  if (error?.response?.data?.message) {
+    return error.response.data.message;
+  }
+
+  if (
+    error?.code === "ECONNABORTED" ||
+    String(error?.message || "").toLowerCase().includes("timeout")
+  ) {
+    return "The server took too long to respond while waking up. Please try again in a few seconds.";
+  }
+
+  if (!error?.response && error?.request) {
+    return "Unable to reach the Nivaas server right now (it may still be waking up). Please wait a moment and try again.";
+  }
+
+  return error?.message || fallbackMessage;
 }

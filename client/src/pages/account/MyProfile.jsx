@@ -18,6 +18,8 @@ export default function MyProfile() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(profileSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     values: {
       name: user?.name || "",
       phone: user?.phone || "",
@@ -68,9 +70,15 @@ export default function MyProfile() {
         <Input
           label="Mobile number (10 digits)"
           type="tel"
+          inputMode="numeric"
           maxLength={10}
+          helperText="Optional for Google accounts; required for order SMS/delivery updates"
           error={errors.phone?.message}
-          {...register("phone")}
+          {...register("phone", {
+            onChange: (event) => {
+              event.target.value = event.target.value.replace(/\D/g, "").slice(0, 10);
+            },
+          })}
         />
 
         <Button type="submit" variant="primary" isLoading={isSubmitting}>

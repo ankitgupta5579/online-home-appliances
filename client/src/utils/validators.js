@@ -13,7 +13,11 @@ export const loginSchema = z.object({
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(2, "Full name must be at least 2 characters"),
+    name: z
+      .string()
+      .trim()
+      .min(2, "Full name must be at least 2 characters")
+      .max(80, "Full name cannot exceed 80 characters"),
     email: z.string().trim().email("Enter a valid email address"),
     phone: z
       .string()
@@ -22,8 +26,9 @@ export const registerSchema = z
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
-      .max(128, "Password must be at most 128 characters"),
-    confirmPassword: z.string(),
+      .max(128, "Password must be at most 128 characters")
+      .refine((val) => val.trim().length >= 8, "Password cannot be only spaces"),
+    confirmPassword: z.string().min(1, "Please confirm your password"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
@@ -39,8 +44,9 @@ export const resetPasswordSchema = z
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
-      .max(128, "Password must be at most 128 characters"),
-    confirmPassword: z.string(),
+      .max(128, "Password must be at most 128 characters")
+      .refine((val) => val.trim().length >= 8, "Password cannot be only spaces"),
+    confirmPassword: z.string().min(1, "Please confirm your new password"),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
@@ -48,16 +54,40 @@ export const resetPasswordSchema = z
   });
 
 export const addressSchema = z.object({
-  label: z.string().trim().min(2, "Label is required (e.g., Home, Office)"),
-  fullName: z.string().trim().min(2, "Recipient name is required"),
+  label: z
+    .string()
+    .trim()
+    .min(2, "Label is required (e.g., Home, Office)")
+    .max(40, "Label cannot exceed 40 characters"),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Recipient name is required")
+    .max(80, "Recipient name cannot exceed 80 characters"),
   phone: z
     .string()
     .trim()
     .regex(indianPhoneRegex, "Enter a valid 10-digit Indian mobile number"),
-  line1: z.string().trim().min(5, "Street address / flat details are required"),
-  line2: z.string().trim().optional(),
-  city: z.string().trim().min(2, "City is required"),
-  state: z.string().trim().min(2, "State is required"),
+  line1: z
+    .string()
+    .trim()
+    .min(5, "Street address / flat details are required")
+    .max(200, "Address line 1 cannot exceed 200 characters"),
+  line2: z
+    .string()
+    .trim()
+    .max(200, "Address line 2 cannot exceed 200 characters")
+    .optional(),
+  city: z
+    .string()
+    .trim()
+    .min(2, "City is required")
+    .max(60, "City cannot exceed 60 characters"),
+  state: z
+    .string()
+    .trim()
+    .min(2, "State is required")
+    .max(60, "State cannot exceed 60 characters"),
   pincode: z
     .string()
     .trim()
@@ -76,11 +106,18 @@ export const reviewSchema = z.object({
 });
 
 export const profileSchema = z.object({
-  name: z.string().trim().min(2, "Full name is required"),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Full name is required")
+    .max(80, "Full name cannot exceed 80 characters"),
   phone: z
     .string()
     .trim()
-    .regex(indianPhoneRegex, "Enter a valid 10-digit Indian mobile number"),
+    .refine(
+      (value) => value === "" || indianPhoneRegex.test(value),
+      "Enter a valid 10-digit Indian mobile number"
+    ),
 });
 
 

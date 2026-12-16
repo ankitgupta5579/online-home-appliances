@@ -18,6 +18,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isInitializing, setIsInitializing] = useState(() => !USE_MOCK);
   const userRef = useRef(user);
+  const lastAuthActionAtRef = useRef(0);
 
   useEffect(() => {
     userRef.current = user;
@@ -55,7 +56,14 @@ export function AuthProvider({ children }) {
       setUser(null);
 
       if (wasSignedIn) {
-        toast.error("Your session expired. Please sign in again.");
+        const msSinceSignIn = Date.now() - lastAuthActionAtRef.current;
+        if (lastAuthActionAtRef.current > 0 && msSinceSignIn < 8000) {
+          toast.error(
+            "Sign-in succeeded, but your browser blocked the session cookie. Please allow site/third-party cookies and try again."
+          );
+        } else {
+          toast.error("Your session expired. Please sign in again.");
+        }
       }
     });
   }, []);
@@ -92,18 +100,21 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (credentials) => {
     const res = await authService.login(credentials);
+    lastAuthActionAtRef.current = Date.now();
     setUser(res.user);
     return res.user;
   }, []);
 
   const register = useCallback(async (payload) => {
     const res = await authService.register(payload);
+    lastAuthActionAtRef.current = Date.now();
     setUser(res.user);
     return res.user;
   }, []);
 
   const googleLogin = useCallback(async (idToken) => {
     const res = await authService.googleLogin(idToken);
+    lastAuthActionAtRef.current = Date.now();
     setUser(res.user);
     return res.user;
   }, []);

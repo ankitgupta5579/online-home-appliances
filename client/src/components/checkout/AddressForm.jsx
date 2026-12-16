@@ -16,6 +16,8 @@ export default function AddressForm({
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(addressSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: {
       label: "Home",
       fullName: "",
@@ -51,10 +53,15 @@ export default function AddressForm({
         <Input
           label="10-digit mobile number"
           type="tel"
+          inputMode="numeric"
           maxLength={10}
           placeholder="9820145101"
           error={errors.phone?.message}
-          {...register("phone")}
+          {...register("phone", {
+            onChange: (event) => {
+              event.target.value = event.target.value.replace(/\D/g, "").slice(0, 10);
+            },
+          })}
         />
         <Input
           label="PIN code (6 digits)"
@@ -63,7 +70,11 @@ export default function AddressForm({
           maxLength={6}
           placeholder="400050"
           error={errors.pincode?.message}
-          {...register("pincode")}
+          {...register("pincode", {
+            onChange: (event) => {
+              event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6);
+            },
+          })}
         />
       </div>
 

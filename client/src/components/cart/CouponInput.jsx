@@ -14,11 +14,15 @@ export default function CouponInput({
 
   const handleApply = async (e) => {
     e.preventDefault();
-    if (!code.trim()) return;
+    const normalized = code.trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,20}$/.test(normalized)) {
+      setError("Enter a valid 3–20 character coupon code (letters, numbers, - or _).");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
-      await onApply(code.trim().toUpperCase());
+      await onApply(normalized);
       setCode("");
     } catch (err) {
       setError(err.message || "Could not apply coupon.");

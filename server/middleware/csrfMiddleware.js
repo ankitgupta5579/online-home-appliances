@@ -65,13 +65,27 @@ const clearAuthCookies = (res) => {
   res.clearCookie(CSRF_COOKIE_NAME, getCookieOptions({ httpOnly: false }));
 };
 
+const PRE_AUTH_EXEMPT_PREFIXES = [
+  "/api/webhooks",
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/auth/google",
+  "/api/auth/forgot-password",
+  "/api/auth/reset-password",
+];
+
 const verifyCsrf = (req, res, next) => {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     return next();
   }
 
-  // Razorpay webhooks use HMAC signature verification, not browser cookies.
-  if (req.originalUrl.startsWith("/api/webhooks")) {
+  // Webhooks use HMAC verification; credential/reset entrypoints issue fresh auth cookies.
+  const requestPath = String(req.originalUrl || "").split("?")[0];
+  if (
+    PRE_AUTH_EXEMPT_PREFIXES.some(
+      (prefix) => requestPath === prefix || requestPath.startsWith(`${prefix}/`)
+    )
+  ) {
     return next();
   }
 

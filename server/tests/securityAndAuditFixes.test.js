@@ -17,6 +17,11 @@ const { handleRazorpayWebhook } = require("../controllers/webhookController");
 const Product = require("../models/Product");
 const geminiService = require("../services/geminiService");
 const { chatWithAI } = require("../controllers/aiController");
+const {
+  verifyCsrf,
+  TOKEN_COOKIE_NAME,
+  CSRF_COOKIE_NAME,
+} = require("../middleware/csrfMiddleware");
 
 const startServer = (app) =>
   new Promise((resolve) => {
@@ -182,4 +187,56 @@ test("geminiService and chatWithAI reject empty model replies safely with 502", 
   assert.equal(statusCode, 502);
   assert.equal(body.success, false);
   assert.ok(body.message);
+});
+
+test("verifyCsrf allows pre-auth login/register/google without CSRF header while protecting session mutations", () => {
+  const runCsrf = (url) => {
+    let statusCode = 200;
+    let payload = null;
+    let calledNext = false;
+
+    const req = {
+      method: "POST",
+      originalUrl: url,
+      cookies: {
+        [TOKEN_COOKIE_NAME]: "stale-or-active-jwt",
+        [CSRF_COOKIE_NAME]: "abc123",
+      },
+      headers: {},
+    };
+    const res = {
+      status(code) {
+        statusCode = code;
+        return this;
+      },
+      json(body) {
+        payload = body;
+        return this;
+      },
+    };
+
+    verifyCsrf(req, res, () => {
+      calledNext = true;
+    });
+
+    return { statusCode, payload, calledNext };
+  };
+
+  for (const exemptUrl of [
+    "/api/auth/login",
+    "/api/auth/register",
+    "/api/auth/google",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password/token123",
+  ]) {
+    const out = runCsrf(exemptUrl);
+    assert.equal(out.calledNext, true, `Expected ${exemptUrl} to pass CSRF bootstrap`);
+  }
+
+  for (const protectedUrl of ["/api/cart", "/api/auth/logout", "/api/orders"]) {
+    const out = runCsrf(protectedUrl);
+    assert.equal(out.calledNext, false);
+    assert.equal(out.statusCode, 403);
+    assert.equal(out.payload.message, "Invalid or missing CSRF token.");
+  }
 });

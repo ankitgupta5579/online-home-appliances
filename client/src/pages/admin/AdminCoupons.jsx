@@ -121,6 +121,8 @@ function CouponForm({ defaultValues, isEdit, onSubmit, onCancel }) {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: getCouponFormValues(defaultValues),
   });
 

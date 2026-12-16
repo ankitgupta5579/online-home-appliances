@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -7,6 +7,10 @@ import { toast } from "sonner";
 import { loginSchema } from "../utils/validators";
 import { useAuth } from "../hooks/useAuth";
 import { USE_MOCK } from "../services/api";
+import {
+  formatAuthErrorMessage,
+  warmupAuthBackend,
+} from "../services/authService";
 import { brand } from "../config/brand";
 import { usePageTitle } from "../utils/usePageTitle";
 import Logo from "../components/common/Logo";
@@ -22,8 +26,13 @@ export default function Login() {
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState("");
+  const [slowNotice, setSlowNotice] = useState(false);
 
   const redirectTo = location.state?.from || "/";
+
+  useEffect(() => {
+    warmupAuthBackend();
+  }, []);
 
   const {
     register,
@@ -32,23 +41,45 @@ export default function Login() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(loginSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = async (values) => {
-    setServerError("");
-    try {
-      const loggedInUser = await login(values);
-      toast.success(`Welcome back to ${brand.name}, ${loggedInUser.name.split(" ")[0]}`);
-      if (loggedInUser.role === "admin" && (redirectTo === "/" || redirectTo === "/order-success")) {
+  const handleLoginSuccess = useCallback(
+    (loggedInUser) => {
+      toast.success(
+        `Welcome back to ${brand.name}, ${loggedInUser.name.split(" ")[0]}`
+      );
+      if (
+        loggedInUser.role === "admin" &&
+        (redirectTo === "/" || redirectTo === "/order-success")
+      ) {
         navigate("/admin", { replace: true });
       } else {
         navigate(redirectTo, { replace: true });
       }
+    },
+    [navigate, redirectTo]
+  );
+
+  const onSubmit = async (values) => {
+    setServerError("");
+    setSlowNotice(false);
+    const slowTimer = setTimeout(() => setSlowNotice(true), 3500);
+    try {
+      const loggedInUser = await login(values);
+      handleLoginSuccess(loggedInUser);
     } catch (err) {
-      const msg =
-        err.response?.data?.message || err.message || "Unable to sign in. Please check your credentials.";
-      setServerError(msg);
+      setServerError(
+        formatAuthErrorMessage(
+          err,
+          "Unable to sign in. Please check your credentials."
+        )
+      );
+    } finally {
+      clearTimeout(slowTimer);
+      setSlowNotice(false);
     }
   };
 
@@ -131,6 +162,12 @@ export default function Login() {
           >
             Sign in
           </Button>
+
+          {slowNotice && (
+            <p className="text-center text-xs text-muted">
+              Waking up the server (free-tier startup can take up to 30–50 seconds)...
+            </p>
+          )}
         </form>
 
         <div className="my-5 flex items-center gap-3">
@@ -141,19 +178,7 @@ export default function Login() {
 
         <GoogleSignInButton
           label="Continue with Google"
-          onSuccess={(loggedInUser) => {
-            toast.success(
-              `Welcome back to ${brand.name}, ${loggedInUser.name.split(" ")[0]}`
-            );
-            if (
-              loggedInUser.role === "admin" &&
-              (redirectTo === "/" || redirectTo === "/order-success")
-            ) {
-              navigate("/admin", { replace: true });
-            } else {
-              navigate(redirectTo, { replace: true });
-            }
-          }}
+          onSuccess={handleLoginSuccess}
           onError={setServerError}
         />
 
