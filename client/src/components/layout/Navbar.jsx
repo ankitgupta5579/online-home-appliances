@@ -44,19 +44,34 @@ export default function Navbar({ onOpenMobileMenu }) {
   const lastScrollYRef = useRef(0);
 
   useEffect(() => {
-    const onScroll = () => {
-      const currentY = window.scrollY;
+    let ticking = false;
+
+    const updateNavOnScroll = () => {
+      ticking = false;
+      const currentY = Math.max(0, window.scrollY);
       setIsScrolled(currentY > 4);
 
       if (currentY <= 40) {
         setShowCategoryNav(true);
-      } else if (Math.abs(currentY - lastScrollYRef.current) > 6) {
-        setShowCategoryNav(currentY < lastScrollYRef.current);
+        lastScrollYRef.current = currentY;
+        return;
       }
 
-      lastScrollYRef.current = currentY;
+      const delta = currentY - lastScrollYRef.current;
+      if (Math.abs(delta) >= 12) {
+        setShowCategoryNav(delta < 0);
+        lastScrollYRef.current = currentY;
+      }
     };
-    onScroll();
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateNavOnScroll);
+      }
+    };
+
+    updateNavOnScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -108,13 +123,14 @@ export default function Navbar({ onOpenMobileMenu }) {
   };
 
   return (
-    <header
-      className={`sticky top-0 z-40 border-b border-border bg-white transition-shadow duration-200 ${
-        isScrolled ? "shadow-[0_1px_12px_rgba(16,32,45,0.06)]" : ""
-      }`}
-    >
-      <div className="relative z-10 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <>
+      <header
+        className={`sticky top-0 z-40 bg-white transition-shadow duration-200 ${
+          isScrolled ? "shadow-[0_1px_12px_rgba(16,32,45,0.06)]" : ""
+        }`}
+      >
+        <div className="relative z-20 border-b border-border bg-white">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -359,33 +375,32 @@ export default function Navbar({ onOpenMobileMenu }) {
       </div>
       </div>
 
-      {/* Desktop Category Sub-Nav (slides away on scroll down, returns on scroll up) */}
-      <div
-        className={`hidden overflow-hidden transition-[grid-template-rows,transform,opacity] duration-200 ease-out motion-reduce:transition-none lg:grid ${
+      {/* Desktop Category Sub-Nav: positioned outside document flow so hiding never triggers scroll-anchoring jitter */}
+      <nav
+        aria-label="Primary categories"
+        aria-hidden={!showCategoryNav}
+        className={`hidden lg:block absolute left-0 right-0 top-full z-10 h-11 border-b border-border bg-white transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none ${
           showCategoryNav
-            ? "grid-rows-[1fr] translate-y-0 opacity-100"
-            : "pointer-events-none grid-rows-[0fr] -translate-y-full opacity-0"
-        }`}
+            ? "translate-y-0 opacity-100 pointer-events-auto"
+            : "-translate-y-full opacity-0 pointer-events-none"
+        } ${isScrolled && showCategoryNav ? "shadow-[0_4px_12px_rgba(16,32,45,0.05)]" : ""}`}
       >
-        <div className="overflow-hidden">
-          <nav
-            aria-label="Primary categories"
-            className="border-t border-border bg-white"
-          >
-            <div className="mx-auto flex max-w-7xl items-center gap-6 px-6 py-2.5 text-[16px]">
-              {QUICK_NAV.map((item) => (
-                <Link
-                  key={item.label}
-                  to={item.to}
-                  className="whitespace-nowrap font-medium text-muted transition-colors hover:text-primary"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </nav>
+        <div className="mx-auto flex h-full max-w-7xl items-center gap-6 px-6 text-[16px]">
+          {QUICK_NAV.map((item) => (
+            <Link
+              key={item.label}
+              to={item.to}
+              tabIndex={showCategoryNav ? 0 : -1}
+              className="whitespace-nowrap font-medium text-muted transition-colors hover:text-primary"
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>
-      </div>
+      </nav>
     </header>
+    {/* Constant-height desktop spacer preserves zero layout shift under the initial sticky category sub-nav */}
+    <div className="hidden h-11 bg-white lg:block" aria-hidden="true" />
+    </>
   );
 }
