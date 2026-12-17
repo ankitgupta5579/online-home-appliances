@@ -23,7 +23,7 @@ const QUICK_NAV = [
   { label: "Washing Machines", to: "/products?category=Washing+Machines" },
   { label: "Air Conditioners", to: "/products?category=Air+Conditioners" },
   { label: "Televisions", to: "/products?category=Televisions" },
-  { label: "Kitchen", to: "/products?category=Kitchen+Appliances" },
+  { label: "Microwaves", to: "/products?category=Microwave+Ovens" },
 ];
 
 export default function Navbar({ onOpenMobileMenu }) {

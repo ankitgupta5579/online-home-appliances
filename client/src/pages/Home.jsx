@@ -298,11 +298,13 @@ export default function Home() {
                     src={cat.image}
                     alt={cat.name}
                     aspectClass="aspect-[4/3]"
-                    bgClass="bg-[#F2F2F2]"
-                    fitMode="cover"
+                    bgClass="bg-white"
+                    fitMode="contain"
+                    paddingClass="p-4 sm:p-5"
+                    className="border-b border-border/60"
                     width={640}
                     height={480}
-                    imgClassName="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                    imgClassName="transition-transform duration-200 group-hover:scale-[1.03]"
                   />
                   <div className="p-3.5 sm:p-4">
                     <p className="text-[15px] font-semibold leading-snug text-ink decoration-accent decoration-2 underline-offset-4 group-hover:underline sm:text-[17px]">

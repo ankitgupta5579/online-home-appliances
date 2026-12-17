@@ -34,7 +34,11 @@ export default function ProductFilters({
     let ignore = false;
     getCategories()
       .then((list) => {
-        if (!ignore && Array.isArray(list)) setCategories(list);
+        if (!ignore && Array.isArray(list)) {
+          setCategories(
+            list.filter((cat) => cat.productCount === undefined || cat.productCount > 0)
+          );
+        }
       })
       .catch(() => {});
     return () => {
