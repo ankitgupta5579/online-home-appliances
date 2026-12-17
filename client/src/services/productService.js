@@ -332,12 +332,29 @@ export async function getFeaturedProducts() {
     const mapList = (arr) =>
       Array.isArray(arr) ? arr.map(mapBackendProduct).filter(Boolean) : [];
 
+    const featured = mapList(data.featured || data.products);
+    const bestSellers = mapList(data.bestSellers);
+    const trending = mapList(data.trending);
+    const offers = mapList(data.offers);
+    const recommended = mapList(data.recommended);
+    const fallbackBrands = [
+      ...new Set(
+        [...featured, ...bestSellers, ...trending, ...offers, ...recommended]
+          .map((item) => item?.brand)
+          .filter(Boolean)
+      ),
+    ].sort();
+
     return {
-      featured: mapList(data.featured || data.products),
-      bestSellers: mapList(data.bestSellers),
-      trending: mapList(data.trending),
-      offers: mapList(data.offers),
-      recommended: mapList(data.recommended),
+      featured,
+      bestSellers,
+      trending,
+      offers,
+      recommended,
+      availableBrands:
+        Array.isArray(data.availableBrands) && data.availableBrands.length > 0
+          ? data.availableBrands
+          : fallbackBrands,
     };
   }
 
@@ -361,6 +378,12 @@ export async function getFeaturedProducts() {
     recommended: productsStore
       .filter((p) => p.isActive && p.tags?.includes("recommended"))
       .slice(0, 8),
+
+    availableBrands: [
+      ...new Set(
+        productsStore.filter((p) => p.isActive).map((p) => p.brand).filter(Boolean)
+      ),
+    ].sort(),
   }));
 }
 

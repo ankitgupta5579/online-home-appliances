@@ -440,8 +440,9 @@ const getFeaturedProducts = async (req, res) => {
             return res.status(200).json(cachedPayload);
         }
 
+        const cachedBrands = getCached("availableBrands");
         const cardSelect = "-description -__v";
-        const [featured, bestSellers, trending, offers, recommended] = await Promise.all([
+        const [featured, bestSellers, trending, offers, recommended, rawBrands] = await Promise.all([
             Product.find({ isActive: true, isFeatured: true })
                 .select(cardSelect)
                 .populate("category", "name slug")
@@ -475,7 +476,17 @@ const getFeaturedProducts = async (req, res) => {
                 .sort({ rating: -1, numReviews: -1 })
                 .limit(4)
                 .lean(),
+            cachedBrands
+                ? Promise.resolve(cachedBrands)
+                : Product.distinct("brand", { isActive: true }),
         ]);
+
+        const availableBrands = Array.isArray(rawBrands)
+            ? rawBrands.filter(Boolean).sort()
+            : [];
+        if (!cachedBrands) {
+            setCached("availableBrands", availableBrands, 60 * 1000);
+        }
 
         const products = featured.length > 0 ? featured : trending;
 
@@ -487,7 +498,8 @@ const getFeaturedProducts = async (req, res) => {
             bestSellers,
             trending,
             offers,
-            recommended
+            recommended,
+            availableBrands
         };
 
         setCached("featuredProducts", payload, 60 * 1000);

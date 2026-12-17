@@ -40,20 +40,6 @@ const TRUST_ITEMS = [
   { label: "Secure payments (Razorpay)", icon: Lock },
 ];
 
-const PARTNER_BRANDS = [
-  "Samsung",
-  "LG",
-  "Bosch",
-  "Daikin",
-  "Sony",
-  "IFB",
-  "Whirlpool",
-  "Philips",
-  "Dyson",
-  "Kent",
-  "Havells",
-];
-
 async function fetchRealStorefrontReviews(featuredData) {
   if (USE_MOCK || !featuredData) return [];
 
@@ -469,25 +455,27 @@ export default function Home() {
         </>
       )}
 
-      {/* Brands Strip */}
-      <section className="bg-surface-alt py-12 lg:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <p className="text-center text-[15px] font-medium text-muted">
-            Authorised partner brands
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
-            {PARTNER_BRANDS.map((brandName) => (
-              <Link
-                key={brandName}
-                to={`/products?brand=${encodeURIComponent(brandName)}`}
-                className="inline-flex min-h-[44px] items-center font-serif text-[20px] font-semibold tracking-wide text-muted transition-colors hover:text-primary"
-              >
-                {brandName}
-              </Link>
-            ))}
+      {/* Brands Strip: dynamically rendered from active store brands so every link opens real products */}
+      {(sections?.availableBrands || []).length > 0 && (
+        <section className="bg-surface-alt py-12 lg:py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <p className="text-center text-[15px] font-medium text-muted">
+              Brands in our collection
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
+              {(sections?.availableBrands || []).map((brandName) => (
+                <Link
+                  key={brandName}
+                  to={`/products?brand=${encodeURIComponent(brandName)}`}
+                  className="inline-flex min-h-[44px] items-center font-serif text-[20px] font-semibold tracking-wide text-muted transition-colors hover:text-primary"
+                >
+                  {brandName}
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Social Proof: render ONLY when real approved customer reviews exist in DB */}
       {customerReviews.length > 0 && (
