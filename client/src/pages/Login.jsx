@@ -89,7 +89,7 @@ export default function Login() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 py-12">
+    <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 pt-10 pb-24 lg:py-12">
       <div className="mb-4">
         <BackToHomeButton />
       </div>

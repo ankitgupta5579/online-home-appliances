@@ -28,4 +28,18 @@ function preloadBrandFonts() {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), preloadBrandFonts()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return;
+          if (id.includes("swiper")) return "vendor-swiper";
+          if (id.includes("zod")) return "vendor-zod";
+          if (id.includes("recharts") || id.includes("d3-")) return "vendor-charts";
+          if (id.includes("firebase")) return "vendor-firebase";
+          if (id.includes("react-dom") || id.includes("react-router")) return "vendor-react";
+        },
+      },
+    },
+  },
 });

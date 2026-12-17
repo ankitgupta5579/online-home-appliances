@@ -200,8 +200,8 @@ export default function AIChatWidget() {
           : "right-4 md:right-6"
       } ${
         isProductDetailPage
-          ? "bottom-[calc(10.5rem+env(safe-area-inset-bottom))] md:bottom-6"
-          : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6"
+          ? "bottom-[calc(10.5rem+env(safe-area-inset-bottom))] lg:bottom-6"
+          : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6"
       }`}
     >
       {isOpen ? (

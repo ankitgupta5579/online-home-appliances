@@ -42,8 +42,8 @@ export default function Footer() {
       <div
         className={`mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-14 lg:pt-20 lg:pb-28 ${
           isProductDetailPage
-            ? "pb-[calc(11.5rem+env(safe-area-inset-bottom))]"
-            : "pb-[calc(7.5rem+env(safe-area-inset-bottom))]"
+            ? "pb-[calc(13.5rem+env(safe-area-inset-bottom))]"
+            : "pb-[calc(8rem+env(safe-area-inset-bottom))]"
         }`}
       >
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">

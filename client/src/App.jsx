@@ -11,21 +11,22 @@ import MainLayout from "./layouts/MainLayout";
 import ScrollToTop from "./components/common/ScrollToTop";
 import { AdminFallback } from "./components/common/Loader";
 
-// Public & Customer pages (route-level code splitting)
-const Home = lazy(() => import("./pages/Home"));
-const Products = lazy(() => import("./pages/Products"));
-const ProductDetails = lazy(() => import("./pages/ProductDetails"));
-const SearchResults = lazy(() => import("./pages/SearchResults"));
-const Cart = lazy(() => import("./pages/Cart"));
-const Wishlist = lazy(() => import("./pages/Wishlist"));
+// Core storefront pages (eagerly bundled so header, footer, and mobile nav transitions never stall behind React.lazy)
+import Home from "./pages/Home";
+import Products from "./pages/Products";
+import ProductDetails from "./pages/ProductDetails";
+import SearchResults from "./pages/SearchResults";
+import Cart from "./pages/Cart";
+import Wishlist from "./pages/Wishlist";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+import NotFound from "./pages/NotFound";
+
 const Checkout = lazy(() => import("./pages/Checkout"));
 const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
-const Login = lazy(() => import("./pages/Login"));
-const Register = lazy(() => import("./pages/Register"));
-const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const NewsletterUnsubscribe = lazy(() => import("./pages/NewsletterUnsubscribe"));
-const NotFound = lazy(() => import("./pages/NotFound"));
 
 const AccountLayout = lazy(() => import("./layouts/AccountLayout"));
 const AccountDashboard = lazy(() => import("./pages/account/AccountDashboard"));
