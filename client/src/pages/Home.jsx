@@ -33,7 +33,7 @@ const HERO_IMAGE_URL =
   "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=1200&q=80";
 
 const TRUST_ITEMS = [
-  { label: "Free delivery ₹1,000+", icon: Truck },
+  { label: "Free delivery on orders above ₹1,000", icon: Truck },
   // TODO: Confirm brand-wise installation charges/timelines per category and region.
   { label: "Brand installation", icon: Wrench },
   { label: "Official GST warranty", icon: ShieldCheck },

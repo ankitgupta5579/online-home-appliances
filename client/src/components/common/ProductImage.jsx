@@ -65,6 +65,7 @@ export default function ProductImage({
   fitMode = "auto",
   size = "default",
   priority = false,
+  maxUpscale = null,
   width,
   height,
 }) {
@@ -77,6 +78,7 @@ export default function ProductImage({
 
   const imgRef = useRef(null);
   const [failedSrc, setFailedSrc] = useState("");
+  const [naturalSize, setNaturalSize] = useState(null);
   const [detectedFits, setDetectedFits] = useState(() =>
     resolvedSrc && imageFitCache.has(resolvedSrc)
       ? { [resolvedSrc]: imageFitCache.get(resolvedSrc) }
@@ -157,6 +159,14 @@ export default function ProductImage({
   } ${imgClassName || ""}`.trim();
 
   const handleLoad = (e) => {
+    const imgEl = e.currentTarget;
+    if (imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+      setNaturalSize({
+        src: resolvedSrc,
+        width: imgEl.naturalWidth,
+        height: imgEl.naturalHeight,
+      });
+    }
     if (fitMode !== "auto" || !allowCors || !resolvedSrc) return;
     const cached = imageFitCache.get(resolvedSrc);
     if (cached) {
@@ -165,13 +175,23 @@ export default function ProductImage({
       );
       return;
     }
-    const mode = detectBackgroundFit(e.currentTarget);
+    const mode = detectBackgroundFit(imgEl);
     imageFitCache.set(resolvedSrc, mode);
     setDetectedFits((prev) =>
       prev[resolvedSrc] === mode ? prev : { ...prev, [resolvedSrc]: mode }
     );
     notifyFitSubscribers(resolvedSrc, mode);
   };
+
+  const activeNaturalSize =
+    naturalSize?.src === resolvedSrc ? naturalSize : null;
+  const maxUpscaleStyle =
+    maxUpscale && !isCover && activeNaturalSize
+      ? {
+          maxWidth: `${Math.round(activeNaturalSize.width * maxUpscale)}px`,
+          maxHeight: `${Math.round(activeNaturalSize.height * maxUpscale)}px`,
+        }
+      : undefined;
 
   return (
     <div
@@ -193,6 +213,7 @@ export default function ProductImage({
             decoding={priority ? "sync" : "async"}
             onLoad={handleLoad}
             onError={() => setFailedSrc(resolvedSrc)}
+            style={maxUpscaleStyle}
             className={`h-full w-full ${resolvedImgClass}`}
           />
         </div>

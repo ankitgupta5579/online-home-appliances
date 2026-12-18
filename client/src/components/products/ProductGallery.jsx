@@ -41,6 +41,7 @@ export default function ProductGallery({
             aspectClass="aspect-[4/5] sm:aspect-square"
             bgClass="bg-white"
             fitMode="auto"
+            maxUpscale={zoomed ? null : 1.35}
             width={720}
             height={720}
             priority
