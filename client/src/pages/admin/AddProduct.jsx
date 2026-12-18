@@ -39,7 +39,9 @@ export default function AddProduct() {
       toast.success("Product created");
       navigate("/admin/products");
     } catch (err) {
-      toast.error(err.message || "Could not create product.");
+      toast.error(
+        err.response?.data?.message || err.message || "Could not create product."
+      );
     }
   };
 

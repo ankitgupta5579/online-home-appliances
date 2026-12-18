@@ -53,8 +53,8 @@ const finalizePayment = async ({
         throw error;
       }
 
-      // Idempotency: already-paid orders must not be finalized twice.
-      if (order.paymentStatus === "PAID") {
+      // Idempotency: already-paid or refunded orders must not be finalized twice.
+      if (order.paymentStatus === "PAID" || order.paymentStatus === "REFUNDED") {
         if (order.paymentId !== paymentId) {
           const error = new Error(
             "This order has already been paid using another payment"
@@ -64,8 +64,9 @@ const finalizePayment = async ({
         }
 
         if (
-          order.orderStatus === "CANCELLED" ||
-          order.stockRestored
+          order.paymentStatus === "PAID" &&
+          order.refundStatus !== "PROCESSED" &&
+          (order.orderStatus === "CANCELLED" || order.stockRestored)
         ) {
           await releaseCouponForOrder(order._id, session);
           requiresRefund = true;

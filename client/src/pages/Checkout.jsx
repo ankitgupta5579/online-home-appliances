@@ -122,6 +122,10 @@ export default function Checkout() {
   const [preview, setPreview] = useState(null);
   const [previewLoading, setPreviewLoading] =
     useState(true);
+  const [previewError, setPreviewError] =
+    useState(null);
+  const [previewRetryKey, setPreviewRetryKey] =
+    useState(0);
 
   const [placingOrder, setPlacingOrder] =
     useState(false);
@@ -283,11 +287,13 @@ export default function Checkout() {
     const loadPreview = async () => {
       if (!items.length) {
         setPreview(null);
+        setPreviewError(null);
         setPreviewLoading(false);
         return;
       }
 
       setPreviewLoading(true);
+      setPreviewError(null);
 
       try {
         const data =
@@ -306,13 +312,14 @@ export default function Checkout() {
         }
       } catch (error) {
         if (!cancelled) {
-          setPreview(null);
-
-          toast.error(
+          const msg =
             error.response?.data?.message ||
-              error.message ||
-              "Could not calculate order summary."
-          );
+            error.message ||
+            "Could not calculate order summary.";
+          setPreview(null);
+          setPreviewError(msg);
+
+          toast.error(msg);
         }
       } finally {
         if (!cancelled) {
@@ -326,7 +333,7 @@ export default function Checkout() {
     return () => {
       cancelled = true;
     };
-  }, [items, appliedCoupon?.code]);
+  }, [items, appliedCoupon?.code, previewRetryKey]);
 
   // -----------------------------------
   // SAVE NEW DELIVERY ADDRESS
@@ -538,9 +545,14 @@ export default function Checkout() {
               );
             }
 
+            const successMessage = result.refund
+              ? result.message ||
+                "Payment received after order timeout. A refund has been initiated."
+              : "Payment successful! Your order is confirmed.";
+
             await handleOrderSuccess(
               result.order,
-              "Payment successful! Your order is confirmed."
+              successMessage
             );
           } catch (error) {
             console.error(
@@ -924,6 +936,8 @@ export default function Checkout() {
               items={items}
               preview={preview}
               previewLoading={previewLoading}
+              previewError={previewError}
+              onRetryPreview={() => setPreviewRetryKey((k) => k + 1)}
               onPlaceOrder={handlePlaceOrder}
               placingOrder={placingOrder}
               paymentMethod={paymentMethod}

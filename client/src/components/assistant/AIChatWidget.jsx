@@ -194,7 +194,7 @@ export default function AIChatWidget() {
 
   return (
     <div
-      className={`fixed z-[34] ${
+      className={`fixed ${isOpen ? "z-50" : "z-[34]"} ${
         isOpen
           ? "inset-x-4 md:inset-x-auto md:right-6"
           : "right-4 md:right-6"

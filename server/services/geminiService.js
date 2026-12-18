@@ -351,10 +351,11 @@ const buildAnalyticsSummaryPrompt = (analytics = {}, range = "180d") => {
   const categorySales = Array.isArray(analytics.categorySales)
     ? analytics.categorySales
         .slice(0, 6)
-        .map(
-          (item) =>
-            `${item.category}: INR ${Math.round(Number(item.paidRevenue || 0))}`
-        )
+        .map((item) => {
+          const categoryName = item?.name ?? item?.category ?? "Uncategorized";
+          const revenue = item?.value ?? item?.paidRevenue ?? 0;
+          return `${categoryName}: INR ${Math.round(Number(revenue || 0))}`;
+        })
     : [];
 
   return [

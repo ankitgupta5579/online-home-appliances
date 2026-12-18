@@ -33,7 +33,9 @@ export default function EditProduct() {
       setProduct(prod);
       setCategories(cats || []);
     } catch (err) {
-      setError(err.message || "Could not load appliance.");
+      setError(
+        err.response?.data?.message || err.message || "Could not load appliance."
+      );
     } finally {
       setLoading(false);
     }
@@ -50,7 +52,9 @@ export default function EditProduct() {
       })
       .catch((err) => {
         if (!ignore) {
-          setError(err.message || "Could not load appliance.");
+          setError(
+            err.response?.data?.message || err.message || "Could not load appliance."
+          );
         }
       })
       .finally(() => {
@@ -67,7 +71,9 @@ export default function EditProduct() {
       toast.success("Product updated");
       navigate("/admin/products");
     } catch (err) {
-      toast.error(err.message || "Could not update product.");
+      toast.error(
+        err.response?.data?.message || err.message || "Could not update product."
+      );
     }
   };
 

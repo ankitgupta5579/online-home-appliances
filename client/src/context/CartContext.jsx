@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { toast } from "sonner";
@@ -46,6 +47,7 @@ export function CartProvider({ children }) {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [miniCartOpen, setMiniCartOpen] = useState(false);
   const [lastAddedProduct, setLastAddedProduct] = useState(null);
+  const prevAuthUserRef = useRef(undefined);
 
   const openMiniCart = useCallback((product = null) => {
     setLastAddedProduct(product);
@@ -60,6 +62,12 @@ export function CartProvider({ children }) {
   useEffect(() => {
     if (isInitializing) return;
 
+    const currentUserKey = isAuthenticated && userId ? String(userId) : null;
+    const prevUserKey = prevAuthUserRef.current;
+    prevAuthUserRef.current = currentUserKey;
+    const accountChanged =
+      prevUserKey !== undefined && prevUserKey !== currentUserKey;
+
     let active = true;
 
     async function synchronizeCart() {
@@ -72,8 +80,10 @@ export function CartProvider({ children }) {
 
       // Reset prior account's in-memory cart before loading the active user's cart
       setItems([]);
-      setAppliedCoupon(null);
-      setCouponDiscount(0);
+      if (accountChanged) {
+        setAppliedCoupon(null);
+        setCouponDiscount(0);
+      }
 
       try {
         let remoteCart = await cartService.getCart();

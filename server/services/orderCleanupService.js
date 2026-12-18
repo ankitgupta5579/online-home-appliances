@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Order = require("../models/Order");
 const { restoreStock } = require("./stockService");
 const { releaseCouponForOrder } = require("./couponService");
+const { clearStoreCache } = require("../utils/storeCache");
 
 let cleanupRunning = false;
 
@@ -78,6 +79,10 @@ const releaseExpiredPendingOrders = async ({
       } finally {
         await session.endSession();
       }
+    }
+
+    if (releasedOrderIds.length > 0) {
+      clearStoreCache();
     }
 
     return {

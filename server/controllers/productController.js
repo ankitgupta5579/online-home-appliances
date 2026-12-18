@@ -592,8 +592,10 @@ const updateProduct = async (req, res) => {
             });
         }
 
-        if (req.body.category !== undefined) {
-            const resolvedCategoryId = await resolveSingleCategoryId(req.body.category);
+        const body = req.body && typeof req.body === "object" ? req.body : {};
+
+        if (body.category !== undefined) {
+            const resolvedCategoryId = await resolveSingleCategoryId(body.category);
             if (!resolvedCategoryId) {
                 return res.status(400).json({
                     message: "Invalid or inactive category"
@@ -602,42 +604,42 @@ const updateProduct = async (req, res) => {
             product.category = resolvedCategoryId;
         }
 
-        if (req.body?.name !== undefined) {
-            if (typeof req.body.name !== "string" || !req.body.name.trim()) {
+        if (body.name !== undefined) {
+            if (typeof body.name !== "string" || !body.name.trim()) {
                 return res.status(400).json({
                     message: "Product name cannot be empty"
                 });
             }
-            const nextSlug = generateSlug(req.body.name);
+            const nextSlug = generateSlug(body.name);
             if (!nextSlug) {
                 return res.status(400).json({
                     message: "Product name must contain alphanumeric characters"
                 });
             }
-            product.name = req.body.name.trim();
+            product.name = body.name.trim();
             product.slug = nextSlug;
         }
 
-        if (req.body.brand !== undefined) {
-            if (typeof req.body.brand !== "string" || !req.body.brand.trim()) {
+        if (body.brand !== undefined) {
+            if (typeof body.brand !== "string" || !body.brand.trim()) {
                 return res.status(400).json({
                     message: "Brand cannot be empty"
                 });
             }
-            product.brand = req.body.brand.trim();
+            product.brand = body.brand.trim();
         }
 
-        if (req.body.modelNumber !== undefined) {
+        if (body.modelNumber !== undefined) {
             product.modelNumber =
-                typeof req.body.modelNumber === "string" && req.body.modelNumber.trim()
-                    ? req.body.modelNumber.trim()
+                typeof body.modelNumber === "string" && body.modelNumber.trim()
+                    ? body.modelNumber.trim()
                     : undefined;
         }
 
-        if (req.body.sku !== undefined) {
+        if (body.sku !== undefined) {
             const nextSku =
-                typeof req.body.sku === "string" && req.body.sku.trim()
-                    ? req.body.sku.trim().toUpperCase()
+                typeof body.sku === "string" && body.sku.trim()
+                    ? body.sku.trim().toUpperCase()
                     : undefined;
             if (nextSku && nextSku !== product.sku) {
                 const dupSku = await Product.findOne({
@@ -653,53 +655,53 @@ const updateProduct = async (req, res) => {
             product.sku = nextSku;
         }
 
-        if (req.body.description !== undefined) {
-            if (typeof req.body.description !== "string" || !req.body.description.trim()) {
+        if (body.description !== undefined) {
+            if (typeof body.description !== "string" || !body.description.trim()) {
                 return res.status(400).json({
                     message: "Description cannot be empty"
                 });
             }
-            product.description = req.body.description.trim();
+            product.description = body.description.trim();
         }
 
-        if (req.body.price !== undefined) {
-            const parsedPrice = Number(req.body.price);
+        if (body.price !== undefined) {
+            const parsedPrice = Number(body.price);
             if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
                 return res.status(400).json({ message: "Invalid price" });
             }
             product.price = parsedPrice;
         }
 
-        if (req.body.originalPrice !== undefined) {
-            const parsedOriginalPrice = Number(req.body.originalPrice);
+        if (body.originalPrice !== undefined) {
+            const parsedOriginalPrice = Number(body.originalPrice);
             if (!Number.isFinite(parsedOriginalPrice) || parsedOriginalPrice < 0) {
                 return res.status(400).json({ message: "Invalid original price" });
             }
             product.originalPrice = parsedOriginalPrice;
         }
 
-        if (req.body.stockQuantity !== undefined) {
-            const parsedStock = Number(req.body.stockQuantity);
+        if (body.stockQuantity !== undefined) {
+            const parsedStock = Number(body.stockQuantity);
             if (!Number.isInteger(parsedStock) || parsedStock < 0) {
                 return res.status(400).json({ message: "Stock quantity must be a non-negative integer" });
             }
             product.stockQuantity = parsedStock;
         }
 
-        if (req.body.images !== undefined) {
-            product.images = normalizeImages(req.body.images);
+        if (body.images !== undefined) {
+            product.images = normalizeImages(body.images);
         }
 
-        if (req.body.specifications !== undefined) {
-            product.specifications = sanitizeSpecifications(req.body.specifications);
+        if (body.specifications !== undefined) {
+            product.specifications = sanitizeSpecifications(body.specifications);
         }
 
-        if (req.body.isFeatured !== undefined) {
-            product.isFeatured = Boolean(req.body.isFeatured);
+        if (body.isFeatured !== undefined) {
+            product.isFeatured = Boolean(body.isFeatured);
         }
 
-        if (req.body.isActive !== undefined) {
-            product.isActive = Boolean(req.body.isActive);
+        if (body.isActive !== undefined) {
+            product.isActive = Boolean(body.isActive);
         }
 
         await product.save();

@@ -9,7 +9,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation, Pagination as SwiperPagination } from "swiper/modules";
+import { A11y, Navigation, Pagination as SwiperPagination } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
@@ -198,7 +198,7 @@ export default function Home() {
   return (
     <div className="bg-white">
       {/* Hero Section */}
-      <section className="mx-auto max-w-7xl px-4 pt-8 pb-8 sm:px-6 sm:pt-10 sm:pb-10 lg:pt-[56px] lg:pb-[48px]">
+      <section className="mx-auto max-w-7xl px-4 pt-6 pb-6 sm:px-6 sm:pt-8 sm:pb-8 lg:pt-10 lg:pb-8">
         <div className="hero-fade-up grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="min-w-0 space-y-5 lg:col-span-6">
             <h1 className="max-w-[16ch] font-serif text-[clamp(2.125rem,5vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.02em] text-primary">
@@ -253,7 +253,7 @@ export default function Home() {
         aria-label="Service assurances"
         className="border-t border-border bg-white"
       >
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
           {TRUST_ITEMS.map(({ label, icon: Icon }) => (
             <div key={label} className="flex items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-accent/45 bg-surface-alt text-accent">
@@ -407,11 +407,17 @@ export default function Home() {
               </div>
 
               <Swiper
-                modules={[Navigation, SwiperPagination]}
+                modules={[A11y, Navigation, SwiperPagination]}
                 spaceBetween={24}
                 slidesPerView={1}
                 navigation
                 pagination={{ clickable: true }}
+                a11y={{
+                  enabled: true,
+                  prevSlideMessage: "Previous trending appliances",
+                  nextSlideMessage: "Next trending appliances",
+                  paginationBulletMessage: "Go to slide {{index}}",
+                }}
                 breakpoints={{
                   640: { slidesPerView: 2 },
                   1024: { slidesPerView: 3 },

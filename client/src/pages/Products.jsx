@@ -31,7 +31,8 @@ export default function Products() {
   const minRating = searchParams.get("minRating") || "";
   const sort = searchParams.get("sort") || "popularity";
   const search = searchParams.get("search") || "";
-  const page = Number(searchParams.get("page") || 1);
+  const rawPage = Number.parseInt(searchParams.get("page") || "1", 10);
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
 
   usePageTitle(category || "All Appliances");
 
@@ -62,7 +63,11 @@ export default function Products() {
       });
       setData(res);
     } catch (err) {
-      setError(err.message || "Could not load appliances.");
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not load appliances."
+      );
     } finally {
       setLoading(false);
     }
@@ -88,7 +93,11 @@ export default function Products() {
       })
       .catch((err) => {
         if (!ignore) {
-          setError(err.message || "Could not load appliances.");
+          setError(
+            err.response?.data?.message ||
+              err.message ||
+              "Could not load appliances."
+          );
         }
       })
       .finally(() => {
@@ -114,7 +123,6 @@ export default function Products() {
   }, [drawerOpen]);
 
   const updateFilters = (patch) => {
-    setLoading(true);
     const next = new URLSearchParams(searchParams);
     Object.entries(patch).forEach(([k, v]) => {
       if (v === "" || v === null || v === undefined) {
@@ -126,10 +134,15 @@ export default function Products() {
     if (!("page" in patch)) {
       next.set("page", "1");
     }
+    if (next.toString() === searchParams.toString()) {
+      return;
+    }
+    setLoading(true);
     setSearchParams(next);
   };
 
   const resetFilters = () => {
+    if (!searchParams.toString()) return;
     setLoading(true);
     setSearchParams({});
   };
@@ -148,7 +161,9 @@ export default function Products() {
             {category || (brand ? `${brand} Appliances` : "All Home Appliances")}
           </h1>
           <p className="mt-1 text-[15px] text-muted">
-            {loading ? "Loading models…" : `${data.total} models available`}
+            {loading
+              ? "Loading models…"
+              : `${data.total} ${data.total === 1 ? "model" : "models"} available`}
           </p>
         </div>
 

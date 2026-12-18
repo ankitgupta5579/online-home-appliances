@@ -417,11 +417,12 @@ const updateCoupon = async (req, res) => {
       "isActive",
     ];
 
+    const body = req.body && typeof req.body === "object" ? req.body : {};
     const updates = {};
 
     for (const field of allowedFields) {
-      if (Object.prototype.hasOwnProperty.call(req.body, field)) {
-        updates[field] = req.body[field];
+      if (Object.prototype.hasOwnProperty.call(body, field)) {
+        updates[field] = body[field];
       }
     }
 
@@ -582,15 +583,15 @@ const deleteCoupon = async (req, res) => {
       });
     }
 
-    const activeReservations = await CouponRedemption.countDocuments({
+    const activeRedemptions = await CouponRedemption.countDocuments({
       coupon: coupon._id,
-      status: "RESERVED",
+      status: { $in: ["RESERVED", "REDEEMED"] },
     });
 
-    if (activeReservations > 0) {
+    if (activeRedemptions > 0) {
       return res.status(409).json({
         message:
-          "This coupon has active reservations. Deactivate it instead.",
+          "This coupon has active or redeemed orders. Deactivate it instead.",
       });
     }
 

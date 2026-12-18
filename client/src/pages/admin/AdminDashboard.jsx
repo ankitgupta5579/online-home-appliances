@@ -322,9 +322,9 @@ export default function AdminDashboard() {
       </div>
 
       {/* Recent Orders + Customer Activity */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Recent Orders */}
-        <div className="space-y-4 lg:col-span-7">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-xl font-semibold text-ink">
               Recent Orders
@@ -350,7 +350,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Recent Customer Activity */}
-        <div className="rounded-[12px] border border-bone bg-surface p-6 lg:col-span-5">
+        <div className="min-w-0 rounded-[12px] border border-bone bg-surface p-6 lg:col-span-5">
           <div className="flex items-center justify-between">
             <h2 className="font-serif text-xl font-semibold text-ink">
               Recent Customer Activity

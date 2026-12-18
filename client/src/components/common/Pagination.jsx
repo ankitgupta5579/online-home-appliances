@@ -49,12 +49,13 @@ export default function Pagination({
           <button
             key={page}
             type="button"
-            onClick={() => onPageChange(page)}
+            disabled={active}
+            onClick={() => !active && onPageChange(page)}
             aria-current={active ? "page" : undefined}
-            className={`flex h-11 min-w-[44px] items-center justify-center rounded-[8px] border px-3 text-sm font-medium transition-colors cursor-pointer ${
+            className={`flex h-11 min-w-[44px] items-center justify-center rounded-[8px] border px-3 text-sm font-medium transition-colors ${
               active
-                ? "border-primary bg-primary text-surface"
-                : "border-bone bg-surface text-ink hover:bg-bg"
+                ? "border-primary bg-primary text-surface cursor-default"
+                : "border-bone bg-surface text-ink hover:bg-bg cursor-pointer"
             }`}
           >
             {page}

@@ -154,6 +154,7 @@ const updateAddress = async (req, res) => {
       });
     }
 
+    const body = req.body && typeof req.body === "object" ? req.body : {};
     const allowedFields = [
       "fullName",
       "phone",
@@ -169,8 +170,8 @@ const updateAddress = async (req, res) => {
     const updatedData = {};
 
     for (const field of allowedFields) {
-      if (req.body[field] !== undefined) {
-        updatedData[field] = req.body[field];
+      if (body[field] !== undefined) {
+        updatedData[field] = body[field];
       }
     }
 
@@ -186,6 +187,14 @@ const updateAddress = async (req, res) => {
     }
 
     Object.assign(address, updatedData);
+
+    if (body.isDefault === true) {
+      await Address.updateMany(
+        { user: req.user._id, _id: { $ne: address._id } },
+        { $set: { isDefault: false } }
+      );
+      address.isDefault = true;
+    }
 
     await address.save();
 

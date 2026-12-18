@@ -199,6 +199,14 @@ const releaseCouponForOrder = async (orderId, session) => {
 
   if (!redemption) return false;
 
+  const couponExists = await Coupon.exists({
+    _id: redemption.coupon,
+  }).session(session);
+
+  if (!couponExists) {
+    return true;
+  }
+
   const update = await Coupon.updateOne(
     {
       _id: redemption.coupon,

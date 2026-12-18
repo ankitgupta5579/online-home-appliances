@@ -86,8 +86,9 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const reqUrl = String(error.config?.url || "");
+    const reqMethod = String(error.config?.method || "get").toLowerCase();
     const skipHandler =
-      reqUrl.includes("/users/profile") ||
+      (reqMethod === "get" && reqUrl.includes("/users/profile")) ||
       reqUrl.includes("/auth/login") ||
       reqUrl.includes("/auth/google") ||
       reqUrl.includes("/auth/register") ||

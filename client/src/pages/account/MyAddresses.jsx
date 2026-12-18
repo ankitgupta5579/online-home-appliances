@@ -27,7 +27,9 @@ export default function MyAddresses() {
       const list = await userService.getAddresses();
       setAddresses(list || []);
     } catch (err) {
-      setError(err.message || "Could not load addresses.");
+      setError(
+        err.response?.data?.message || err.message || "Could not load addresses."
+      );
     } finally {
       setLoading(false);
     }
@@ -45,7 +47,9 @@ export default function MyAddresses() {
       })
       .catch((err) => {
         if (!ignore) {
-          setError(err.message || "Could not load addresses.");
+          setError(
+            err.response?.data?.message || err.message || "Could not load addresses."
+          );
         }
       })
       .finally(() => {
@@ -68,7 +72,9 @@ export default function MyAddresses() {
       setModalMode(null);
       loadAddresses();
     } catch (err) {
-      toast.error(err.message || "Could not save address.");
+      toast.error(
+        err.response?.data?.message || err.message || "Could not save address."
+      );
     }
   };
 
@@ -80,7 +86,9 @@ export default function MyAddresses() {
       setDeleteTarget(null);
       loadAddresses();
     } catch (err) {
-      toast.error(err.message || "Could not remove address.");
+      toast.error(
+        err.response?.data?.message || err.message || "Could not remove address."
+      );
     }
   };
 

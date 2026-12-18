@@ -36,7 +36,11 @@ export default function AccountDashboard() {
       setOrders(ordList || []);
       setAddressCount((addrList || []).length);
     } catch (err) {
-      setError(err.message || "Could not load account summary.");
+      setError(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not load account summary."
+      );
     } finally {
       setLoading(false);
     }
@@ -53,7 +57,11 @@ export default function AccountDashboard() {
       })
       .catch((err) => {
         if (!ignore) {
-          setError(err.message || "Could not load account summary.");
+          setError(
+            err.response?.data?.message ||
+              err.message ||
+              "Could not load account summary."
+          );
         }
       })
       .finally(() => {

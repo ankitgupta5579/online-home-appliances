@@ -190,6 +190,11 @@ export default function ProductDetails() {
       }
 
       reset({ rating: 5, title: "", comment: "" });
+      setReviewEligibility({
+        canReview: false,
+        reason: "ALREADY_REVIEWED",
+        message: "You have already submitted a review for this product.",
+      });
     } catch (err) {
       const status = err.response?.status;
       const message =
@@ -280,7 +285,9 @@ export default function ProductDetails() {
             : product.category}
         </Link>
         <span>/</span>
-        <span className="truncate font-medium text-ink">{product.name}</span>
+        <span className="min-w-0 max-w-full truncate font-medium text-ink">
+          {product.name}
+        </span>
       </nav>
 
       {/* Main Two-Column Product Layout */}
@@ -428,11 +435,12 @@ export default function ProductDetails() {
                     type="button"
                     onClick={() =>
                       setQuantity((q) =>
-                        Math.min(product.stockQuantity || 10, q + 1)
+                        Math.min(product.stockQuantity ?? 10, q + 1)
                       )
                     }
+                    disabled={!inStock || quantity >= (product.stockQuantity ?? 10)}
                     aria-label="Increase quantity"
-                    className="flex h-12 w-11 min-w-[44px] items-center justify-center text-ink hover:bg-surface-alt cursor-pointer"
+                    className="flex h-12 w-11 min-w-[44px] items-center justify-center text-ink hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                   >
                     <Plus className="h-4 w-4" aria-hidden="true" />
                   </button>

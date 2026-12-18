@@ -39,7 +39,9 @@ export default function AdminCustomers() {
       const list = await getCustomers();
       setCustomers(Array.isArray(list) ? list : []);
     } catch (err) {
-      setError(err.message || "Could not load customers.");
+      setError(
+        err.response?.data?.message || err.message || "Could not load customers."
+      );
     } finally {
       setLoading(false);
     }
@@ -60,7 +62,9 @@ export default function AdminCustomers() {
         }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || "Could not load customers.");
+          setError(
+            err.response?.data?.message || err.message || "Could not load customers."
+          );
         }
       } finally {
         if (!ignore) {
@@ -103,7 +107,9 @@ export default function AdminCustomers() {
       setConfirmCustomer(null);
     } catch (err) {
       toast.error(
-        err.message || "Could not update customer status."
+        err.response?.data?.message ||
+          err.message ||
+          "Could not update customer status."
       );
     } finally {
       setStatusUpdating(false);
@@ -115,7 +121,11 @@ export default function AdminCustomers() {
       const details = await getCustomerDetails(customer._id);
       setDetailModal(details);
     } catch (err) {
-      toast.error(err.message || "Could not load customer orders.");
+      toast.error(
+        err.response?.data?.message ||
+          err.message ||
+          "Could not load customer orders."
+      );
     }
   };
 

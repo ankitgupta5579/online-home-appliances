@@ -83,6 +83,7 @@ export default function App() {
                 <Route path="/products/:id" element={<ProductDetails />} />
                 <Route path="/search" element={<SearchResults />} />
                 <Route path="/cart" element={<Cart />} />
+                <Route path="/wishlist" element={<Wishlist />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -93,7 +94,6 @@ export default function App() {
 
                 {/* Customer Protected Routes */}
                 <Route element={<ProtectedRoute />}>
-                  <Route path="/wishlist" element={<Wishlist />} />
                   <Route path="/checkout" element={<Checkout />} />
                   <Route path="/order-success" element={<OrderSuccess />} />
 

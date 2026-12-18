@@ -217,7 +217,9 @@ export default function AdminOrders() {
         ...currentOrder,
         ...updated,
         customerName:
-          updated.customerName || currentOrder.customerName,
+          updated.customerName && updated.customerName !== "Customer"
+            ? updated.customerName
+            : currentOrder.customerName,
         customerEmail:
           updated.customerEmail || currentOrder.customerEmail,
         customerId:
@@ -283,7 +285,9 @@ export default function AdminOrders() {
         ...selectedOrder,
         ...updated,
         customerName:
-          updated.customerName || selectedOrder.customerName,
+          updated.customerName && updated.customerName !== "Customer"
+            ? updated.customerName
+            : selectedOrder.customerName,
         customerEmail:
           updated.customerEmail || selectedOrder.customerEmail,
         customerId:

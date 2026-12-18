@@ -109,26 +109,39 @@ export async function signInWithGooglePopup() {
   }
 }
 
+let pendingRedirectPromise = null;
+
 export async function consumeGoogleRedirectResult() {
   if (!isFirebaseConfigured) return null;
 
   let pending;
   try {
     pending = sessionStorage.getItem(GOOGLE_REDIRECT_FLAG) === "1";
-    if (pending) {
-      sessionStorage.removeItem(GOOGLE_REDIRECT_FLAG);
-    }
   } catch {
     pending = false;
   }
 
   if (!pending) return null;
+  if (pendingRedirectPromise) return pendingRedirectPromise;
 
-  const { auth, authModule } = await getFirebaseClient();
-  const result = await authModule.getRedirectResult(auth);
-  if (!result?.user) return null;
+  pendingRedirectPromise = (async () => {
+    try {
+      const { auth, authModule } = await getFirebaseClient();
+      const result = await authModule.getRedirectResult(auth);
+      if (!result?.user) return null;
 
-  const idToken = await result.user.getIdToken();
-  await authModule.signOut(auth).catch(() => {});
-  return idToken;
+      const idToken = await result.user.getIdToken();
+      await authModule.signOut(auth).catch(() => {});
+      return idToken;
+    } finally {
+      pendingRedirectPromise = null;
+      try {
+        sessionStorage.removeItem(GOOGLE_REDIRECT_FLAG);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  })();
+
+  return pendingRedirectPromise;
 }

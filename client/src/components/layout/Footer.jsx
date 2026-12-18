@@ -8,7 +8,7 @@ const SHOP_LINKS = [
   { label: "Washing Machines", to: "/products?category=Washing+Machines" },
   { label: "Air Conditioners", to: "/products?category=Air+Conditioners" },
   { label: "Televisions", to: "/products?category=Televisions" },
-  { label: "Kitchen Appliances", to: "/products?category=Kitchen+Appliances" },
+  { label: "Microwave Ovens", to: "/products?category=Microwave+Ovens" },
 ];
 
 const SUPPORT_LINKS = [

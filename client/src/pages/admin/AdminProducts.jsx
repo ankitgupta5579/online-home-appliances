@@ -68,7 +68,11 @@ export default function AdminProducts() {
       await deleteProduct(deleteTarget._id);
       toast.success("Product deleted");
       setDeleteTarget(null);
-      loadData();
+      if (products.length === 1 && page > 1) {
+        setPage((prev) => Math.max(1, prev - 1));
+      } else {
+        loadData();
+      }
     } catch (err) {
       toast.error(
         err.response?.data?.message || err.message || "Could not delete product."
@@ -204,9 +208,18 @@ export default function AdminProducts() {
           </Link>
           <button
             type="button"
-            onClick={() => setDeleteTarget(row)}
-            aria-label={`Delete ${row.name}`}
-            className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-bone text-sale hover:bg-sale/5 cursor-pointer"
+            disabled={!row.isActive}
+            onClick={() => row.isActive && setDeleteTarget(row)}
+            aria-label={
+              row.isActive
+                ? `Delete ${row.name}`
+                : `${row.name} is already unavailable`
+            }
+            className={`flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-bone ${
+              row.isActive
+                ? "text-sale hover:bg-sale/5 cursor-pointer"
+                : "text-muted/40 cursor-not-allowed"
+            }`}
           >
             <Trash2 className="h-4 w-4" />
           </button>

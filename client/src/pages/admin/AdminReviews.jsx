@@ -39,7 +39,11 @@ export default function AdminReviews() {
         }
       } catch (err) {
         if (!ignore) {
-          setError(err.message || "Could not load reviews.");
+          setError(
+            err.response?.data?.message ||
+              err.message ||
+              "Could not load reviews."
+          );
         }
       } finally {
         if (!ignore) {
@@ -64,7 +68,9 @@ export default function AdminReviews() {
       const list = await getAllReviews();
       setReviews(Array.isArray(list) ? list : []);
     } catch (err) {
-      setError(err.message || "Could not load reviews.");
+      setError(
+        err.response?.data?.message || err.message || "Could not load reviews."
+      );
     } finally {
       setLoading(false);
     }
@@ -82,7 +88,9 @@ export default function AdminReviews() {
 
       toast.success(`Review marked ${status}`);
     } catch (err) {
-      toast.error(err.message || "Could not update review.");
+      toast.error(
+        err.response?.data?.message || err.message || "Could not update review."
+      );
     }
   };
 
@@ -99,7 +107,9 @@ export default function AdminReviews() {
       toast.success("Review deleted");
       setDeleteTarget(null);
     } catch (err) {
-      toast.error(err.message || "Could not delete review.");
+      toast.error(
+        err.response?.data?.message || err.message || "Could not delete review."
+      );
     }
   };
 

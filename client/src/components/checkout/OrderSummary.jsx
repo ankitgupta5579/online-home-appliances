@@ -7,6 +7,8 @@ export default function OrderSummary({
   items = [],
   preview,
   previewLoading,
+  previewError = null,
+  onRetryPreview,
   onPlaceOrder,
   placingOrder,
   disabled,
@@ -50,11 +52,27 @@ export default function OrderSummary({
         ))}
       </ul>
 
-      {previewLoading || !preview ? (
+      {previewLoading ? (
         <div className="space-y-2.5 border-t border-border pt-4">
           <SkeletonBlock className="h-4 w-full" />
           <SkeletonBlock className="h-4 w-3/4" />
           <SkeletonBlock className="h-6 w-full" />
+        </div>
+      ) : previewError || !preview ? (
+        <div className="space-y-3 border-t border-border pt-4 text-[14px]">
+          <p className="text-sale">
+            {previewError || "Could not load your order summary."}
+          </p>
+          {typeof onRetryPreview === "function" && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onRetryPreview}
+            >
+              Retry calculation
+            </Button>
+          )}
         </div>
       ) : (
         <dl className="space-y-2.5 border-t border-border pt-4 text-[15px]">

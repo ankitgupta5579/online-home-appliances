@@ -25,7 +25,9 @@ export default function SearchResults() {
       const res = await searchProducts(query);
       setResults(res.items || []);
     } catch (err) {
-      setError(err.message || "Could not complete search.");
+      setError(
+        err.response?.data?.message || err.message || "Could not complete search."
+      );
     } finally {
       setLoading(false);
     }
@@ -41,7 +43,9 @@ export default function SearchResults() {
       })
       .catch((err) => {
         if (!ignore) {
-          setError(err.message || "Could not complete search.");
+          setError(
+            err.response?.data?.message || err.message || "Could not complete search."
+          );
         }
       })
       .finally(() => {

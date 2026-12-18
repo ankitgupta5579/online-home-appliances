@@ -88,7 +88,10 @@ app.use((req, res, next) => {
         }
 
         return zlib.gzip(Buffer.from(serialized), (err, compressed) => {
-            if (err || res.headersSent) {
+            if (res.headersSent) {
+                return;
+            }
+            if (err) {
                 return originalJson(body);
             }
             res.setHeader("Content-Encoding", "gzip");

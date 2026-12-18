@@ -141,7 +141,10 @@ test("buildAnalyticsSummaryPrompt formats aggregated store metrics without PII",
       },
       statusBreakdown: { DELIVERED: 6, CONFIRMED: 4, CANCELLED: 2 },
       bestSelling: [{ name: "Daikin 1.5 Ton 5 Star AC", units: 4 }],
-      categorySales: [{ category: "Air Conditioners", paidRevenue: 180000 }],
+      categorySales: [
+        { name: "Air Conditioners", value: 180000 },
+        { category: "Refrigerators", paidRevenue: 65000 },
+      ],
     },
     "90d"
   );
@@ -151,6 +154,7 @@ test("buildAnalyticsSummaryPrompt formats aggregated store metrics without PII",
   assert.ok(promptText.includes("Pending COD Collection: INR 42000"));
   assert.ok(promptText.includes("Daikin 1.5 Ton 5 Star AC (4 units)"));
   assert.ok(promptText.includes("Air Conditioners: INR 180000"));
+  assert.ok(promptText.includes("Refrigerators: INR 65000"));
 });
 
 test("POST /api/ai/admin/analytics-summary enforces admin role and returns Gemini summary", async (t) => {

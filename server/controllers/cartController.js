@@ -11,10 +11,10 @@ const CART_POPULATE = {
   },
 };
 
-// Helper function to calculate cart totals
+// Helper function to calculate cart totals (excluding deactivated/deleted items)
 const formatCart = (cart) => {
   const items = (cart.items || [])
-    .filter((item) => item && item.product)
+    .filter((item) => item && item.product && item.product.isActive !== false)
     .map((item) => {
       const product = item.product;
 
@@ -57,6 +57,14 @@ const getCart = async (req, res) => {
           subtotal: 0,
         },
       });
+    }
+
+    const activeItems = (cart.items || []).filter(
+      (item) => item && item.product && item.product.isActive !== false
+    );
+    if (activeItems.length !== (cart.items || []).length) {
+      cart.items = activeItems;
+      await cart.save();
     }
 
     return res.status(200).json({
@@ -113,47 +121,57 @@ const addToCart = async (req, res) => {
     }
 
     const normalizedProductId = String(product._id);
-    let cart = await Cart.findOne({
-      user: req.user._id,
-    });
 
-    if (!cart) {
-      cart = await Cart.findOneAndUpdate(
-        { user: req.user._id },
-        { $setOnInsert: { user: req.user._id, items: [] } },
-        { upsert: true, new: true }
+    // Retry optimistic concurrency conflicts cleanly when concurrent clicks add items.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      let cart = await Cart.findOne({
+        user: req.user._id,
+      });
+
+      if (!cart) {
+        cart = await Cart.findOneAndUpdate(
+          { user: req.user._id },
+          { $setOnInsert: { user: req.user._id, items: [] } },
+          { upsert: true, new: true }
+        );
+      }
+
+      const existingItem = cart.items.find(
+        (item) => item.product.toString() === normalizedProductId
       );
-    }
 
-    const existingItem = cart.items.find(
-      (item) => item.product.toString() === normalizedProductId
-    );
+      if (existingItem) {
+        const newQuantity = existingItem.quantity + parsedQuantity;
 
-    if (existingItem) {
-      const newQuantity = existingItem.quantity + parsedQuantity;
+        if (newQuantity > product.stockQuantity) {
+          return res.status(400).json({
+            message: "Requested quantity exceeds available stock",
+          });
+        }
 
-      if (newQuantity > product.stockQuantity) {
-        return res.status(400).json({
-          message: "Requested quantity exceeds available stock",
+        existingItem.quantity = newQuantity;
+      } else {
+        cart.items.push({
+          product: productId,
+          quantity: parsedQuantity,
         });
       }
 
-      existingItem.quantity = newQuantity;
-    } else {
-      cart.items.push({
-        product: productId,
-        quantity: parsedQuantity,
-      });
+      try {
+        await cart.save();
+        await cart.populate(CART_POPULATE);
+
+        return res.status(200).json({
+          message: "Product added to cart successfully",
+          cart: formatCart(cart),
+        });
+      } catch (saveError) {
+        if (saveError?.name === "VersionError" && attempt < 2) {
+          continue;
+        }
+        throw saveError;
+      }
     }
-
-    await cart.save();
-
-    await cart.populate(CART_POPULATE);
-
-    return res.status(200).json({
-      message: "Product added to cart successfully",
-      cart: formatCart(cart),
-    });
   } catch (error) {
     console.error("Add to cart error:", error);
 

@@ -66,9 +66,9 @@ function getCouponFormValues(coupon = {}) {
     expiresAt:
       expiryDate && !Number.isNaN(expiryDate.getTime())
         ? [
-            expiryDate.getFullYear(),
-            String(expiryDate.getMonth() + 1).padStart(2, "0"),
-            String(expiryDate.getDate()).padStart(2, "0"),
+            expiryDate.getUTCFullYear(),
+            String(expiryDate.getUTCMonth() + 1).padStart(2, "0"),
+            String(expiryDate.getUTCDate()).padStart(2, "0"),
           ].join("-")
         : getDefaultExpiryDateInput(30),
     isActive: coupon.isActive ?? true,
