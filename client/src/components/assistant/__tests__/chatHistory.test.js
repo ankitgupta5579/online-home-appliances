@@ -6,6 +6,7 @@ import {
   createInitialMessages,
   prepareRetryState,
 } from "../chatHistory.js";
+import { cleanSpeechText, mapSpeechError } from "../voiceSupport.js";
 
 test("Test A & E: New session starts with welcome only, and normal 2-turn preserves long assistant response", () => {
   const sessionMessages = createInitialMessages("Hello from Nivaas Assistant!");
@@ -91,4 +92,13 @@ test("History window stays bounded and never starts with a dangling assistant tu
   const history = buildChatHistory(messages);
   assert.ok(history.length <= 10);
   assert.equal(history[0].role, "user");
+});
+
+test("Voice helpers clean markdown product links and map speech error codes", () => {
+  const spoken = cleanSpeechText(
+    "- **[LG 1.5 Ton AC](/products/abc123)** — ₹44,490 (In stock)"
+  );
+  assert.equal(spoken, "LG 1.5 Ton AC — 44,490 rupees (In stock)");
+  assert.match(mapSpeechError("not-allowed"), /permission/i);
+  assert.match(mapSpeechError("no-speech"), /No voice detected/i);
 });

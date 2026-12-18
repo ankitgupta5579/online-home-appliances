@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowUpRight, Send, Sparkles, X, RefreshCw } from "lucide-react";
+import {
+  ArrowUpRight,
+  Mic,
+  MicOff,
+  RefreshCw,
+  Send,
+  Sparkles,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
 import ReactMarkdown from "react-markdown";
 
 import { brand } from "../../config/brand";
@@ -11,6 +21,12 @@ import {
   createInitialMessages,
   prepareRetryState,
 } from "./chatHistory";
+import {
+  cleanSpeechText,
+  getSpeechRecognitionConstructor,
+  mapSpeechError,
+  supportsSpeechSynthesis,
+} from "./voiceSupport";
 
 const SUGGESTED_PROMPTS = [
   "Best 1.5 Ton 5-star split AC?",
@@ -49,6 +65,13 @@ export default function AIChatWidget() {
   const [lastFailedText, setLastFailedText] = useState("");
   const [isScrolledPast300, setIsScrolledPast300] = useState(false);
   const [isLauncherExpandedByFocus, setIsLauncherExpandedByFocus] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const [voiceRepliesEnabled, setVoiceRepliesEnabled] = useState(true);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  const canVoiceInput = Boolean(getSpeechRecognitionConstructor());
+  const canSpeakReplies = supportsSpeechSynthesis();
 
   const [messages, setMessages] = useState(() =>
     createInitialMessages(brand.assistantGreeting)
@@ -58,6 +81,8 @@ export default function AIChatWidget() {
   const lastAssistantRef = useRef(null);
   const msgSeqRef = useRef(0);
   const messagesRef = useRef(messages);
+  const recognitionRef = useRef(null);
+  const submitPromptRef = useRef(null);
 
   const commitMessages = (updater) => {
     const next =
@@ -96,12 +121,36 @@ export default function AIChatWidget() {
     list.scrollTop = list.scrollHeight;
   }, [messages, isTyping, isOpen]);
 
+  const stopVoiceSession = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.abort();
+      } catch {
+        // Ignore recognition abort errors
+      }
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+    if (supportsSpeechSynthesis()) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  };
+
+  const closeWidget = () => {
+    stopVoiceSession();
+    setVoiceError("");
+    setIsOpen(false);
+  };
+
   // Close chatbot when Escape key is pressed
   useEffect(() => {
     if (!isOpen) return;
 
     const onKey = (e) => {
       if (e.key === "Escape") {
+        stopVoiceSession();
+        setVoiceError("");
         setIsOpen(false);
       }
     };
@@ -112,6 +161,22 @@ export default function AIChatWidget() {
       window.removeEventListener("keydown", onKey);
     };
   }, [isOpen]);
+
+  // Ensure mic and speech synthesis stop cleanly on unmount
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {
+          // Ignore unmount abort errors
+        }
+      }
+      if (supportsSpeechSynthesis()) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   // Collapse desktop launcher pill after scrolling past 300px
   useEffect(() => {
@@ -126,13 +191,32 @@ export default function AIChatWidget() {
   const showDesktopLabel =
     (pathname === "/" && !isScrolledPast300) || isLauncherExpandedByFocus;
 
+  const speakReply = (replyText) => {
+    if (!voiceRepliesEnabled || !supportsSpeechSynthesis()) return;
+    const spokenText = cleanSpeechText(replyText);
+    if (!spokenText) return;
+
+    window.speechSynthesis.cancel();
+    const utterance = new window.SpeechSynthesisUtterance(spokenText);
+    utterance.lang = "en-IN";
+    utterance.rate = 1;
+    utterance.onstart = () => setIsSpeaking(true);
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+  };
+
   // Send customer message to Gemini backend (supports retrying failed turns without duplicating)
-  async function submitPrompt(rawText, { failedUserId = null, errorId = null } = {}) {
+  async function submitPrompt(
+    rawText,
+    { failedUserId = null, errorId = null, viaVoice = false } = {}
+  ) {
     const text = rawText.trim();
 
     if (!text || isTyping) return;
 
     setLastFailedText("");
+    setVoiceError("");
 
     let activeUserId = failedUserId;
     let historySnapshot;
@@ -160,15 +244,20 @@ export default function AIChatWidget() {
 
     try {
       const res = await sendChatMessage(text, historySnapshot);
+      const replyText = res.reply || "I am here to help you compare appliances.";
 
       commitMessages((prev) => [
         ...prev,
         {
           id: nextId("a"),
           role: "assistant",
-          text: res.reply || "I am here to help you compare appliances.",
+          text: replyText,
         },
       ]);
+
+      if (viaVoice) {
+        speakReply(replyText);
+      }
     } catch (error) {
       console.error("AI chat request failed:", error);
 
@@ -191,6 +280,101 @@ export default function AIChatWidget() {
       setIsTyping(false);
     }
   }
+
+  useEffect(() => {
+    submitPromptRef.current = submitPrompt;
+  });
+
+  const handleToggleVoiceInput = () => {
+    if (isTyping) return;
+
+    if (isListening) {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // Ignore stop errors
+        }
+      }
+      setIsListening(false);
+      return;
+    }
+
+    const RecognitionCtor = getSpeechRecognitionConstructor();
+    if (!RecognitionCtor) {
+      setVoiceError("Voice search is not supported in this browser.");
+      return;
+    }
+
+    if (supportsSpeechSynthesis()) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+    }
+
+    setVoiceError("");
+
+    const recognition = new RecognitionCtor();
+    recognition.lang = "en-IN";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    let finalTranscript = "";
+    let latestTranscript = "";
+    let submitted = false;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+
+    recognition.onresult = (event) => {
+      let interim = "";
+      let complete = "";
+
+      for (let i = 0; i < event.results.length; i += 1) {
+        const chunk = event.results[i][0]?.transcript || "";
+        if (event.results[i].isFinal) {
+          complete += `${chunk} `;
+        } else {
+          interim += `${chunk} `;
+        }
+      }
+
+      const combined = `${complete}${interim}`.trim();
+      if (combined) {
+        latestTranscript = combined;
+        setInput(combined);
+      }
+      if (complete.trim()) {
+        finalTranscript = complete.trim();
+      }
+    };
+
+    recognition.onerror = (event) => {
+      setVoiceError(mapSpeechError(event?.error));
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+      const toSend = (finalTranscript || latestTranscript).trim();
+      if (toSend && !submitted) {
+        submitted = true;
+        submitPromptRef.current?.(toSend, { viaVoice: true });
+      }
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch {
+      setVoiceError("Could not start microphone. Please try again.");
+      setIsListening(false);
+      recognitionRef.current = null;
+    }
+  };
 
   return (
     <div
@@ -232,14 +416,54 @@ export default function AIChatWidget() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              aria-label={`Close ${brand.assistantName}`}
-              className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[10px] text-white transition-colors hover:bg-primary"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-1">
+              {canSpeakReplies && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isSpeaking) {
+                      window.speechSynthesis.cancel();
+                      setIsSpeaking(false);
+                    } else {
+                      setVoiceRepliesEnabled((prev) => !prev);
+                    }
+                  }}
+                  aria-label={
+                    isSpeaking
+                      ? "Stop speaking reply"
+                      : voiceRepliesEnabled
+                        ? "Mute voice replies"
+                        : "Enable voice replies"
+                  }
+                  title={
+                    isSpeaking
+                      ? "Stop speaking"
+                      : voiceRepliesEnabled
+                        ? "Voice replies on"
+                        : "Voice replies muted"
+                  }
+                  className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[10px] text-white/90 transition-colors hover:bg-primary hover:text-white"
+                >
+                  {voiceRepliesEnabled ? (
+                    <Volume2
+                      className={`h-4 w-4 ${isSpeaking ? "text-accent" : ""}`}
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <VolumeX className="h-4 w-4 text-white/60" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={closeWidget}
+                aria-label={`Close ${brand.assistantName}`}
+                className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[10px] text-white transition-colors hover:bg-primary"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           {/* Messages */}
@@ -437,6 +661,19 @@ export default function AIChatWidget() {
             )}
           </div>
 
+          {(isListening || voiceError) && (
+            <div
+              role="status"
+              className={`border-t px-3 py-1.5 text-[12px] font-medium ${
+                voiceError
+                  ? "border-sale/25 bg-sale/5 text-sale"
+                  : "border-accent/40 bg-surface-alt text-primary"
+              }`}
+            >
+              {voiceError || "Listening... speak your appliance search"}
+            </div>
+          )}
+
           {/* Input */}
           <form
             onSubmit={(e) => {
@@ -458,10 +695,37 @@ export default function AIChatWidget() {
                   submitPrompt(input);
                 }
               }}
-              placeholder="Ask about capacity, specs, offers..."
+              placeholder={
+                isListening
+                  ? "Listening..."
+                  : canVoiceInput
+                    ? "Type or tap mic to search..."
+                    : "Ask about capacity, specs, offers..."
+              }
               aria-label="Ask Nivaas Assistant"
               className="h-11 min-h-[44px] max-h-24 flex-1 resize-none overflow-y-auto rounded-[10px] border border-border bg-white px-3 py-2.5 text-[14px] leading-5 text-ink placeholder:text-muted focus:border-accent focus:outline-none"
             />
+
+            {canVoiceInput && (
+              <button
+                type="button"
+                onClick={handleToggleVoiceInput}
+                disabled={isTyping}
+                aria-label={isListening ? "Stop voice input" : "Search by voice"}
+                title={isListening ? "Stop listening" : "Search by voice"}
+                className={`flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] border transition-all disabled:opacity-45 ${
+                  isListening
+                    ? "border-accent bg-accent text-primary animate-pulse"
+                    : "border-border bg-white text-primary hover:border-accent hover:bg-surface-alt"
+                }`}
+              >
+                {isListening ? (
+                  <MicOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Mic className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            )}
 
             <button
               type="submit"
