@@ -94,19 +94,19 @@ export default function Login() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 pt-10 pb-24 lg:py-12">
-      <div className="mb-4">
+    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-6 pb-20 lg:py-8">
+      <div className="mb-3">
         <BackToHomeButton />
       </div>
-      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-8">
-        <div className="mb-6 text-center">
+      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-7">
+        <div className="mb-4 text-center">
           <Link to="/" className="inline-block">
             <Logo size="large" />
           </Link>
-          <h1 className="mt-5 font-serif text-2xl font-semibold text-ink">
+          <h1 className="mt-3 font-serif text-2xl font-semibold text-ink">
             Sign in to {brand.name}
           </h1>
-          <p className="mt-1.5 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted">
             Access your orders, wishlist, and saved delivery addresses.
           </p>
         </div>

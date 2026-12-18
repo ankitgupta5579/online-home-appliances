@@ -24,6 +24,7 @@ export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [serverError, setServerError] = useState("");
   const [slowNotice, setSlowNotice] = useState(false);
 
@@ -93,19 +94,19 @@ export default function Register() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center px-4 pt-10 pb-24 lg:py-12">
-      <div className="mb-4">
+    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-6 pb-20 lg:py-8">
+      <div className="mb-3">
         <BackToHomeButton />
       </div>
-      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-8">
-        <div className="mb-6 text-center">
+      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-7">
+        <div className="mb-4 text-center">
           <Link to="/" className="inline-block">
             <Logo size="large" />
           </Link>
-          <h1 className="mt-5 font-serif text-2xl font-semibold text-ink">
+          <h1 className="mt-3 font-serif text-2xl font-semibold text-ink">
             Create your {brand.name} account
           </h1>
-          <p className="mt-1.5 text-sm text-muted">
+          <p className="mt-1 text-sm text-muted">
             Save addresses, manage your wishlist, and track deliveries.
           </p>
         </div>
@@ -174,10 +175,28 @@ export default function Register() {
 
           <Input
             label="Confirm password"
-            type={showPassword ? "text" : "password"}
+            type={showConfirmPassword ? "text" : "password"}
             autoComplete="new-password"
             placeholder="Re-enter your password"
             error={errors.confirmPassword?.message}
+            rightElement={
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((s) => !s)}
+                aria-label={
+                  showConfirmPassword
+                    ? "Hide confirm password"
+                    : "Show confirm password"
+                }
+                className="flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded text-muted hover:text-ink"
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            }
             {...register("confirmPassword")}
           />
 

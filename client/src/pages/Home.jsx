@@ -221,12 +221,12 @@ export default function Home() {
               conditioners, front-load washers, and kitchen essentials delivered
               across India.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1 sm:gap-4">
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
               <Button
                 to="/products"
                 variant="primary"
                 size="lg"
-                className="min-h-[52px] px-7 text-[15px] sm:px-8"
+                className="min-h-[52px] w-full px-7 text-[15px] sm:w-auto sm:px-8"
               >
                 Explore catalogue
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -235,7 +235,7 @@ export default function Home() {
                 to="/products?sort=popularity"
                 variant="secondary"
                 size="lg"
-                className="min-h-[52px] px-5 text-[15px] sm:px-6"
+                className="min-h-[52px] w-full px-5 text-[15px] sm:w-auto sm:px-6"
               >
                 Shop best sellers
               </Button>
@@ -265,13 +265,13 @@ export default function Home() {
         aria-label="Service assurances"
         className="border-t border-border bg-white"
       >
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-5 sm:grid-cols-2 sm:gap-5 sm:px-6 lg:grid-cols-[1.28fr_1fr_1fr_1.08fr]">
           {TRUST_ITEMS.map(({ label, icon: Icon }) => (
             <div key={label} className="flex items-center gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-accent/45 bg-surface-alt text-accent">
                 <Icon className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
               </span>
-              <span className="text-[15px] font-medium text-ink">{label}</span>
+              <span className="text-[15px] font-medium leading-snug text-ink">{label}</span>
             </div>
           ))}
         </div>
@@ -513,7 +513,7 @@ export default function Home() {
             <div
               className={`grid gap-6 ${
                 customerReviews.length === 1
-                  ? "max-w-2xl grid-cols-1"
+                  ? "mx-auto max-w-xl grid-cols-1"
                   : customerReviews.length === 2
                     ? "md:grid-cols-2"
                     : "md:grid-cols-3"

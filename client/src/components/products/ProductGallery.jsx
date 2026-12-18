@@ -38,12 +38,12 @@ export default function ProductGallery({
           <ProductImage
             src={currentSrc}
             alt={productName}
-            aspectClass="aspect-[4/5] sm:aspect-square"
+            aspectClass="aspect-[4/3] sm:aspect-[5/4] lg:max-h-[460px]"
             bgClass="bg-white"
             fitMode="auto"
             maxUpscale={zoomed ? null : 1.35}
             width={720}
-            height={720}
+            height={576}
             priority
           />
         </div>
@@ -53,7 +53,7 @@ export default function ProductGallery({
           type="button"
           onClick={() => setZoomed((z) => !z)}
           aria-label={zoomed ? "Zoom out image" : "Zoom in image"}
-          className="absolute bottom-3 right-3 flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[10px] border border-border bg-white text-ink shadow-sm hover:border-accent hover:bg-surface-alt cursor-pointer"
+          className="absolute right-3 top-3 flex h-11 w-11 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-[10px] border border-border bg-white/95 text-ink shadow-sm hover:border-accent hover:bg-surface-alt"
         >
           {zoomed ? (
             <ZoomOut className="h-4 w-4" />

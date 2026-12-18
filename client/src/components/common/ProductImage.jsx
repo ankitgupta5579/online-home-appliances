@@ -39,7 +39,17 @@ function detectBackgroundFit(imgElement) {
       if (r >= 248 && g >= 248 && b >= 248) {
         continue;
       }
-      return "cover";
+      // Only treat light-neutral studio grey backgrounds as full-bleed cover cutouts;
+      // keep colorful or dark product scenes cleanly framed inside contain padding.
+      const isLightNeutralGrey =
+        r >= 210 &&
+        g >= 210 &&
+        b >= 210 &&
+        Math.max(r, g, b) - Math.min(r, g, b) <= 18;
+      if (isLightNeutralGrey) {
+        return "cover";
+      }
+      return "contain";
     }
 
     return "contain";

@@ -258,15 +258,15 @@ export default function ProductDetails() {
     : 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-8 pb-36 sm:px-6 lg:py-16">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto max-w-7xl px-4 pt-6 pb-36 sm:px-6 lg:py-10">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <BackToHomeButton />
       </div>
 
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="mb-6 flex flex-wrap items-center gap-2 text-[14px] text-muted"
+        className="mb-5 flex flex-wrap items-center gap-2 text-[14px] text-muted"
       >
         <Link to="/" className="hover:text-primary">
           Home
@@ -311,8 +311,8 @@ export default function ProductDetails() {
         </div>
 
         {/* Right Column: Sticky Buy Box */}
-        <div className="min-w-0 lg:sticky lg:top-32 lg:col-span-6">
-          <div className="space-y-6 rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-8">
+        <div className="min-w-0 lg:sticky lg:top-28 lg:col-span-6">
+          <div className="space-y-4 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-6">
             {/* 1. Brand & Stock */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[14px] font-medium text-accent-text">
@@ -355,7 +355,7 @@ export default function ProductDetails() {
             )}
 
             {/* 4. Price + Savings */}
-            <div className="border-y border-border py-5">
+            <div className="border-y border-border py-3.5">
               <div className="flex flex-wrap items-baseline gap-3">
                 <span className="font-sans text-[36px] font-semibold leading-none tracking-tight text-ink tabular-nums">
                   {formatCurrency(product.price)}

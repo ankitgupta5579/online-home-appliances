@@ -394,9 +394,11 @@ export default function AIChatWidget() {
           ? "inset-x-4 md:inset-x-auto md:right-6"
           : "right-4 md:right-6"
       } ${
-        isProductDetailPage
-          ? "bottom-[calc(10.5rem+env(safe-area-inset-bottom))] lg:bottom-6"
-          : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6"
+        isOpen
+          ? "bottom-[calc(1rem+env(safe-area-inset-bottom))] lg:bottom-6"
+          : isProductDetailPage
+            ? "bottom-[calc(10.5rem+env(safe-area-inset-bottom))] lg:bottom-6"
+            : "bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6"
       }`}
     >
       {isOpen ? (
@@ -404,7 +406,7 @@ export default function AIChatWidget() {
           role="dialog"
           aria-modal="true"
           aria-label={brand.assistantName}
-          className="ml-auto flex h-[min(460px,calc(100dvh-7.5rem))] w-full max-w-[370px] flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-lg sm:h-[470px] sm:w-[370px]"
+          className="ml-auto flex h-[min(520px,calc(100dvh-6rem))] w-full max-w-[370px] flex-col overflow-hidden rounded-[16px] border border-border bg-white shadow-lg sm:h-[500px] sm:w-[370px]"
         >
           {/* Header */}
           <div className="flex items-center justify-between bg-primary-deep px-4 py-3 text-white">
@@ -480,7 +482,7 @@ export default function AIChatWidget() {
           {/* Messages */}
           <div
             ref={listRef}
-            className="relative flex-1 space-y-3 overflow-y-auto bg-white p-4"
+            className="relative flex-1 space-y-2.5 overflow-y-auto bg-white p-3.5 sm:p-4"
           >
             {messages.map((msg, idx) => {
               const isLastAssistant =
@@ -649,7 +651,7 @@ export default function AIChatWidget() {
             {/* Loading indicator */}
             {isTyping && (
               <div className="flex justify-start">
-                <div className="rounded-[12px] border border-bone bg-surface px-3.5 py-2 text-[14px] text-muted">
+                <div className="rounded-[12px] border border-border bg-surface-alt px-3.5 py-2 text-[14px] text-muted">
                   Thinking...
                 </div>
               </div>
@@ -657,13 +659,13 @@ export default function AIChatWidget() {
 
             {/* Suggested prompts */}
             {messages.length <= 2 && !isTyping && (
-              <div className="flex flex-wrap gap-2 pt-2">
+              <div className="flex flex-wrap gap-1.5 pb-1 pt-1">
                 {SUGGESTED_PROMPTS.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
                     onClick={() => submitPrompt(prompt)}
-                    className="min-h-[44px] cursor-pointer rounded-[10px] border border-border bg-white px-3 py-2 text-left text-[14px] font-medium text-ink transition-colors hover:border-accent hover:bg-surface-alt"
+                    className="min-h-[44px] cursor-pointer rounded-[10px] border border-border bg-white px-2.5 py-1.5 text-left text-[14px] font-medium leading-snug text-ink transition-colors hover:border-accent hover:bg-surface-alt"
                   >
                     {prompt}
                   </button>

@@ -65,7 +65,7 @@ export default function App() {
             <Toaster
               position="top-right"
               visibleToasts={3}
-              offset={{ top: 20, right: 20 }}
+              offset={{ top: 82, right: 20 }}
               mobileOffset={{ top: 16, right: 16, left: 16 }}
               toastOptions={{
                 style: {

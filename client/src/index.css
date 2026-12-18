@@ -130,9 +130,17 @@
   height: 44px !important;
   border-radius: 9999px;
   border: 1px solid var(--border);
-  background-color: rgba(255, 255, 255, 0.94);
+  background-color: rgba(255, 255, 255, 0.96);
   color: var(--primary) !important;
   box-shadow: 0 4px 12px rgba(16, 32, 45, 0.12);
+}
+
+.swiper-button-prev {
+  left: 6px !important;
+}
+
+.swiper-button-next {
+  right: 6px !important;
 }
 
 .swiper-button-prev::after,
@@ -145,6 +153,18 @@
 .swiper-button-next:hover {
   border-color: var(--accent);
   background-color: #FFFFFF;
+}
+
+.swiper-pagination-bullet {
+  width: 10px !important;
+  height: 10px !important;
+  opacity: 0.45 !important;
+  background-color: var(--muted) !important;
+}
+
+.swiper-pagination-bullet-active {
+  opacity: 1 !important;
+  background-color: var(--primary) !important;
 }
 
 /* Sonner toast UX: pass pointer events through non-interactive surfaces,
