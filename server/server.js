@@ -179,14 +179,31 @@ app.use((err, req, res, next) => {
     });
 });
 
-// Start server after database connection
+// Start server after database connection (retrying transient cold-start Atlas timeouts)
+const connectWithRetry = async (maxAttempts = 3, delayMs = 2000) => {
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        try {
+            await connectDB();
+            return;
+        } catch (error) {
+            if (attempt >= maxAttempts) {
+                throw error;
+            }
+            console.warn(
+                `MongoDB connection attempt ${attempt} failed (${error.message}); retrying in ${delayMs}ms...`
+            );
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+        }
+    }
+};
+
 const startServer = async () => {
     try {
         if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
             throw new Error("Missing required environment variables (MONGO_URI or JWT_SECRET)");
         }
 
-        await connectDB();
+        await connectWithRetry();
         startOrderCleanupScheduler();
 
         const PORT = process.env.PORT || 5000;
