@@ -51,11 +51,16 @@ export default function Login() {
       toast.success(
         `Welcome back to ${brand.name}, ${loggedInUser.name.split(" ")[0]}`
       );
+      const isAdminTarget =
+        typeof redirectTo === "string" && redirectTo.startsWith("/admin");
+
       if (
         loggedInUser.role === "admin" &&
         (redirectTo === "/" || redirectTo === "/order-success")
       ) {
         navigate("/admin", { replace: true });
+      } else if (loggedInUser.role !== "admin" && isAdminTarget) {
+        navigate("/", { replace: true });
       } else {
         navigate(redirectTo, { replace: true });
       }
