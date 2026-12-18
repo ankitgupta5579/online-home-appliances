@@ -300,3 +300,16 @@ test("Catalogue context formats fields accurately and handles DB failure gracefu
     false
   );
 });
+
+test("extractCatalogueHints expands common appliance abbreviations like ACs, TVs, and fridge", () => {
+  const acHints = extractCatalogueHints("tell me the best ACs", []);
+  assert.ok(acHints.keywords.includes("air conditioner"));
+  assert.ok(acHints.keywords.includes("split ac"));
+
+  const tvHints = extractCatalogueHints("Which TV is better?", []);
+  assert.ok(tvHints.keywords.includes("television"));
+
+  const fridgeHints = extractCatalogueHints("Best fridge under 30000", []);
+  assert.equal(fridgeHints.maxPrice, 30000);
+  assert.ok(fridgeHints.keywords.includes("refrigerator"));
+});

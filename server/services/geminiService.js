@@ -9,7 +9,7 @@ const ai = new GoogleGenAI({
 });
 
 const MAX_GEMINI_HISTORY = 10;
-const CATALOGUE_LIMIT = 8;
+const CATALOGUE_LIMIT = 20;
 
 const SEARCH_STOPWORDS = new Set([
   "the", "and", "for", "with", "that", "this", "what", "which", "have",
@@ -18,6 +18,21 @@ const SEARCH_STOPWORDS = new Set([
   "nivaas", "appliance", "appliances", "product", "products", "does",
   "one", "two", "more", "than", "price", "stock", "its", "warranty",
 ]);
+
+// Map common customer abbreviations and colloquial terms to catalogue search phrases
+const APPLIANCE_SYNONYMS = {
+  ac: ["air conditioner", "split ac", "inverter ac"],
+  acs: ["air conditioner", "split ac", "inverter ac"],
+  tv: ["television", "smart tv", "google tv", "oled", "qled"],
+  tvs: ["television", "smart tv", "google tv", "oled", "qled"],
+  fridge: ["refrigerator", "double door", "side by side"],
+  fridges: ["refrigerator", "double door", "side by side"],
+  washer: ["washing machine", "front load", "top load"],
+  washers: ["washing machine", "front load", "top load"],
+  ro: ["water purifier", "ro purifier"],
+  oven: ["microwave"],
+  ovens: ["microwave"],
+};
 
 const escapeRegex = (value) =>
   String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -32,15 +47,29 @@ const extractCatalogueHints = (prompt = "", history = []) => {
   const combined = `${recentUserTexts.join(" ")} ${String(prompt || "")}`.trim();
 
   const keywords = [];
-  const tokens = combined.toLowerCase().match(/[a-z0-9]{3,}/g) || [];
+  const pushKeyword = (term) => {
+    if (term && !keywords.includes(term) && keywords.length < 8) {
+      keywords.push(term);
+    }
+  };
+
+  const tokens = combined.toLowerCase().match(/[a-z0-9]{2,}/g) || [];
   for (const raw of tokens) {
+    if (/^\d+$/.test(raw)) continue;
+
+    if (APPLIANCE_SYNONYMS[raw]) {
+      for (const synonym of APPLIANCE_SYNONYMS[raw]) {
+        pushKeyword(synonym);
+      }
+      continue;
+    }
+
+    if (raw.length < 3) continue;
+
     const normalized = raw.length > 4 && raw.endsWith("s") ? raw.slice(0, -1) : raw;
     if (SEARCH_STOPWORDS.has(raw) || SEARCH_STOPWORDS.has(normalized)) continue;
-    if (/^\d+$/.test(raw)) continue;
-    if (!keywords.includes(normalized)) {
-      keywords.push(normalized);
-    }
-    if (keywords.length >= 6) break;
+
+    pushKeyword(normalized);
   }
 
   let maxPrice = null;
