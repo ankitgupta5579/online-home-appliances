@@ -6,7 +6,11 @@ import {
   createInitialMessages,
   prepareRetryState,
 } from "../chatHistory.js";
-import { cleanSpeechText, mapSpeechError } from "../voiceSupport.js";
+import {
+  cleanSpeechText,
+  mapSpeechError,
+  selectNaturalVoice,
+} from "../voiceSupport.js";
 
 test("Test A & E: New session starts with welcome only, and normal 2-turn preserves long assistant response", () => {
   const sessionMessages = createInitialMessages("Hello from Nivaas Assistant!");
@@ -94,11 +98,22 @@ test("History window stays bounded and never starts with a dangling assistant tu
   assert.equal(history[0].role, "user");
 });
 
-test("Voice helpers clean markdown product links and map speech error codes", () => {
+test("Voice helpers clean markdown product links, pick natural voices, and map speech error codes", () => {
   const spoken = cleanSpeechText(
-    "- **[LG 1.5 Ton AC](/products/abc123)** — ₹44,490 (In stock)"
+    "- **[LG 1.5 Ton AC](/products/abc123)** — ₹44,490 (4.6/5)"
   );
-  assert.equal(spoken, "LG 1.5 Ton AC — 44,490 rupees (In stock)");
+  assert.equal(spoken, "LG 1.5 Ton AC — 44,490 rupees (4.6 out of 5)");
+
+  const picked = selectNaturalVoice([
+    { name: "Microsoft David - English (United States)", lang: "en-US", localService: true },
+    { name: "Google UK English Female", lang: "en-GB", localService: false },
+    { name: "Microsoft Neerja Online (Natural) - English (India)", lang: "en-IN", localService: false },
+  ]);
+  assert.equal(
+    picked?.name,
+    "Microsoft Neerja Online (Natural) - English (India)"
+  );
+
   assert.match(mapSpeechError("not-allowed"), /permission/i);
   assert.match(mapSpeechError("no-speech"), /No voice detected/i);
 });

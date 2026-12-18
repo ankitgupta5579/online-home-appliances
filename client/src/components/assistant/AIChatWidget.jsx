@@ -25,6 +25,7 @@ import {
   cleanSpeechText,
   getSpeechRecognitionConstructor,
   mapSpeechError,
+  selectNaturalVoice,
   supportsSpeechSynthesis,
 } from "./voiceSupport";
 
@@ -162,8 +163,11 @@ export default function AIChatWidget() {
     };
   }, [isOpen]);
 
-  // Ensure mic and speech synthesis stop cleanly on unmount
+  // Ensure mic and speech synthesis stop cleanly on unmount + pre-warm neural voice list
   useEffect(() => {
+    if (supportsSpeechSynthesis()) {
+      window.speechSynthesis.getVoices();
+    }
     return () => {
       if (recognitionRef.current) {
         try {
@@ -198,8 +202,15 @@ export default function AIChatWidget() {
 
     window.speechSynthesis.cancel();
     const utterance = new window.SpeechSynthesisUtterance(spokenText);
-    utterance.lang = "en-IN";
-    utterance.rate = 1;
+    const preferredVoice = selectNaturalVoice(window.speechSynthesis.getVoices());
+    if (preferredVoice) {
+      utterance.voice = preferredVoice;
+      utterance.lang = preferredVoice.lang || "en-IN";
+    } else {
+      utterance.lang = "en-IN";
+    }
+    utterance.rate = 0.98;
+    utterance.pitch = 1;
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);

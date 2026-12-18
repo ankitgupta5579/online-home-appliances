@@ -15,20 +15,64 @@ export function supportsSpeechSynthesis() {
   );
 }
 
+export function selectNaturalVoice(voices = []) {
+  if (!Array.isArray(voices) || voices.length === 0) return null;
+
+  const scoreVoice = (voice) => {
+    const name = String(voice?.name || "").toLowerCase();
+    const lang = String(voice?.lang || "").toLowerCase();
+    let score = 0;
+
+    if (lang.startsWith("en-in")) score += 40;
+    else if (lang.startsWith("en-gb") || lang.startsWith("en-us")) score += 30;
+    else if (lang.startsWith("en")) score += 20;
+    else return -1;
+
+    // Prefer Edge "Online (Natural)" and Chrome "Google" neural voices over local robotic voices
+    if (name.includes("natural")) score += 60;
+    if (name.includes("online")) score += 40;
+    if (name.includes("google")) score += 50;
+    if (name.includes("neerja") || name.includes("prabhat")) score += 35;
+    if (name.includes("aria") || name.includes("jenny") || name.includes("sonia")) score += 25;
+    if (voice?.localService === false) score += 20;
+
+    return score;
+  };
+
+  let best = null;
+  let bestScore = -1;
+  for (const voice of voices) {
+    const s = scoreVoice(voice);
+    if (s > bestScore) {
+      bestScore = s;
+      best = voice;
+    }
+  }
+  return best;
+}
+
 export function cleanSpeechText(markdownText = "") {
   if (typeof markdownText !== "string") return "";
 
-  return markdownText
+  const normalized = markdownText
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/^\s*[-*+]\s+/gm, "")
-    .replace(/[*_~>#]+/g, " ")
+    .replace(/[*_~>#|]+/g, " ")
+    .replace(/(\d+(?:\.\d+)?)\s*\/\s*5\b/g, "$1 out of 5")
     .replace(/₹\s*([\d,]+)/g, "$1 rupees")
     .replace(/\bINR\s*([\d,]+)/gi, "$1 rupees")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 700);
+    .trim();
+
+  if (normalized.length <= 360) {
+    return normalized;
+  }
+
+  const cut = normalized.slice(0, 360);
+  const lastPeriod = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+  return lastPeriod > 120 ? cut.slice(0, lastPeriod + 1).trim() : `${cut.trim()}...`;
 }
 
 export function mapSpeechError(errorCode = "") {
