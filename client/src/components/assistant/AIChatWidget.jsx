@@ -68,7 +68,7 @@ export default function AIChatWidget() {
   const [isLauncherExpandedByFocus, setIsLauncherExpandedByFocus] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
-  const [voiceRepliesEnabled, setVoiceRepliesEnabled] = useState(true);
+  const [voiceRepliesEnabled, setVoiceRepliesEnabled] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   const canVoiceInput = Boolean(getSpeechRecognitionConstructor());

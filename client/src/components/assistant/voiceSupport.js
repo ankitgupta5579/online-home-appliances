@@ -60,6 +60,7 @@ export function cleanSpeechText(markdownText = "") {
     .replace(/`([^`]+)`/g, "$1")
     .replace(/^\s*[-*+]\s+/gm, "")
     .replace(/[*_~>#|]+/g, " ")
+    .replace(/\bNIVAAS\b/gi, "Niwaas")
     .replace(/(\d+(?:\.\d+)?)\s*\/\s*5\b/g, "$1 out of 5")
     .replace(/₹\s*([\d,]+)/g, "$1 rupees")
     .replace(/\bINR\s*([\d,]+)/gi, "$1 rupees")

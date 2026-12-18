@@ -100,9 +100,12 @@ test("History window stays bounded and never starts with a dangling assistant tu
 
 test("Voice helpers clean markdown product links, pick natural voices, and map speech error codes", () => {
   const spoken = cleanSpeechText(
-    "- **[LG 1.5 Ton AC](/products/abc123)** — ₹44,490 (4.6/5)"
+    "- NIVAAS recommends **[LG 1.5 Ton AC](/products/abc123)** — ₹44,490 (4.6/5)"
   );
-  assert.equal(spoken, "LG 1.5 Ton AC — 44,490 rupees (4.6 out of 5)");
+  assert.equal(
+    spoken,
+    "Niwaas recommends LG 1.5 Ton AC — 44,490 rupees (4.6 out of 5)"
+  );
 
   const picked = selectNaturalVoice([
     { name: "Microsoft David - English (United States)", lang: "en-US", localService: true },
