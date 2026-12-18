@@ -181,6 +181,121 @@ const validateCoupon = async (req, res) => {
   }
 };
 
+// CUSTOMER: LIST ACTIVE ELIGIBLE COUPONS FOR CART / CHECKOUT SUGGESTIONS
+const getAvailableCoupons = async (req, res) => {
+  try {
+    const now = new Date();
+    const couponQuery = Coupon.find({
+      isActive: true,
+      expiresAt: { $gt: now },
+    })
+      .select(
+        "code description discountType value minOrderAmount maxDiscount expiresAt usageLimit usageCount perUserLimit"
+      )
+      .sort({ value: -1, createdAt: -1 });
+    const candidates =
+      couponQuery && typeof couponQuery.lean === "function"
+        ? await couponQuery.lean()
+        : await couponQuery;
+
+    const activeCandidates = (Array.isArray(candidates) ? candidates : []).filter(
+      (coupon) =>
+        coupon.usageLimit === null ||
+        coupon.usageLimit === undefined ||
+        Number(coupon.usageCount || 0) < Number(coupon.usageLimit)
+    );
+
+    const candidateIds = activeCandidates.map((coupon) => coupon._id).filter(Boolean);
+    const redemptionCounts = new Map();
+
+    if (candidateIds.length > 0 && req.user?._id) {
+      const redemptionQuery = CouponRedemption.find({
+        coupon: { $in: candidateIds },
+        user: req.user._id,
+        status: "REDEEMED",
+      }).select("coupon");
+      const redemptions =
+        redemptionQuery && typeof redemptionQuery.lean === "function"
+          ? await redemptionQuery.lean()
+          : await redemptionQuery;
+
+      for (const row of Array.isArray(redemptions) ? redemptions : []) {
+        const key = String(row.coupon);
+        redemptionCounts.set(key, (redemptionCounts.get(key) || 0) + 1);
+      }
+    }
+
+    let cartSubtotal = 0;
+    if (req.user?._id) {
+      const cartQuery = Cart.findOne({ user: req.user._id }).populate(
+        "items.product",
+        "price isActive"
+      );
+      const cart =
+        cartQuery && typeof cartQuery.lean === "function"
+          ? await cartQuery.lean()
+          : await cartQuery;
+
+      for (const item of cart?.items || []) {
+        if (item?.product?.isActive) {
+          cartSubtotal += Number(item.product.price || 0) * Number(item.quantity || 0);
+        }
+      }
+    }
+
+    const suggestions = activeCandidates
+      .filter((coupon) => {
+        const usedByUser = redemptionCounts.get(String(coupon._id)) || 0;
+        return usedByUser < Number(coupon.perUserLimit || 1);
+      })
+      .map((coupon) => {
+        const minOrderAmount = Number(coupon.minOrderAmount || 0);
+        const amountNeeded = Math.max(0, minOrderAmount - cartSubtotal);
+        const isEligible = cartSubtotal > 0 && cartSubtotal >= minOrderAmount;
+
+        let estimatedSavings =
+          coupon.discountType === "percent"
+            ? (cartSubtotal * Number(coupon.value || 0)) / 100
+            : Number(coupon.value || 0);
+        if (
+          coupon.discountType === "percent" &&
+          coupon.maxDiscount !== null &&
+          coupon.maxDiscount !== undefined
+        ) {
+          estimatedSavings = Math.min(estimatedSavings, Number(coupon.maxDiscount));
+        }
+        if (cartSubtotal > 0) {
+          estimatedSavings = Math.min(Math.round(estimatedSavings * 100) / 100, cartSubtotal);
+        }
+
+        return {
+          _id: coupon._id,
+          code: coupon.code,
+          description: coupon.description,
+          discountType: coupon.discountType,
+          value: coupon.value,
+          minOrderAmount,
+          maxDiscount: coupon.maxDiscount ?? null,
+          expiresAt: coupon.expiresAt,
+          isEligible,
+          amountNeeded,
+          estimatedSavings: Math.round(estimatedSavings * 100) / 100,
+        };
+      });
+
+    return res.status(200).json({
+      totalCoupons: suggestions.length,
+      coupons: suggestions,
+    });
+  } catch (error) {
+    console.error("Get Available Coupons Error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch available coupons.",
+    });
+  }
+};
+
 // ADMIN: GET ALL COUPONS
 const getCoupons = async (req, res) => {
   try {
@@ -495,6 +610,7 @@ const deleteCoupon = async (req, res) => {
 
 module.exports = {
   validateCoupon,
+  getAvailableCoupons,
   getCoupons,
   createCoupon,
   updateCoupon,

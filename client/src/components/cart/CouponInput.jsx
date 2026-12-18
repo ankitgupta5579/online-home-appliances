@@ -1,20 +1,21 @@
 import { useState } from "react";
 import { Tag, X } from "lucide-react";
 import Button from "../common/Button";
+import CouponSuggestions from "./CouponSuggestions";
 
 export default function CouponInput({
   appliedCoupon,
   onApply,
   onRemove,
+  subtotal = 0,
   disabled = false,
 }) {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleApply = async (e) => {
-    e.preventDefault();
-    const normalized = code.trim().toUpperCase();
+  const applyNormalizedCode = async (rawCode) => {
+    const normalized = String(rawCode || "").trim().toUpperCase();
     if (!/^[A-Z0-9_-]{3,20}$/.test(normalized)) {
       setError("Enter a valid 3–20 character coupon code (letters, numbers, - or _).");
       return;
@@ -29,6 +30,11 @@ export default function CouponInput({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleApply = async (e) => {
+    e.preventDefault();
+    await applyNormalizedCode(code);
   };
 
   if (appliedCoupon) {
@@ -77,6 +83,13 @@ export default function CouponInput({
         </Button>
       </form>
       {error && <p className="mt-1.5 text-[14px] font-medium text-sale">{error}</p>}
+
+      <CouponSuggestions
+        subtotal={subtotal}
+        appliedCode={appliedCoupon?.code || ""}
+        onSelectCoupon={applyNormalizedCode}
+        disabled={disabled || loading}
+      />
     </div>
   );
 }

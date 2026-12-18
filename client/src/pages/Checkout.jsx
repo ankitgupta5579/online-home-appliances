@@ -16,6 +16,7 @@ import * as paymentService from "../services/paymentService";
 import AddressForm from "../components/checkout/AddressForm";
 import PaymentMethod from "../components/checkout/PaymentMethod";
 import OrderSummary from "../components/checkout/OrderSummary";
+import CouponSuggestions from "../components/cart/CouponSuggestions";
 
 import EmptyState from "../components/common/EmptyState";
 import ErrorState from "../components/common/ErrorState";
@@ -221,8 +222,10 @@ export default function Checkout() {
   // APPLY COUPON
   // -----------------------------------
 
-  const handleApplyCoupon = async () => {
-    const code = couponInput.trim().toUpperCase();
+  const handleApplyCoupon = async (overrideCode) => {
+    const rawCode =
+      typeof overrideCode === "string" ? overrideCode : couponInput;
+    const code = rawCode.trim().toUpperCase();
 
     if (!code) {
       setCouponError("Please enter a coupon code.");
@@ -897,6 +900,20 @@ export default function Checkout() {
                       {couponError}
                     </p>
                   )}
+
+                  <CouponSuggestions
+                    subtotal={
+                      preview?.subtotal ??
+                      items.reduce(
+                        (sum, item) =>
+                          sum + Number(item.price || 0) * Number(item.quantity || 0),
+                        0
+                      )
+                    }
+                    appliedCode={appliedCoupon?.code || ""}
+                    onSelectCoupon={(code) => handleApplyCoupon(code)}
+                    disabled={couponLoading}
+                  />
                 </>
               )}
             </section>

@@ -8,10 +8,12 @@ const jwt = require("jsonwebtoken");
 require("dotenv").config({ path: path.resolve(__dirname, "..", ".env") });
 
 const Coupon = require("../models/Coupon");
+const CouponRedemption = require("../models/couponRedemption");
+const Cart = require("../models/Cart");
 const User = require("../models/User");
 const geminiService = require("../services/geminiService");
 const aiRoutes = require("../routes/aiRoutes");
-const { createCoupon, updateCoupon } = require("../controllers/couponController");
+const { createCoupon, updateCoupon, getAvailableCoupons } = require("../controllers/couponController");
 
 const createMockRes = () => {
   const res = {
@@ -254,4 +256,89 @@ test("POST /api/ai/admin/analytics-summary enforces admin role and returns Gemin
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test("getAvailableCoupons filters out exhausted coupons and marks subtotal eligibility", async (t) => {
+  const futureDate = new Date(Date.now() + 86400000);
+  t.mock.method(Coupon, "find", () => ({
+    select() {
+      return this;
+    },
+    sort() {
+      return this;
+    },
+    async lean() {
+      return [
+        {
+          _id: "c1",
+          code: "WELCOME2000",
+          description: "Flat ₹2,000 off orders ₹25,000+",
+          discountType: "flat",
+          value: 2000,
+          minOrderAmount: 25000,
+          maxDiscount: null,
+          expiresAt: futureDate,
+          usageLimit: null,
+          usageCount: 1,
+          perUserLimit: 1,
+        },
+        {
+          _id: "c2",
+          code: "MAXEDOUT",
+          description: "Used globally",
+          discountType: "flat",
+          value: 500,
+          minOrderAmount: 5000,
+          maxDiscount: null,
+          expiresAt: futureDate,
+          usageLimit: 1,
+          usageCount: 1,
+          perUserLimit: 1,
+        },
+        {
+          _id: "c3",
+          code: "USEDONCE",
+          description: "Already redeemed by user",
+          discountType: "percent",
+          value: 10,
+          minOrderAmount: 1000,
+          maxDiscount: 1500,
+          expiresAt: futureDate,
+          usageLimit: null,
+          usageCount: 1,
+          perUserLimit: 1,
+        },
+      ];
+    },
+  }));
+
+  t.mock.method(CouponRedemption, "find", () => ({
+    select() {
+      return this;
+    },
+    async lean() {
+      return [{ coupon: "c3" }];
+    },
+  }));
+
+  t.mock.method(Cart, "findOne", () => ({
+    populate() {
+      return this;
+    },
+    async lean() {
+      return {
+        items: [{ product: { price: 28990, isActive: true }, quantity: 1 }],
+      };
+    },
+  }));
+
+  const req = { user: { _id: "u1" } };
+  const res = createMockRes();
+  await getAvailableCoupons(req, res);
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.totalCoupons, 1);
+  assert.equal(res.body.coupons[0].code, "WELCOME2000");
+  assert.equal(res.body.coupons[0].isEligible, true);
+  assert.equal(res.body.coupons[0].estimatedSavings, 2000);
 });

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import api from "../api.js";
 import { getAdminAnalyticsSummary } from "../aiService.js";
+import { getAvailableCoupons } from "../couponService.js";
 import {
   buildCouponSchema,
   getTodayDateInputValue,
@@ -109,4 +110,23 @@ test("getAdminAnalyticsSummary sends aggregated analytics payload and range", as
   });
   assert.equal(result.success, true);
   assert.ok(result.summary.includes("₹1,25,000"));
+});
+
+test("getAvailableCoupons fetches /coupons/available and safely falls back on error", async (t) => {
+  t.mock.method(api, "get", async (url) => {
+    assert.equal(url, "/coupons/available");
+    return { data: { coupons: [{ code: "WELCOME2000", value: 2000 }] } };
+  });
+
+  const coupons = await getAvailableCoupons();
+  assert.equal(coupons.length, 1);
+  assert.equal(coupons[0].code, "WELCOME2000");
+
+  t.mock.restoreAll();
+  t.mock.method(api, "get", async () => {
+    throw new Error("Network down");
+  });
+
+  const fallback = await getAvailableCoupons();
+  assert.deepEqual(fallback, []);
 });

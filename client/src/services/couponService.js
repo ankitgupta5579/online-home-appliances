@@ -63,6 +63,19 @@ export async function deleteCoupon(couponId) {
   }
 }
 
+// Get active eligible coupons for checkout / cart suggestions (Customer).
+export async function getAvailableCoupons() {
+  try {
+    const response = await api.get("/coupons/available");
+    const data = getResponseData(response);
+
+    if (Array.isArray(data)) return data;
+    return data?.coupons ?? data?.data?.coupons ?? [];
+  } catch {
+    return [];
+  }
+}
+
 // Validate coupon (Customer).
 export async function validateCoupon(code) {
   try {

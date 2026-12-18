@@ -25,6 +25,7 @@ export default function CartSummary({
         appliedCoupon={appliedCoupon}
         onApply={onApplyCoupon}
         onRemove={onRemoveCoupon}
+        subtotal={subtotal}
         disabled={subtotal === 0}
       />
 

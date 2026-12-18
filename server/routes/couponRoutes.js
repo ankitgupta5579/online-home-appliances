@@ -7,6 +7,7 @@ const { createRateLimiter } = require("../middleware/rateLimitMiddleware");
 
 const {
   validateCoupon,
+  getAvailableCoupons,
   getCoupons,
   createCoupon,
   updateCoupon,
@@ -21,6 +22,7 @@ const couponValidateLimiter = createRateLimiter({
 
 router.use(protect);
 
+router.get("/available", getAvailableCoupons);
 router.post("/validate", couponValidateLimiter, validateCoupon);
 
 router.get("/", authorizeRoles("admin"), getCoupons);
