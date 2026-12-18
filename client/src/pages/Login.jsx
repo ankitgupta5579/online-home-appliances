@@ -94,19 +94,19 @@ export default function Login() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-6 pb-20 lg:py-8">
-      <div className="mb-3">
+    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-4 pb-16 lg:py-5">
+      <div className="mb-2">
         <BackToHomeButton />
       </div>
-      <div className="rounded-[16px] border border-border bg-white p-6 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-7">
-        <div className="mb-4 text-center">
+      <div className="rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-6">
+        <div className="mb-3 text-center">
           <Link to="/" className="inline-block">
-            <Logo size="large" />
+            <Logo size="default" />
           </Link>
-          <h1 className="mt-3 font-serif text-2xl font-semibold text-ink">
+          <h1 className="mt-2 font-serif text-2xl font-semibold text-ink">
             Sign in to {brand.name}
           </h1>
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-0.5 text-sm text-muted">
             Access your orders, wishlist, and saved delivery addresses.
           </p>
         </div>
@@ -114,13 +114,13 @@ export default function Login() {
         {serverError && (
           <div
             role="alert"
-            className="mb-4 rounded-[8px] border border-sale/30 bg-sale/5 px-3.5 py-2.5 text-xs font-medium text-sale"
+            className="mb-3 rounded-[8px] border border-sale/30 bg-sale/5 px-3.5 py-2.5 text-xs font-medium text-sale"
           >
             {serverError}
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" noValidate>
           <Input
             label="Email address"
             type="email"
@@ -175,7 +175,7 @@ export default function Login() {
           )}
         </form>
 
-        <div className="my-5 flex items-center gap-3">
+        <div className="my-3.5 flex items-center gap-3">
           <span className="h-px flex-1 bg-border" />
           <span className="text-[14px] text-muted">or</span>
           <span className="h-px flex-1 bg-border" />
@@ -214,7 +214,7 @@ export default function Login() {
           </div>
         )}
 
-        <p className="mt-6 text-center text-sm text-muted">
+        <p className="mt-3.5 text-center text-sm text-muted">
           New to {brand.name}?{" "}
           <Link
             to="/register"

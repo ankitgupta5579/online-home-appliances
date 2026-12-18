@@ -258,37 +258,37 @@ export default function ProductDetails() {
     : 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-6 pb-36 sm:px-6 lg:py-10">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto max-w-7xl px-4 pt-5 pb-36 sm:px-6 lg:py-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <BackToHomeButton />
-      </div>
 
-      {/* Breadcrumb */}
-      <nav
-        aria-label="Breadcrumb"
-        className="mb-5 flex flex-wrap items-center gap-2 text-[14px] text-muted"
-      >
-        <Link to="/" className="hover:text-primary">
-          Home
-        </Link>
-        <span>/</span>
-        <Link
-          to={`/products?category=${encodeURIComponent(
-            typeof product.category === "object"
-              ? product.category?.name || ""
-              : product.category || ""
-          )}`}
-          className="hover:text-primary"
+        {/* Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-w-0 flex-wrap items-center gap-2 text-[14px] text-muted"
         >
-          {typeof product.category === "object"
-            ? product.category?.name
-            : product.category}
-        </Link>
-        <span>/</span>
-        <span className="min-w-0 max-w-full truncate font-medium text-ink">
-          {product.name}
-        </span>
-      </nav>
+          <Link to="/" className="hover:text-primary">
+            Home
+          </Link>
+          <span>/</span>
+          <Link
+            to={`/products?category=${encodeURIComponent(
+              typeof product.category === "object"
+                ? product.category?.name || ""
+                : product.category || ""
+            )}`}
+            className="hover:text-primary"
+          >
+            {typeof product.category === "object"
+              ? product.category?.name
+              : product.category}
+          </Link>
+          <span>/</span>
+          <span className="min-w-0 max-w-full truncate font-medium text-ink">
+            {product.name}
+          </span>
+        </nav>
+      </div>
 
       {/* Main Two-Column Product Layout */}
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
@@ -312,7 +312,7 @@ export default function ProductDetails() {
 
         {/* Right Column: Sticky Buy Box */}
         <div className="min-w-0 lg:sticky lg:top-28 lg:col-span-6">
-          <div className="space-y-4 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-6">
+          <div className="space-y-3 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-6">
             {/* 1. Brand & Stock */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[14px] font-medium text-accent-text">
@@ -355,7 +355,7 @@ export default function ProductDetails() {
             )}
 
             {/* 4. Price + Savings */}
-            <div className="border-y border-border py-3.5">
+            <div className="border-y border-border py-2.5">
               <div className="flex flex-wrap items-baseline gap-3">
                 <span className="font-sans text-[36px] font-semibold leading-none tracking-tight text-ink tabular-nums">
                   {formatCurrency(product.price)}
@@ -416,42 +416,65 @@ export default function ProductDetails() {
               </div>
             )}
 
-            {/* 6. Add to cart (Primary) + Buy now (Secondary) */}
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex h-12 items-center rounded-[10px] border border-border bg-white">
-                  <button
-                    type="button"
-                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    aria-label="Decrease quantity"
-                    className="flex h-12 w-11 min-w-[44px] items-center justify-center text-ink hover:bg-surface-alt cursor-pointer"
-                  >
-                    <Minus className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <span className="w-10 text-center text-[15px] font-semibold text-ink tabular-nums">
-                    {quantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setQuantity((q) =>
-                        Math.min(product.stockQuantity ?? 10, q + 1)
-                      )
-                    }
-                    disabled={!inStock || quantity >= (product.stockQuantity ?? 10)}
-                    aria-label="Increase quantity"
-                    className="flex h-12 w-11 min-w-[44px] items-center justify-center text-ink hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-                  >
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                  </button>
+            {/* 6. Quantity + Wishlist + Primary/Secondary CTAs */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[14px] font-medium text-muted">Qty</span>
+                  <div className="flex h-11 items-center rounded-[10px] border border-border bg-white">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                      aria-label="Decrease quantity"
+                      className="flex h-11 w-11 min-w-[44px] cursor-pointer items-center justify-center text-ink hover:bg-surface-alt"
+                    >
+                      <Minus className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <span className="w-10 text-center text-[15px] font-semibold text-ink tabular-nums">
+                      {quantity}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQuantity((q) =>
+                          Math.min(product.stockQuantity ?? 10, q + 1)
+                        )
+                      }
+                      disabled={!inStock || quantity >= (product.stockQuantity ?? 10)}
+                      aria-label="Increase quantity"
+                      className="flex h-11 w-11 min-w-[44px] cursor-pointer items-center justify-center text-ink hover:bg-surface-alt disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
 
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => toggleWishlist(product)}
+                  aria-label={
+                    saved ? "Remove from wishlist" : "Add to wishlist"
+                  }
+                  className="min-h-[44px] min-w-[44px]"
+                >
+                  <Heart
+                    className={`h-4 w-4 ${
+                      saved ? "fill-accent text-accent" : "text-ink"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>{saved ? "Saved" : "Save"}</span>
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <Button
                   variant="primary"
                   size="lg"
                   disabled={!inStock}
                   onClick={() => addItem(product, quantity)}
-                  className="order-3 min-h-[52px] w-full whitespace-nowrap sm:order-none sm:w-auto sm:flex-1 sm:min-w-[170px]"
+                  className="min-h-[52px] w-full whitespace-nowrap"
                 >
                   <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                   {inStock ? "Add to cart" : "Out of stock"}
@@ -460,40 +483,20 @@ export default function ProductDetails() {
                 <Button
                   variant="secondary"
                   size="lg"
-                  onClick={() => toggleWishlist(product)}
-                  aria-label={
-                    saved ? "Remove from wishlist" : "Add to wishlist"
-                  }
-                  className="ml-auto min-h-[52px] min-w-[52px] sm:ml-0"
+                  disabled={!inStock}
+                  className="min-h-[52px] w-full whitespace-nowrap"
+                  onClick={async () => {
+                    const added = await addItem(product, quantity, {
+                      silent: true,
+                    });
+                    if (added) {
+                      navigate("/checkout");
+                    }
+                  }}
                 >
-                  <Heart
-                    className={`h-5 w-5 ${
-                      saved ? "fill-accent text-accent" : "text-ink"
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span className="hidden sm:inline">
-                    {saved ? "Saved" : "Wishlist"}
-                  </span>
+                  Buy now
                 </Button>
               </div>
-
-              <Button
-                variant="secondary"
-                size="lg"
-                disabled={!inStock}
-                className="min-h-[48px] w-full"
-                onClick={async () => {
-                  const added = await addItem(product, quantity, {
-                    silent: true,
-                  });
-                  if (added) {
-                    navigate("/checkout");
-                  }
-                }}
-              >
-                Buy now
-              </Button>
             </div>
 
             {/* 7. Trust Strip directly beneath CTA buttons */}
