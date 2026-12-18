@@ -392,6 +392,7 @@ export default function AdminCoupons() {
   const [error, setError] = useState(null);
   const [modalMode, setModalMode] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadCoupons = useCallback(async (showLoader = true) => {
     if (showLoader) setLoading(true);
@@ -493,7 +494,8 @@ export default function AdminCoupons() {
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
 
     try {
       await deleteCoupon(deleteTarget._id);
@@ -501,7 +503,11 @@ export default function AdminCoupons() {
       setDeleteTarget(null);
       await loadCoupons(false);
     } catch (err) {
-      toast.error(err.message || "Could not delete coupon.");
+      toast.error(
+        err.response?.data?.message || err.message || "Could not delete coupon."
+      );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -740,8 +746,11 @@ export default function AdminCoupons() {
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
         onConfirm={handleDelete}
+        isLoading={deleting}
         title="Delete coupon"
         message={`Delete coupon code ${deleteTarget?.code}?`}
         confirmLabel="Delete"

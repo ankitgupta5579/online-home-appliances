@@ -107,9 +107,14 @@ export default function AnalyticsChartsSection({ analytics }) {
                 <YAxis
                   dataKey="name"
                   type="category"
-                  width={140}
+                  width={132}
                   stroke="#4A5560"
                   fontSize={11}
+                  tickFormatter={(value) =>
+                    typeof value === "string" && value.length > 18
+                      ? `${value.slice(0, 17)}…`
+                      : value
+                  }
                 />
                 <Tooltip
                   contentStyle={{

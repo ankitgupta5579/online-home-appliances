@@ -1,5 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
+
+const openModalStack = [];
 
 /**
  * Accessible modal dialog with Escape key handling and focus restoration.
@@ -11,6 +13,7 @@ export default function Modal({
   children,
   maxWidthClass = "max-w-lg",
 }) {
+  const modalId = useId();
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -22,6 +25,9 @@ export default function Modal({
   useEffect(() => {
     if (!isOpen) return;
     previousFocusRef.current = document.activeElement;
+    if (!openModalStack.includes(modalId)) {
+      openModalStack.push(modalId);
+    }
     document.body.style.overflow = "hidden";
 
     const focusTimer = setTimeout(() => {
@@ -36,6 +42,9 @@ export default function Modal({
     }, 10);
 
     const handleKeyDown = (e) => {
+      const topModalId = openModalStack[openModalStack.length - 1];
+      if (topModalId !== modalId) return;
+
       if (e.key === "Escape") {
         onCloseRef.current?.();
         return;
@@ -60,13 +69,19 @@ export default function Modal({
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       clearTimeout(focusTimer);
-      document.body.style.overflow = "";
+      const stackIdx = openModalStack.lastIndexOf(modalId);
+      if (stackIdx !== -1) {
+        openModalStack.splice(stackIdx, 1);
+      }
+      if (openModalStack.length === 0) {
+        document.body.style.overflow = "";
+      }
       window.removeEventListener("keydown", handleKeyDown);
       if (previousFocusRef.current && typeof previousFocusRef.current.focus === "function") {
         previousFocusRef.current.focus();
       }
     };
-  }, [isOpen]);
+  }, [isOpen, modalId]);
 
   if (!isOpen) return null;
 

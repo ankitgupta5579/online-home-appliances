@@ -43,10 +43,26 @@ const createCategory = async (req, res) => {
         });
 
         if (existingCategory) {
+            if (!existingCategory.isActive) {
+                existingCategory.name = name.trim();
+                existingCategory.slug = slug;
+                existingCategory.isActive = true;
+                if (description !== undefined) {
+                    existingCategory.description = description;
+                }
+                if (image !== undefined) {
+                    existingCategory.image = image;
+                }
+                await existingCategory.save();
+                clearStoreCache();
+                return res.status(200).json({
+                    message: "Category restored successfully",
+                    category: existingCategory
+                });
+            }
+
             return res.status(409).json({
-                message: existingCategory.isActive
-                    ? "Category already exists"
-                    : "A deactivated category with this name or slug already exists"
+                message: "Category already exists"
             });
         }
 

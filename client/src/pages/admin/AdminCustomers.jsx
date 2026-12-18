@@ -178,7 +178,12 @@ export default function AdminCustomers() {
         <button
           type="button"
           onClick={() => setConfirmCustomer(row)}
-          className={`rounded-[6px] px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+          aria-label={
+            row.isActive
+              ? `Suspend customer ${row.name}`
+              : `Activate customer ${row.name}`
+          }
+          className={`inline-flex min-h-[44px] items-center rounded-[8px] px-3 py-1 text-xs font-semibold cursor-pointer ${
             row.isActive
               ? "bg-success/15 text-success"
               : "bg-sale/10 text-sale"
@@ -196,7 +201,7 @@ export default function AdminCustomers() {
           type="button"
           onClick={() => handleOpenDetails(row)}
           aria-label={`View details for ${row.name}`}
-          className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-bone text-ink hover:bg-bg cursor-pointer"
+          className="flex h-11 w-11 min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-bone text-ink hover:bg-bg cursor-pointer"
         >
           <Eye className="h-4 w-4" />
         </button>
@@ -280,7 +285,7 @@ export default function AdminCustomers() {
                 type="button"
                 disabled={statusUpdating}
                 onClick={() => setConfirmCustomer(null)}
-                className="rounded-lg border border-bone px-4 py-2.5 text-sm font-semibold text-ink hover:bg-bg disabled:opacity-50"
+                className="min-h-[44px] cursor-pointer rounded-lg border border-bone px-4 py-2.5 text-sm font-semibold text-ink hover:bg-bg disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -289,7 +294,7 @@ export default function AdminCustomers() {
                 type="button"
                 disabled={statusUpdating}
                 onClick={handleConfirmStatusChange}
-                className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${
+                className={`min-h-[44px] cursor-pointer rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${
                   customerWillBeActive
                     ? "bg-success hover:opacity-90"
                     : "bg-sale hover:opacity-90"

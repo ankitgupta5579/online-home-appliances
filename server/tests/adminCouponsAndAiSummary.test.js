@@ -123,6 +123,47 @@ test("couponController updateCoupon preserves maxDiscount for percent coupons an
   assert.equal(updateCalls[0].$set.maxDiscount, null);
 });
 
+test("couponController updateCoupon allows editing an inactive expired coupon when expiry is unchanged", async (t) => {
+  const couponId = "65f1a2b3c4d5e6f7a8b9c0d1";
+  const pastExpiry = new Date("2025-01-15T23:59:59.999Z");
+
+  t.mock.method(Coupon, "findById", async () => ({
+    _id: couponId,
+    code: "WINTER2025",
+    description: "Old winter discount",
+    discountType: "flat",
+    value: 500,
+    minOrderAmount: 5000,
+    maxDiscount: null,
+    usageLimit: null,
+    usageCount: 0,
+    perUserLimit: 1,
+    expiresAt: pastExpiry,
+    isActive: false,
+  }));
+
+  t.mock.method(Coupon, "findByIdAndUpdate", async (_id, updateDoc) => ({
+    _id: couponId,
+    ...updateDoc.$set,
+  }));
+
+  const res = createMockRes();
+  await updateCoupon(
+    {
+      params: { id: couponId },
+      body: {
+        description: "Archived winter promo",
+        expiresAt: "2025-01-15",
+        isActive: false,
+      },
+    },
+    res
+  );
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.coupon.description, "Archived winter promo");
+});
+
 test("buildAnalyticsSummaryPrompt formats aggregated store metrics without PII", () => {
   const promptText = geminiService.buildAnalyticsSummaryPrompt(
     {

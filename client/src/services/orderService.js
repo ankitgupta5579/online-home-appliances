@@ -613,9 +613,27 @@ export async function downloadOrderInvoice(orderId, orderNumber) {
     throw new Error("Invoice download is only available with live backend.");
   }
 
-  const response = await api.get(`/orders/${orderId}/invoice`, {
-    responseType: "blob",
-  });
+  let response;
+  try {
+    response = await api.get(`/orders/${orderId}/invoice`, {
+      responseType: "blob",
+    });
+  } catch (error) {
+    if (error?.response?.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.message) {
+          throw new Error(parsed.message, { cause: error });
+        }
+      } catch (parseErr) {
+        if (parseErr instanceof Error && parseErr.cause === error) {
+          throw parseErr;
+        }
+      }
+    }
+    throw error;
+  }
 
   const safeNum = String(orderNumber || orderId || "order").replace(
     /[^a-zA-Z0-9_-]/g,

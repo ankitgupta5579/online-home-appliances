@@ -450,79 +450,114 @@ export default function AdminOrders() {
       </div>
 
       {/* FILTERS */}
-      <div className="grid gap-3 rounded-[12px] border border-bone bg-surface p-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+      <div className="space-y-3 rounded-[12px] border border-bone bg-surface p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
 
-          <input
-            type="search"
-            value={search}
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="Order #, customer..."
+              aria-label="Search orders"
+              className="h-11 w-full rounded-[8px] border border-bone bg-bg pl-9 pr-3 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none"
+            />
+          </div>
+
+          <select
+            value={statusFilter}
             onChange={(event) => {
-              setSearch(event.target.value);
+              setStatusFilter(event.target.value);
               setCurrentPage(1);
             }}
-            placeholder="Order #, customer..."
-            aria-label="Search orders"
-            className="h-11 w-full rounded-[8px] border border-bone bg-bg pl-9 pr-3 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none"
-          />
+            aria-label="Filter by order status"
+            className="h-11 w-full rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:outline-none"
+          >
+            <option value="all">All order statuses</option>
+
+            {ORDER_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {formatOrderStatus(status)}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={paymentFilter}
+            onChange={(event) => {
+              setPaymentFilter(event.target.value);
+              setCurrentPage(1);
+            }}
+            aria-label="Filter by payment status"
+            className="h-11 w-full rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:outline-none"
+          >
+            <option value="all">All payment statuses</option>
+            <option value="paid">Paid</option>
+            <option value="pending">Pending</option>
+            <option value="failed">Failed</option>
+            <option value="refunded">Refunded</option>
+          </select>
+
+          <label className="flex h-11 min-w-0 items-center gap-2 rounded-[8px] border border-bone bg-bg px-3 text-xs font-medium text-muted focus-within:border-primary">
+            <span className="shrink-0">From</span>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(event) => {
+                const nextFrom = event.target.value;
+                setDateFrom(nextFrom);
+                if (nextFrom && dateTo && dateTo < nextFrom) {
+                  setDateTo("");
+                }
+                setCurrentPage(1);
+              }}
+              aria-label="Filter from date"
+              className="h-full w-full min-w-0 bg-transparent text-sm text-ink focus:outline-none"
+            />
+          </label>
+
+          <label className="flex h-11 min-w-0 items-center gap-2 rounded-[8px] border border-bone bg-bg px-3 text-xs font-medium text-muted focus-within:border-primary">
+            <span className="shrink-0">To</span>
+            <input
+              type="date"
+              value={dateTo}
+              min={dateFrom || undefined}
+              onChange={(event) => {
+                setDateTo(event.target.value);
+                setCurrentPage(1);
+              }}
+              aria-label="Filter to date"
+              className="h-full w-full min-w-0 bg-transparent text-sm text-ink focus:outline-none"
+            />
+          </label>
         </div>
 
-        <select
-          value={statusFilter}
-          onChange={(event) => {
-            setStatusFilter(event.target.value);
-            setCurrentPage(1);
-          }}
-          aria-label="Filter by order status"
-          className="h-11 rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:outline-none"
-        >
-          <option value="all">All order statuses</option>
-
-          {ORDER_STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {formatOrderStatus(status)}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={paymentFilter}
-          onChange={(event) => {
-            setPaymentFilter(event.target.value);
-            setCurrentPage(1);
-          }}
-          aria-label="Filter by payment status"
-          className="h-11 rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:outline-none"
-        >
-          <option value="all">All payment statuses</option>
-          <option value="paid">Paid</option>
-          <option value="pending">Pending</option>
-          <option value="failed">Failed</option>
-          <option value="refunded">Refunded</option>
-        </select>
-
-        <input
-          type="date"
-          value={dateFrom}
-          onChange={(event) => {
-            setDateFrom(event.target.value);
-            setCurrentPage(1);
-          }}
-          aria-label="Filter from date"
-          className="h-11 rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:outline-none"
-        />
-
-        <input
-          type="date"
-          value={dateTo}
-          min={dateFrom || undefined}
-          onChange={(event) => {
-            setDateTo(event.target.value);
-            setCurrentPage(1);
-          }}
-          aria-label="Filter to date"
-          className="h-11 rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:outline-none"
-        />
+        {(search ||
+          statusFilter !== "all" ||
+          paymentFilter !== "all" ||
+          dateFrom ||
+          dateTo) && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("all");
+                setPaymentFilter("all");
+                setDateFrom("");
+                setDateTo("");
+                setCurrentPage(1);
+              }}
+              className="min-h-[36px] cursor-pointer text-xs font-semibold text-primary underline underline-offset-4 hover:text-accent-text"
+            >
+              Clear order filters
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ORDERS TABLE */}

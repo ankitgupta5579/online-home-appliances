@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -52,7 +52,7 @@ export default function ProductForm({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -73,17 +73,20 @@ export default function ProductForm({
   });
 
   // Ensure a valid category ID is selected once categories finish loading.
-  const currentCategory = watch("category");
+  const [watchedCategory, watchedPrice, watchedOriginalPrice] = useWatch({
+    control,
+    name: ["category", "price", "originalPrice"],
+  });
   useEffect(() => {
-    if (!currentCategory && categories.length > 0) {
+    if (!watchedCategory && categories.length > 0) {
       setValue("category", resolveCategoryId(defaultValues, categories), {
         shouldValidate: false,
       });
     }
-  }, [categories, currentCategory, defaultValues, setValue]);
+  }, [categories, watchedCategory, defaultValues, setValue]);
 
-  const priceVal = Number(watch("price") || 0);
-  const origVal = Number(watch("originalPrice") || 0);
+  const priceVal = Number(watchedPrice || 0);
+  const origVal = Number(watchedOriginalPrice || 0);
   const computedDiscount =
     origVal > priceVal && origVal > 0
       ? Math.round(((origVal - priceVal) / origVal) * 100)
@@ -267,7 +270,7 @@ export default function ProductForm({
             onChange={(e) => setImageUrlInput(e.target.value)}
             placeholder="Paste an image URL (https://...)"
             aria-label="Product image URL"
-            className="h-11 flex-1 rounded-[8px] border border-bone bg-bg px-3.5 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none"
+            className="h-11 w-full rounded-[8px] border border-bone bg-bg px-3.5 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none sm:flex-1"
           />
           <Button type="button" variant="secondary" onClick={handleAddImageUrl}>
             Add URL
@@ -345,7 +348,7 @@ export default function ProductForm({
                     prev.map((s, i) => (i === idx ? { ...s, key: e.target.value } : s))
                   )
                 }
-                className="h-11 flex-1 rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                className="h-11 w-full rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none sm:flex-1"
               />
               <input
                 type="text"
@@ -357,7 +360,7 @@ export default function ProductForm({
                     prev.map((s, i) => (i === idx ? { ...s, value: e.target.value } : s))
                   )
                 }
-                className="h-11 flex-1 rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none"
+                className="h-11 w-full rounded-[8px] border border-bone bg-bg px-3 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none sm:flex-1"
               />
               <button
                 type="button"

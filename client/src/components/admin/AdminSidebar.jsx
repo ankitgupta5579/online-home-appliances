@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { NavLink, Link } from "react-router-dom";
 import {
   BarChart3,
@@ -23,6 +24,19 @@ const ADMIN_NAV = [
 ];
 
 export default function AdminSidebar({ collapsed, mobileOpen, onCloseMobile }) {
+  useEffect(() => {
+    if (!mobileOpen) return;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onCloseMobile?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen, onCloseMobile]);
+
   const navContent = (isMobile = false) => (
     <div className="flex h-full flex-col bg-primary text-bone">
       <div className="flex h-16 items-center justify-between border-b border-primary-hover px-4">
@@ -108,6 +122,9 @@ export default function AdminSidebar({ collapsed, mobileOpen, onCloseMobile }) {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation menu"
           className="fixed inset-0 z-50 flex bg-primary/45 backdrop-blur-[2px] lg:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) onCloseMobile();

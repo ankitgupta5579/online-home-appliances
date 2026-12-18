@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Edit2, FolderTree, Images, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -34,11 +34,15 @@ export default function AdminProducts() {
   const [error, setError] = useState(null);
 
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
+  const requestSeqRef = useRef(0);
 
   const loadData = useCallback(async () => {
+    const requestSeq = requestSeqRef.current + 1;
+    requestSeqRef.current = requestSeq;
     setLoading(true);
     setError(null);
     try {
@@ -46,14 +50,20 @@ export default function AdminProducts() {
         getProducts({ page, limit: 20, includeInactive: true, search }),
         getCategories(),
       ]);
+      if (requestSeqRef.current !== requestSeq) return;
       setProducts(prodRes?.items || []);
       setTotalPages(Math.max(1, prodRes?.totalPages || 1));
       setTotalProducts(prodRes?.total ?? prodRes?.items?.length ?? 0);
       setCategories(catList || []);
     } catch (err) {
-      setError(err.message || "Could not load products.");
+      if (requestSeqRef.current !== requestSeq) return;
+      setError(
+        err.response?.data?.message || err.message || "Could not load products."
+      );
     } finally {
-      setLoading(false);
+      if (requestSeqRef.current === requestSeq) {
+        setLoading(false);
+      }
     }
   }, [page, search]);
 
@@ -63,7 +73,8 @@ export default function AdminProducts() {
   }, [loadData]);
 
   const handleDeleteProduct = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
     try {
       await deleteProduct(deleteTarget._id);
       toast.success("Product deleted");
@@ -77,6 +88,8 @@ export default function AdminProducts() {
       toast.error(
         err.response?.data?.message || err.message || "Could not delete product."
       );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -287,8 +300,11 @@ export default function AdminProducts() {
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
         onConfirm={handleDeleteProduct}
+        isLoading={deleting}
         title="Delete appliance"
         message={`Are you sure you want to remove "${deleteTarget?.name}" from the catalogue?`}
         confirmLabel="Delete product"

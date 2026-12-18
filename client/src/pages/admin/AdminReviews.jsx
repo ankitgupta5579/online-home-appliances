@@ -23,6 +23,8 @@ export default function AdminReviews() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
 
   // Load reviews when the page mounts
   useEffect(() => {
@@ -77,6 +79,8 @@ export default function AdminReviews() {
   };
 
   const handleStatus = async (id, status) => {
+    if (updatingId) return;
+    setUpdatingId(id);
     try {
       const updated = await updateReviewStatus(id, status);
 
@@ -91,11 +95,14 @@ export default function AdminReviews() {
       toast.error(
         err.response?.data?.message || err.message || "Could not update review."
       );
+    } finally {
+      setUpdatingId(null);
     }
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
 
     try {
       await deleteReview(deleteTarget._id);
@@ -110,6 +117,8 @@ export default function AdminReviews() {
       toast.error(
         err.response?.data?.message || err.message || "Could not delete review."
       );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -164,7 +173,7 @@ export default function AdminReviews() {
               key={rev._id}
               className="flex flex-col justify-between gap-4 rounded-[12px] border border-bone bg-surface p-5 sm:flex-row sm:items-start"
             >
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5 break-words">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <ProductRating
                     rating={rev.rating}
@@ -207,8 +216,9 @@ export default function AdminReviews() {
                   {rev.status !== "approved" && (
                     <button
                       type="button"
+                      disabled={updatingId === rev._id}
                       onClick={() => handleStatus(rev._id, "approved")}
-                      className="inline-flex h-11 min-h-[44px] items-center gap-1.5 rounded-[8px] border border-bone px-3 text-xs font-medium text-success hover:bg-success/10 cursor-pointer"
+                      className="inline-flex h-11 min-h-[44px] items-center gap-1.5 rounded-[8px] border border-bone px-3 text-xs font-medium text-success hover:bg-success/10 disabled:opacity-50 cursor-pointer"
                     >
                       <Check className="h-3.5 w-3.5" />
                       Approve
@@ -218,8 +228,9 @@ export default function AdminReviews() {
                   {rev.status !== "hidden" && (
                     <button
                       type="button"
+                      disabled={updatingId === rev._id}
                       onClick={() => handleStatus(rev._id, "hidden")}
-                      className="inline-flex h-11 min-h-[44px] items-center gap-1.5 rounded-[8px] border border-bone px-3 text-xs font-medium text-ink hover:bg-bg cursor-pointer"
+                      className="inline-flex h-11 min-h-[44px] items-center gap-1.5 rounded-[8px] border border-bone px-3 text-xs font-medium text-ink hover:bg-bg disabled:opacity-50 cursor-pointer"
                     >
                       <EyeOff className="h-3.5 w-3.5" />
                       Hide
@@ -242,8 +253,11 @@ export default function AdminReviews() {
 
       <ConfirmDialog
         isOpen={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => {
+          if (!deleting) setDeleteTarget(null);
+        }}
         onConfirm={handleDelete}
+        isLoading={deleting}
         title="Delete review"
         message={`Permanently delete review "${deleteTarget?.title}"?`}
         confirmLabel="Delete"

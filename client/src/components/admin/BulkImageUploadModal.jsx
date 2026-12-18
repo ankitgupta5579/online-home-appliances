@@ -55,7 +55,13 @@ export default function BulkImageUploadModal({
   }, []);
 
   const effectiveCategoryId =
-    categoryId === undefined ? categories[0]?._id || "" : categoryId;
+    targetType === "categories"
+      ? categoryId && categories.some((c) => c._id === categoryId)
+        ? categoryId
+        : categories[0]?._id || ""
+      : categoryId === undefined
+        ? categories[0]?._id || ""
+        : categoryId;
 
   const selectedCategory = useMemo(
     () => categories.find((c) => c._id === effectiveCategoryId) || null,
@@ -117,11 +123,16 @@ export default function BulkImageUploadModal({
 
     setQueuedFiles((prev) => {
       const combined = [...prev, ...validToAdd];
-      if (combined.length > MAX_FILES_PER_BATCH) {
-        toast.error(`Maximum ${MAX_FILES_PER_BATCH} images can be uploaded per batch.`);
-        const overflow = combined.slice(MAX_FILES_PER_BATCH);
+      const maxFiles = targetType === "categories" ? 1 : MAX_FILES_PER_BATCH;
+      if (combined.length > maxFiles) {
+        toast.error(
+          targetType === "categories"
+            ? "Category cover upload uses 1 image at a time."
+            : `Maximum ${MAX_FILES_PER_BATCH} images can be uploaded per batch.`
+        );
+        const overflow = combined.slice(maxFiles);
         overflow.forEach((item) => URL.revokeObjectURL(item.previewUrl));
-        return combined.slice(0, MAX_FILES_PER_BATCH);
+        return combined.slice(0, maxFiles);
       }
       return combined;
     });
@@ -222,7 +233,16 @@ export default function BulkImageUploadModal({
             <select
               id="bulk-target-type"
               value={targetType}
-              onChange={(e) => setTargetType(e.target.value)}
+              onChange={(e) => {
+                const nextType = e.target.value;
+                setTargetType(nextType);
+                if (nextType === "categories" && queuedFiles.length > 1) {
+                  setQueuedFiles((prev) => {
+                    prev.slice(1).forEach((item) => URL.revokeObjectURL(item.previewUrl));
+                    return prev.slice(0, 1);
+                  });
+                }
+              }}
               disabled={uploading}
               className="h-10 w-full rounded-[8px] border border-bone bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
             >
@@ -248,7 +268,9 @@ export default function BulkImageUploadModal({
               disabled={uploading}
               className="h-10 w-full rounded-[8px] border border-bone bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none"
             >
-              <option value="">General folder (unassigned)</option>
+              {targetType !== "categories" && (
+                <option value="">General folder (unassigned)</option>
+              )}
               {categories.map((cat) => (
                 <option key={cat._id} value={cat._id}>
                   {cat.name}
@@ -334,7 +356,7 @@ export default function BulkImageUploadModal({
         <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-bone bg-surface px-4 py-6 text-center transition-colors hover:border-primary">
           <input
             type="file"
-            multiple
+            multiple={targetType !== "categories"}
             accept="image/jpeg,image/png,image/webp"
             onChange={handleSelectFiles}
             disabled={uploading}
@@ -343,7 +365,9 @@ export default function BulkImageUploadModal({
           <Images className="h-6 w-6 text-primary" />
           <div>
             <p className="text-sm font-medium text-ink">
-              Select up to {MAX_FILES_PER_BATCH} appliance images
+              {targetType === "categories"
+                ? "Select 1 category cover image"
+                : `Select up to ${MAX_FILES_PER_BATCH} appliance images`}
             </p>
             <p className="mt-0.5 text-xs text-muted">
               JPG, PNG, or WEBP up to 5 MB per file

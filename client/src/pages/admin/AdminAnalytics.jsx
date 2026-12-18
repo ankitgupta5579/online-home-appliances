@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { getAdminAnalytics } from "../../services/orderService";
@@ -44,6 +44,7 @@ export default function AdminAnalytics() {
   const [aiSummaryRange, setAiSummaryRange] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState(null);
+  const aiRequestIdRef = useRef(0);
 
   const loadAnalytics = async (selectedRange = range) => {
     setLoading(true);
@@ -105,7 +106,9 @@ export default function AdminAnalytics() {
 
   const handleRangeChange = (nextRange) => {
     if (nextRange === range) return;
+    aiRequestIdRef.current += 1;
     setLoading(true);
+    setAiLoading(false);
     setAiSummary("");
     setAiSummaryRange(null);
     setAiError(null);
@@ -114,21 +117,28 @@ export default function AdminAnalytics() {
 
   const handleGenerateAiSummary = async () => {
     if (aiLoading || loading) return;
+    const requestId = aiRequestIdRef.current + 1;
+    aiRequestIdRef.current = requestId;
+    const requestedRange = range;
     setAiLoading(true);
     setAiError(null);
 
     try {
-      const response = await getAdminAnalyticsSummary(analytics, range);
+      const response = await getAdminAnalyticsSummary(analytics, requestedRange);
+      if (aiRequestIdRef.current !== requestId) return;
       setAiSummary(response?.summary || "");
-      setAiSummaryRange(range);
+      setAiSummaryRange(requestedRange);
     } catch (err) {
+      if (aiRequestIdRef.current !== requestId) return;
       setAiError(
         err.response?.data?.message ||
           err.message ||
           "Could not generate AI analytics summary right now."
       );
     } finally {
-      setAiLoading(false);
+      if (aiRequestIdRef.current === requestId) {
+        setAiLoading(false);
+      }
     }
   };
 
@@ -307,11 +317,14 @@ export default function AdminAnalytics() {
             )}
 
             {aiSummary && aiSummaryRange === range ? (
-              <div className="mt-4 rounded-[10px] border border-border bg-surface-alt p-4 text-sm leading-relaxed text-ink">
+              <div className="mt-4 overflow-x-auto break-words rounded-[10px] border border-border bg-surface-alt p-4 text-sm leading-relaxed text-ink">
                 <ReactMarkdown
                   components={{
                     ul: ({ children }) => (
                       <ul className="list-disc space-y-2 pl-5">{children}</ul>
+                    ),
+                    ol: ({ children }) => (
+                      <ol className="list-decimal space-y-2 pl-5">{children}</ol>
                     ),
                     li: ({ children }) => <li>{children}</li>,
                     p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,

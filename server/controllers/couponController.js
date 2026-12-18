@@ -480,8 +480,19 @@ const updateCoupon = async (req, res) => {
       expiresAt: updates.expiresAt ?? currentCoupon.expiresAt,
     };
 
+    const nextExpiresTime =
+      updates.expiresAt !== undefined
+        ? parseExpiryDate(updates.expiresAt)?.getTime() ?? NaN
+        : currentCoupon.expiresAt?.getTime();
+    const currentExpiresTime = currentCoupon.expiresAt?.getTime();
+    const expiryChanged =
+      updates.expiresAt !== undefined && nextExpiresTime !== currentExpiresTime;
+    const isActivating =
+      updates.isActive === true ||
+      (updates.isActive === undefined && Boolean(currentCoupon.isActive));
+
     const shouldRequireFutureExpiry =
-      updates.expiresAt !== undefined || updates.isActive === true;
+      expiryChanged || (updates.isActive === true && isActivating);
 
     const validationErrors = validateCouponFields(
       validationData,
