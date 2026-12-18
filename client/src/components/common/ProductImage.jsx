@@ -148,8 +148,13 @@ export default function ProductImage({
           ? "p-2"
           : "p-6";
 
-  const resolvedImgClass =
-    imgClassName || (isCover ? "object-cover" : "object-contain");
+  const hasObjectFit = Boolean(
+    imgClassName &&
+      /\bobject-(cover|contain|fill|none|scale-down)\b/.test(imgClassName)
+  );
+  const resolvedImgClass = `${
+    hasObjectFit ? "" : isCover ? "object-cover" : "object-contain"
+  } ${imgClassName || ""}`.trim();
 
   const handleLoad = (e) => {
     if (fitMode !== "auto" || !allowCors || !resolvedSrc) return;
