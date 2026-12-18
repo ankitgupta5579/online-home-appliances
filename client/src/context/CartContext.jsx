@@ -38,7 +38,8 @@ function readInitialCoupon() {
 }
 
 export function CartProvider({ children }) {
-  const { isAuthenticated, isInitializing } = useAuth();
+  const { user, isAuthenticated, isInitializing } = useAuth();
+  const userId = user?._id || user?.id || user?.email || null;
 
   const [items, setItems] = useState(readInitialCart);
   const [appliedCoupon, setAppliedCoupon] = useState(readInitialCoupon);
@@ -55,19 +56,24 @@ export function CartProvider({ children }) {
     setMiniCartOpen(false);
   }, []);
 
-  // Synchronize the cart when authentication changes.
+  // Synchronize the cart when authentication or signed-in account changes.
   useEffect(() => {
     if (isInitializing) return;
 
     let active = true;
 
     async function synchronizeCart() {
-      if (!isAuthenticated) {
+      if (!isAuthenticated || !userId) {
         setItems(readInitialCart());
         setAppliedCoupon(null);
         setCouponDiscount(0);
         return;
       }
+
+      // Reset prior account's in-memory cart before loading the active user's cart
+      setItems([]);
+      setAppliedCoupon(null);
+      setCouponDiscount(0);
 
       try {
         let remoteCart = await cartService.getCart();
@@ -114,7 +120,7 @@ export function CartProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, isInitializing]);
+  }, [userId, isAuthenticated, isInitializing]);
 
   // Save cart locally only for guest customers.
   useEffect(() => {
@@ -406,7 +412,7 @@ export function CartProvider({ children }) {
     }
   }, [isAuthenticated]);
 
-  // Apply a coupon.
+  // Apply a coupon (reconciling unsynced guest/local cart items if server cart is behind).
   const applyCoupon = useCallback(
     async (code) => {
       if (!isAuthenticated) {
@@ -417,7 +423,41 @@ export function CartProvider({ children }) {
         throw new Error("Add products to your cart first.");
       }
 
-      const res = await couponService.validateCoupon(code);
+      let res;
+      try {
+        res = await couponService.validateCoupon(code);
+      } catch (error) {
+        if (/cart is empty/i.test(error?.message || "")) {
+          const guestItems = readInitialCart();
+          const sourceItems = guestItems.length > 0 ? guestItems : items;
+          let syncedCart = await cartService.getCart();
+
+          if ((syncedCart.items || []).length === 0 && sourceItems.length > 0) {
+            for (const item of sourceItems) {
+              if (!item?._id) continue;
+              try {
+                syncedCart = await cartService.addToCart({
+                  _id: item._id,
+                  quantity: item.quantity || 1,
+                });
+              } catch {
+                // Ignore unavailable items during reconciliation
+              }
+            }
+            localStorage.removeItem(CART_STORAGE_KEY);
+          }
+
+          setItems(syncedCart.items || []);
+
+          if ((syncedCart.items || []).length === 0) {
+            throw error;
+          }
+
+          res = await couponService.validateCoupon(code);
+        } else {
+          throw error;
+        }
+      }
 
       if (!res.valid) {
         throw new Error(res.message || "Invalid coupon");
@@ -430,7 +470,7 @@ export function CartProvider({ children }) {
 
       return res;
     },
-    [subtotal, isAuthenticated]
+    [subtotal, isAuthenticated, items]
   );
 
   // Remove an applied coupon.

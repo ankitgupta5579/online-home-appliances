@@ -17,20 +17,23 @@ function readInitialWishlist() {
 }
 
 export function WishlistProvider({ children }) {
-  const { isAuthenticated, isInitializing } = useAuth();
+  const { user, isAuthenticated, isInitializing } = useAuth();
+  const userId = user?._id || user?.id || user?.email || null;
   const [items, setItems] = useState(readInitialWishlist);
 
-  // Sync wishlist with backend when user authenticates
+  // Sync wishlist with backend when user authenticates or switches accounts
   useEffect(() => {
     if (isInitializing || USE_MOCK) return;
 
     let active = true;
 
     async function synchronizeWishlist() {
-      if (!isAuthenticated) {
+      if (!isAuthenticated || !userId) {
         setItems(readInitialWishlist());
         return;
       }
+
+      setItems([]);
 
       try {
         let remoteProducts = await wishlistService.getWishlist();
@@ -66,7 +69,7 @@ export function WishlistProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, isInitializing]);
+  }, [userId, isAuthenticated, isInitializing]);
 
   // Persist wishlist locally for guest shoppers (or mock mode)
   useEffect(() => {
