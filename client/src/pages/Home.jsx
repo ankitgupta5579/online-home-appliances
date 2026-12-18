@@ -117,7 +117,13 @@ export default function Home() {
       const realReviews = await fetchRealStorefrontReviews(featuredData);
       setCustomerReviews(realReviews);
     } catch (err) {
-      setError(err.message || "Could not load storefront catalog.");
+      setError(
+        err?.message === "Network Error" || !err?.response
+          ? "Our store server is waking up. Please tap Try again in a few seconds."
+          : err.response?.data?.message ||
+              err.message ||
+              "Could not load storefront catalog."
+      );
     } finally {
       setLoading(false);
     }
@@ -138,7 +144,13 @@ export default function Home() {
       })
       .catch((err) => {
         if (!ignore) {
-          setError(err.message || "Could not load storefront catalog.");
+          setError(
+            err?.message === "Network Error" || !err?.response
+              ? "Our store server is waking up. Please tap Try again in a few seconds."
+              : err.response?.data?.message ||
+                  err.message ||
+                  "Could not load storefront catalog."
+          );
         }
       })
       .finally(() => {

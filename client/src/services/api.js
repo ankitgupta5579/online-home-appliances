@@ -82,9 +82,48 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+/**
+ * Determine whether an Axios error on a safe GET request is a transient cold-start
+ * or gateway failure (no response, timeout, or 502/503/504) eligible for auto-retry.
+ * @param {any} error
+ * @returns {boolean}
+ */
+export function shouldRetryColdStartGet(error) {
+  const config = error?.config;
+  if (!config || config._skipRetry || (config._retryCount || 0) >= 2) {
+    return false;
+  }
+
+  if (String(config.method || "get").toLowerCase() !== "get") {
+    return false;
+  }
+
+  if (String(config.url || "").includes("/health")) {
+    return false;
+  }
+
+  if (error?.code === "ERR_CANCELED" || config.signal?.aborted) {
+    return false;
+  }
+
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return false;
+  }
+
+  const status = error?.response?.status;
+  return !error?.response || status === 502 || status === 503 || status === 504;
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    if (shouldRetryColdStartGet(error)) {
+      const retryCount = (error.config._retryCount || 0) + 1;
+      error.config._retryCount = retryCount;
+      await new Promise((resolve) => setTimeout(resolve, 2500 * retryCount));
+      return api.request(error.config);
+    }
+
     const reqUrl = String(error.config?.url || "");
     const reqMethod = String(error.config?.method || "get").toLowerCase();
     const skipHandler =

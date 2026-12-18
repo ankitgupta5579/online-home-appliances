@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { USE_MOCK, mockRequest, resolveMockMode } from "../api.js";
+import {
+  USE_MOCK,
+  mockRequest,
+  resolveMockMode,
+  shouldRetryColdStartGet,
+} from "../api.js";
 
 test("Development + VITE_USE_MOCK=true enables mock mode", () => {
   assert.equal(
@@ -78,5 +83,50 @@ test("Undefined env defaults USE_MOCK to false and blocks mockRequest", async ()
   await assert.rejects(
     () => mockRequest(() => ({ paymentStatus: "paid" })),
     /Mock mode is disabled/
+  );
+});
+
+test("shouldRetryColdStartGet retries transient GET network/502 errors up to 2 times only", () => {
+  assert.equal(
+    shouldRetryColdStartGet({
+      config: { method: "get", url: "/products" },
+      message: "Network Error",
+    }),
+    true
+  );
+  assert.equal(
+    shouldRetryColdStartGet({
+      config: { method: "get", url: "/categories", _retryCount: 1 },
+      response: { status: 503 },
+    }),
+    true
+  );
+  assert.equal(
+    shouldRetryColdStartGet({
+      config: { method: "get", url: "/categories", _retryCount: 2 },
+      response: { status: 503 },
+    }),
+    false
+  );
+  assert.equal(
+    shouldRetryColdStartGet({
+      config: { method: "post", url: "/orders" },
+      message: "Network Error",
+    }),
+    false
+  );
+  assert.equal(
+    shouldRetryColdStartGet({
+      config: { method: "get", url: "/users/profile" },
+      response: { status: 401 },
+    }),
+    false
+  );
+  assert.equal(
+    shouldRetryColdStartGet({
+      config: { method: "get", url: "/health" },
+      message: "Network Error",
+    }),
+    false
   );
 });
