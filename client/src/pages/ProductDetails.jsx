@@ -312,7 +312,7 @@ export default function ProductDetails() {
 
         {/* Right Column: Sticky Buy Box */}
         <div className="min-w-0 lg:sticky lg:top-28 lg:col-span-6">
-          <div className="space-y-3 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)] sm:p-6">
+          <div className="space-y-3 rounded-[16px] border border-border bg-white p-5 shadow-[0_6px_24px_rgba(16,32,45,0.06)]">
             {/* 1. Brand & Stock */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[14px] font-medium text-accent-text">
@@ -338,7 +338,7 @@ export default function ProductDetails() {
             </div>
 
             {/* 2. Title */}
-            <h1 className="font-serif text-[clamp(1.875rem,3.2vw,2.625rem)] font-semibold leading-[1.12] text-primary">
+            <h1 className="font-serif text-[clamp(1.625rem,2.5vw,2.125rem)] font-semibold leading-[1.12] text-primary">
               {product.name}
             </h1>
 
@@ -397,7 +397,7 @@ export default function ProductDetails() {
                 <p className="text-[15px] font-medium text-ink">
                   Key specifications
                 </p>
-                <ul className="mt-2.5 space-y-1.5 text-[15px] text-muted">
+                <ul className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-[14px] text-muted sm:grid-cols-2">
                   {keySpecs.map(([specKey, specVal]) => (
                     <li key={specKey} className="flex items-start gap-2.5">
                       <span
