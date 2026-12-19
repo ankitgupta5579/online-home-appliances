@@ -2,7 +2,11 @@
 const express = require("express");
 const router = express.Router();
 
-const { protect, authorizeRoles } = require("../middleware/authMiddleware");
+const {
+  protect,
+  optionalProtect,
+  authorizeRoles,
+} = require("../middleware/authMiddleware");
 const { createRateLimiter } = require("../middleware/rateLimitMiddleware");
 
 const {
@@ -20,9 +24,10 @@ const couponValidateLimiter = createRateLimiter({
   message: "Too many coupon attempts. Please wait a moment and try again."
 });
 
+router.get("/available", optionalProtect, getAvailableCoupons);
+
 router.use(protect);
 
-router.get("/available", getAvailableCoupons);
 router.post("/validate", couponValidateLimiter, validateCoupon);
 
 router.get("/", authorizeRoles("admin"), getCoupons);

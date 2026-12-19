@@ -181,6 +181,42 @@ const validateCoupon = async (req, res) => {
   }
 };
 
+const formatAvailableCoupon = (coupon, cartSubtotal, alreadyUsed = false) => {
+  const minOrderAmount = Number(coupon.minOrderAmount || 0);
+  const amountNeeded = Math.max(0, minOrderAmount - cartSubtotal);
+  const isEligible = !alreadyUsed && cartSubtotal > 0 && cartSubtotal >= minOrderAmount;
+
+  let estimatedSavings =
+    coupon.discountType === "percent"
+      ? (cartSubtotal * Number(coupon.value || 0)) / 100
+      : Number(coupon.value || 0);
+  if (
+    coupon.discountType === "percent" &&
+    coupon.maxDiscount !== null &&
+    coupon.maxDiscount !== undefined
+  ) {
+    estimatedSavings = Math.min(estimatedSavings, Number(coupon.maxDiscount));
+  }
+  if (cartSubtotal > 0) {
+    estimatedSavings = Math.min(Math.round(estimatedSavings * 100) / 100, cartSubtotal);
+  }
+
+  return {
+    _id: coupon._id,
+    code: coupon.code,
+    description: coupon.description,
+    discountType: coupon.discountType,
+    value: coupon.value,
+    minOrderAmount,
+    maxDiscount: coupon.maxDiscount ?? null,
+    expiresAt: coupon.expiresAt,
+    isEligible,
+    alreadyUsed,
+    amountNeeded,
+    estimatedSavings: Math.round(estimatedSavings * 100) / 100,
+  };
+};
+
 // CUSTOMER: LIST ACTIVE ELIGIBLE COUPONS FOR CART / CHECKOUT SUGGESTIONS
 const getAvailableCoupons = async (req, res) => {
   try {
@@ -243,49 +279,24 @@ const getAvailableCoupons = async (req, res) => {
       }
     }
 
-    const suggestions = activeCandidates
-      .filter((coupon) => {
-        const usedByUser = redemptionCounts.get(String(coupon._id)) || 0;
-        return usedByUser < Number(coupon.perUserLimit || 1);
-      })
-      .map((coupon) => {
-        const minOrderAmount = Number(coupon.minOrderAmount || 0);
-        const amountNeeded = Math.max(0, minOrderAmount - cartSubtotal);
-        const isEligible = cartSubtotal > 0 && cartSubtotal >= minOrderAmount;
+    const suggestions = [];
+    const usedCoupons = [];
 
-        let estimatedSavings =
-          coupon.discountType === "percent"
-            ? (cartSubtotal * Number(coupon.value || 0)) / 100
-            : Number(coupon.value || 0);
-        if (
-          coupon.discountType === "percent" &&
-          coupon.maxDiscount !== null &&
-          coupon.maxDiscount !== undefined
-        ) {
-          estimatedSavings = Math.min(estimatedSavings, Number(coupon.maxDiscount));
-        }
-        if (cartSubtotal > 0) {
-          estimatedSavings = Math.min(Math.round(estimatedSavings * 100) / 100, cartSubtotal);
-        }
+    for (const coupon of activeCandidates) {
+      const usedByUser = redemptionCounts.get(String(coupon._id)) || 0;
+      const limitReached = usedByUser >= Number(coupon.perUserLimit || 1);
 
-        return {
-          _id: coupon._id,
-          code: coupon.code,
-          description: coupon.description,
-          discountType: coupon.discountType,
-          value: coupon.value,
-          minOrderAmount,
-          maxDiscount: coupon.maxDiscount ?? null,
-          expiresAt: coupon.expiresAt,
-          isEligible,
-          amountNeeded,
-          estimatedSavings: Math.round(estimatedSavings * 100) / 100,
-        };
-      });
+      if (limitReached) {
+        usedCoupons.push(formatAvailableCoupon(coupon, cartSubtotal, true));
+      } else {
+        suggestions.push(formatAvailableCoupon(coupon, cartSubtotal, false));
+      }
+    }
 
     return res.status(200).json({
       totalCoupons: suggestions.length,
       coupons: suggestions,
+      usedCoupons,
     });
   } catch (error) {
     console.error("Get Available Coupons Error:", error);

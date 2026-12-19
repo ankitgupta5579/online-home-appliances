@@ -112,15 +112,22 @@ test("getAdminAnalyticsSummary sends aggregated analytics payload and range", as
   assert.ok(result.summary.includes("₹1,25,000"));
 });
 
-test("getAvailableCoupons fetches /coupons/available and safely falls back on error", async (t) => {
+test("getAvailableCoupons fetches /coupons/available, merges usedCoupons, and safely falls back on error", async (t) => {
   t.mock.method(api, "get", async (url) => {
     assert.equal(url, "/coupons/available");
-    return { data: { coupons: [{ code: "WELCOME2000", value: 2000 }] } };
+    return {
+      data: {
+        coupons: [{ code: "WELCOME2000", value: 2000 }],
+        usedCoupons: [{ code: "USED1000", value: 1000 }],
+      },
+    };
   });
 
   const coupons = await getAvailableCoupons();
-  assert.equal(coupons.length, 1);
+  assert.equal(coupons.length, 2);
   assert.equal(coupons[0].code, "WELCOME2000");
+  assert.equal(coupons[1].code, "USED1000");
+  assert.equal(coupons[1].alreadyUsed, true);
 
   t.mock.restoreAll();
   t.mock.method(api, "get", async () => {

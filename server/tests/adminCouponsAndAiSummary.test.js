@@ -385,5 +385,10 @@ test("getAvailableCoupons filters out exhausted coupons and marks subtotal eligi
   assert.equal(res.body.totalCoupons, 1);
   assert.equal(res.body.coupons[0].code, "WELCOME2000");
   assert.equal(res.body.coupons[0].isEligible, true);
+  assert.equal(res.body.coupons[0].alreadyUsed, false);
   assert.equal(res.body.coupons[0].estimatedSavings, 2000);
+  assert.equal(res.body.usedCoupons.length, 1);
+  assert.equal(res.body.usedCoupons[0].code, "USEDONCE");
+  assert.equal(res.body.usedCoupons[0].alreadyUsed, true);
+  assert.equal(res.body.usedCoupons[0].isEligible, false);
 });
