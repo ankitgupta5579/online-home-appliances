@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { searchProducts } from "../services/productService";
 import { getStorefrontErrorMessage } from "../services/api";
 import { usePageTitle } from "../utils/usePageTitle";
+import { useWakeUpRetry } from "../hooks/useWakeUpRetry";
 import ProductGrid from "../components/products/ProductGrid";
 import { ProductGridSkeleton } from "../components/common/Loader";
 import EmptyState from "../components/common/EmptyState";
@@ -31,6 +32,8 @@ export default function SearchResults() {
       setLoading(false);
     }
   }, [query]);
+
+  useWakeUpRetry(error, runSearch);
 
   useEffect(() => {
     let ignore = false;

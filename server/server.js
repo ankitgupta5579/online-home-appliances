@@ -8,7 +8,10 @@ const multer = require("multer");
 const zlib = require("zlib");
 const connectDB = require("./config/db");
 const { verifyCsrf } = require("./middleware/csrfMiddleware");
-const { startOrderCleanupScheduler } = require("./services/orderCleanupService");
+const {
+    startOrderCleanupScheduler,
+    maybeRunOrderCleanup,
+} = require("./services/orderCleanupService");
 
 // Import routes only after loading environment variables
 const authRoutes = require("./routes/authRoutes");
@@ -62,8 +65,40 @@ app.use(
     })
 );
 
-// Webhook route MUST come before express.json()
-app.use("/api/webhooks", webhookRoutes);
+let dbReadyPromise = null;
+
+// Lazily ensure MongoDB is connected on cold starts (both Render boot & Vercel serverless).
+const ensureDatabaseReady = async (req, res, next) => {
+    if (mongoose.connection.readyState === 1) {
+        return next();
+    }
+
+    if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
+        return res.status(500).json({
+            message: "Server configuration incomplete."
+        });
+    }
+
+    try {
+        if (!dbReadyPromise) {
+            dbReadyPromise = connectWithRetry().catch((error) => {
+                dbReadyPromise = null;
+                throw error;
+            });
+        }
+
+        await dbReadyPromise;
+        return next();
+    } catch (error) {
+        console.error("Database connection unavailable:", error.message);
+        return res.status(503).json({
+            message: "Database connection unavailable. Please try again shortly."
+        });
+    }
+};
+
+// Webhook route MUST come before express.json() so raw payload signature stays intact
+app.use("/api/webhooks", ensureDatabaseReady, webhookRoutes);
 
 // Parse cookies & JSON for other API routes with safe size limit
 app.use(cookieParser());
@@ -110,38 +145,13 @@ app.get("/api/health", (req, res) => {
     return res.status(200).json({
         ok: true,
         dbReady: mongoose.connection.readyState === 1,
+        runtime: process.env.VERCEL ? "vercel" : "node",
         uptime: Math.round(process.uptime())
     });
 });
 
-let dbReadyPromise = null;
-let dbConnectionFailed = false;
-
-// Ensure database finishes connecting before handling /api routes if server bound early
-app.use("/api", async (req, res, next) => {
-    if (mongoose.connection.readyState === 1) {
-        return next();
-    }
-
-    if (dbReadyPromise) {
-        try {
-            await dbReadyPromise;
-            if (mongoose.connection.readyState === 1) {
-                return next();
-            }
-        } catch {
-            // handled below
-        }
-    }
-
-    if (dbConnectionFailed) {
-        return res.status(503).json({
-            message: "Database connection unavailable. Please try again shortly."
-        });
-    }
-
-    return next();
-});
+// Ensure database is ready for remaining /api routes (and run throttled serverless cleanup)
+app.use("/api", ensureDatabaseReady);
 
 // Double-submit CSRF protection for cookie-authenticated API mutations
 app.use("/api", verifyCsrf);
@@ -155,8 +165,18 @@ app.use("/api/uploads", uploadRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/addresses", addressRoutes);
-app.use("/api/orders", orderRoutes);
-app.use("/api/payments", paymentRoutes);
+app.use("/api/orders", (req, res, next) => {
+    if (process.env.VERCEL) {
+        maybeRunOrderCleanup();
+    }
+    return next();
+}, orderRoutes);
+app.use("/api/payments", (req, res, next) => {
+    if (process.env.VERCEL) {
+        maybeRunOrderCleanup();
+    }
+    return next();
+}, paymentRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/coupons", couponRoutes);
 app.use("/api/newsletter", newsletterRoutes);
@@ -243,11 +263,10 @@ const startServer = async () => {
 
         dbReadyPromise = connectWithRetry()
             .then(() => {
-                dbConnectionFailed = false;
                 startOrderCleanupScheduler();
             })
             .catch((error) => {
-                dbConnectionFailed = true;
+                dbReadyPromise = null;
                 console.error("Application startup database error:", error.message);
                 process.exit(1);
             });
@@ -258,4 +277,9 @@ const startServer = async () => {
     }
 };
 
-startServer();
+// Only start HTTP listener when executed directly (not when imported by Vercel Serverless or tests)
+if (require.main === module && !process.env.VERCEL) {
+    startServer();
+}
+
+module.exports = app;

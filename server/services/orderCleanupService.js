@@ -120,7 +120,24 @@ const startOrderCleanupScheduler = () => {
   return intervalTimer;
 };
 
+let lastLazyCleanupAt = 0;
+
+/**
+ * Throttled cleanup trigger safe for serverless environments (no background timer required).
+ */
+const maybeRunOrderCleanup = (minIntervalMs = 5 * 60 * 1000) => {
+  const now = Date.now();
+  if (now - lastLazyCleanupAt < minIntervalMs) {
+    return;
+  }
+  lastLazyCleanupAt = now;
+  releaseExpiredPendingOrders().catch((err) =>
+    console.error("Lazy expired order sweep failed:", err.message)
+  );
+};
+
 module.exports = {
   releaseExpiredPendingOrders,
   startOrderCleanupScheduler,
+  maybeRunOrderCleanup,
 };

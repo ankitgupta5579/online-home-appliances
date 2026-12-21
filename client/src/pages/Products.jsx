@@ -4,6 +4,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { getProducts } from "../services/productService";
 import { getStorefrontErrorMessage } from "../services/api";
 import { usePageTitle } from "../utils/usePageTitle";
+import { useWakeUpRetry } from "../hooks/useWakeUpRetry";
 import ProductGrid from "../components/products/ProductGrid";
 import ProductFilters from "../components/products/ProductFilters";
 import Pagination from "../components/common/Pagination";
@@ -69,6 +70,8 @@ export default function Products() {
       setLoading(false);
     }
   }, [category, brand, minPrice, maxPrice, minRating, sort, search, page]);
+
+  useWakeUpRetry(error, fetchCatalogue);
 
   useEffect(() => {
     let ignore = false;

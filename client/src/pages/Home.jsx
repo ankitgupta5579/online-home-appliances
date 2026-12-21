@@ -20,6 +20,7 @@ import { getCategories, getFeaturedProducts } from "../services/productService";
 import { getProductReviews } from "../services/reviewService";
 import { subscribeNewsletter } from "../services/newsletterService";
 import { usePageTitle } from "../utils/usePageTitle";
+import { useWakeUpRetry } from "../hooks/useWakeUpRetry";
 import { formatDate } from "../utils/formatDate";
 import ProductGrid from "../components/products/ProductGrid";
 import ProductCard from "../components/products/ProductCard";
@@ -124,6 +125,8 @@ export default function Home() {
       setLoading(false);
     }
   };
+
+  useWakeUpRetry(error, loadHome);
 
   useEffect(() => {
     let ignore = false;

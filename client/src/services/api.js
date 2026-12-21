@@ -122,6 +122,34 @@ export function shouldRetryColdStartGet(error) {
   return !error?.response || status === 502 || status === 503 || status === 504;
 }
 
+export const WAKE_UP_ERROR_MESSAGE =
+  "Unable to reach the store server right now (it may be waking up or temporarily unavailable). Please tap Try again in a few seconds.";
+
+export function isConnectivityError(error) {
+  return Boolean(
+    !error?.response ||
+      error?.code === "ECONNABORTED" ||
+      error?.message === "Network Error" ||
+      /timeout/i.test(String(error?.message || ""))
+  );
+}
+
+/**
+ * Check whether the backend health endpoint is reachable without auto-retry.
+ * @returns {Promise<boolean>}
+ */
+export async function probeBackendHealth() {
+  try {
+    const res = await api.get("/health", {
+      timeout: 12000,
+      _skipRetry: true,
+    });
+    return Boolean(res?.data?.ok);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Convert Axios / backend failures into clear customer-facing messages.
  * @param {any} error
@@ -129,14 +157,8 @@ export function shouldRetryColdStartGet(error) {
  * @returns {string}
  */
 export function getStorefrontErrorMessage(error, fallbackMessage = "Something went wrong.") {
-  const isConnectivityFailure =
-    !error?.response ||
-    error?.code === "ECONNABORTED" ||
-    error?.message === "Network Error" ||
-    /timeout/i.test(String(error?.message || ""));
-
-  if (isConnectivityFailure) {
-    return "Unable to reach the store server right now (it may be waking up or temporarily unavailable). Please tap Try again in a few seconds.";
+  if (isConnectivityError(error)) {
+    return WAKE_UP_ERROR_MESSAGE;
   }
 
   return error.response?.data?.message || error.message || fallbackMessage;
