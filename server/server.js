@@ -9,6 +9,7 @@ const zlib = require("zlib");
 const connectDB = require("./config/db");
 const { verifyCsrf } = require("./middleware/csrfMiddleware");
 const { startOrderCleanupScheduler } = require("./services/orderCleanupService");
+const { startKeepAlive } = require("./services/keepAliveService");
 
 // Import routes only after loading environment variables
 const authRoutes = require("./routes/authRoutes");
@@ -239,6 +240,13 @@ const startServer = async () => {
         // Bind HTTP port immediately so Render health checks respond without blocking on Atlas
         app.listen(PORT, "0.0.0.0", () => {
             console.log(`Server running on port ${PORT}`);
+
+            const keepAliveBootTimer = setTimeout(() => {
+                startKeepAlive().catch((err) =>
+                    console.warn("Keep-alive startup error:", err.message)
+                );
+            }, 10 * 1000);
+            keepAliveBootTimer.unref();
         });
 
         dbReadyPromise = connectWithRetry()
