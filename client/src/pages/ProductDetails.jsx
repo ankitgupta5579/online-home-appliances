@@ -30,7 +30,6 @@ import { indianPinRegex, reviewSchema } from "../utils/validators";
 import { SHOW_EMI } from "../config/storefront";
 
 import { usePageTitle } from "../utils/usePageTitle";
-import { useWakeUpRetry } from "../hooks/useWakeUpRetry";
 import { useCart } from "../hooks/useCart";
 import { useWishlist } from "../hooks/useWishlist";
 import { useAuth } from "../hooks/useAuth";
@@ -140,8 +139,6 @@ export default function ProductDetails() {
       setLoading(false);
     }
   }, [id, isAuthenticated]);
-
-  useWakeUpRetry(error, loadDetails);
 
   useEffect(() => {
     loadDetails();
