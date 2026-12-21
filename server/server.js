@@ -3,6 +3,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
+const mongoose = require("mongoose");
 const multer = require("multer");
 const zlib = require("zlib");
 const connectDB = require("./config/db");
@@ -108,8 +109,38 @@ app.use((req, res, next) => {
 app.get("/api/health", (req, res) => {
     return res.status(200).json({
         ok: true,
+        dbReady: mongoose.connection.readyState === 1,
         uptime: Math.round(process.uptime())
     });
+});
+
+let dbReadyPromise = null;
+let dbConnectionFailed = false;
+
+// Ensure database finishes connecting before handling /api routes if server bound early
+app.use("/api", async (req, res, next) => {
+    if (mongoose.connection.readyState === 1) {
+        return next();
+    }
+
+    if (dbReadyPromise) {
+        try {
+            await dbReadyPromise;
+            if (mongoose.connection.readyState === 1) {
+                return next();
+            }
+        } catch {
+            // handled below
+        }
+    }
+
+    if (dbConnectionFailed) {
+        return res.status(503).json({
+            message: "Database connection unavailable. Please try again shortly."
+        });
+    }
+
+    return next();
 });
 
 // Double-submit CSRF protection for cookie-authenticated API mutations
@@ -203,14 +234,23 @@ const startServer = async () => {
             throw new Error("Missing required environment variables (MONGO_URI or JWT_SECRET)");
         }
 
-        await connectWithRetry();
-        startOrderCleanupScheduler();
-
         const PORT = process.env.PORT || 5000;
 
+        // Bind HTTP port immediately so Render health checks respond without blocking on Atlas
         app.listen(PORT, "0.0.0.0", () => {
             console.log(`Server running on port ${PORT}`);
         });
+
+        dbReadyPromise = connectWithRetry()
+            .then(() => {
+                dbConnectionFailed = false;
+                startOrderCleanupScheduler();
+            })
+            .catch((error) => {
+                dbConnectionFailed = true;
+                console.error("Application startup database error:", error.message);
+                process.exit(1);
+            });
 
     } catch (error) {
         console.error("Application startup failed:", error.message);

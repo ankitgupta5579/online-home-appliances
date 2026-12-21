@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
 import { searchProducts } from "../services/productService";
+import { getStorefrontErrorMessage } from "../services/api";
 import { usePageTitle } from "../utils/usePageTitle";
 import ProductGrid from "../components/products/ProductGrid";
 import { ProductGridSkeleton } from "../components/common/Loader";
@@ -25,9 +26,7 @@ export default function SearchResults() {
       const res = await searchProducts(query);
       setResults(res.items || []);
     } catch (err) {
-      setError(
-        err.response?.data?.message || err.message || "Could not complete search."
-      );
+      setError(getStorefrontErrorMessage(err, "Could not complete search."));
     } finally {
       setLoading(false);
     }
@@ -43,9 +42,7 @@ export default function SearchResults() {
       })
       .catch((err) => {
         if (!ignore) {
-          setError(
-            err.response?.data?.message || err.message || "Could not complete search."
-          );
+          setError(getStorefrontErrorMessage(err, "Could not complete search."));
         }
       })
       .finally(() => {

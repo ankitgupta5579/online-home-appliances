@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { getStorefrontErrorMessage } from "../services/api";
 import { getProductById } from "../services/productService";
 import {
   createReview,
@@ -131,9 +132,7 @@ export default function ProductDetails() {
       }
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Could not load appliance details."
+        getStorefrontErrorMessage(err, "Could not load appliance details.")
       );
       setEligibilityLoading(false);
     } finally {

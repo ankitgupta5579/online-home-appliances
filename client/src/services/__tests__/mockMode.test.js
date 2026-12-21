@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   USE_MOCK,
+  getStorefrontErrorMessage,
   mockRequest,
   resolveMockMode,
   shouldRetryColdStartGet,
@@ -128,5 +129,34 @@ test("shouldRetryColdStartGet retries transient GET network/502 errors up to 2 t
       message: "Network Error",
     }),
     false
+  );
+  assert.equal(
+    shouldRetryColdStartGet({
+      config: { method: "get", url: "/products", _retryCount: 1 },
+      code: "ECONNABORTED",
+      message: "timeout of 35000ms exceeded",
+    }),
+    false
+  );
+});
+
+test("getStorefrontErrorMessage replaces raw network/timeout text with wake-up guidance", () => {
+  assert.match(
+    getStorefrontErrorMessage({ message: "Network Error" }, "Fallback"),
+    /waking up or temporarily unavailable/i
+  );
+  assert.match(
+    getStorefrontErrorMessage(
+      { code: "ECONNABORTED", message: "timeout of 35000ms exceeded" },
+      "Fallback"
+    ),
+    /waking up or temporarily unavailable/i
+  );
+  assert.equal(
+    getStorefrontErrorMessage(
+      { response: { data: { message: "Product not found." } } },
+      "Fallback"
+    ),
+    "Product not found."
   );
 });

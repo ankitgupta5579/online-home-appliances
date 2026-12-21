@@ -39,7 +39,7 @@ const api = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 60000,
+  timeout: 35000,
 });
 
 let unauthorizedHandler = null;
@@ -90,7 +90,15 @@ api.interceptors.request.use((config) => {
  */
 export function shouldRetryColdStartGet(error) {
   const config = error?.config;
-  if (!config || config._skipRetry || (config._retryCount || 0) >= 2) {
+  if (!config || config._skipRetry) {
+    return false;
+  }
+
+  const retryCount = config._retryCount || 0;
+  const isTimeout =
+    error?.code === "ECONNABORTED" || /timeout/i.test(String(error?.message || ""));
+  const maxRetries = isTimeout ? 1 : 2;
+  if (retryCount >= maxRetries) {
     return false;
   }
 
@@ -112,6 +120,26 @@ export function shouldRetryColdStartGet(error) {
 
   const status = error?.response?.status;
   return !error?.response || status === 502 || status === 503 || status === 504;
+}
+
+/**
+ * Convert Axios / backend failures into clear customer-facing messages.
+ * @param {any} error
+ * @param {string} fallbackMessage
+ * @returns {string}
+ */
+export function getStorefrontErrorMessage(error, fallbackMessage = "Something went wrong.") {
+  const isConnectivityFailure =
+    !error?.response ||
+    error?.code === "ECONNABORTED" ||
+    error?.message === "Network Error" ||
+    /timeout/i.test(String(error?.message || ""));
+
+  if (isConnectivityFailure) {
+    return "Unable to reach the store server right now (it may be waking up or temporarily unavailable). Please tap Try again in a few seconds.";
+  }
+
+  return error.response?.data?.message || error.message || fallbackMessage;
 }
 
 api.interceptors.response.use(

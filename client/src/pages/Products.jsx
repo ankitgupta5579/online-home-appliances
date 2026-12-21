@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SlidersHorizontal } from "lucide-react";
 import { getProducts } from "../services/productService";
+import { getStorefrontErrorMessage } from "../services/api";
 import { usePageTitle } from "../utils/usePageTitle";
 import ProductGrid from "../components/products/ProductGrid";
 import ProductFilters from "../components/products/ProductFilters";
@@ -63,11 +64,7 @@ export default function Products() {
       });
       setData(res);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          "Could not load appliances."
-      );
+      setError(getStorefrontErrorMessage(err, "Could not load appliances."));
     } finally {
       setLoading(false);
     }
@@ -93,11 +90,7 @@ export default function Products() {
       })
       .catch((err) => {
         if (!ignore) {
-          setError(
-            err.response?.data?.message ||
-              err.message ||
-              "Could not load appliances."
-          );
+          setError(getStorefrontErrorMessage(err, "Could not load appliances."));
         }
       })
       .finally(() => {

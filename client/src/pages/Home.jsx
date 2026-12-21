@@ -15,7 +15,7 @@ import "swiper/css/navigation";
 import "swiper/css/pagination";
 import { toast } from "sonner";
 import { brand } from "../config/brand";
-import { USE_MOCK } from "../services/api";
+import { USE_MOCK, getStorefrontErrorMessage } from "../services/api";
 import { getCategories, getFeaturedProducts } from "../services/productService";
 import { getProductReviews } from "../services/reviewService";
 import { subscribeNewsletter } from "../services/newsletterService";
@@ -118,11 +118,7 @@ export default function Home() {
       setCustomerReviews(realReviews);
     } catch (err) {
       setError(
-        err?.message === "Network Error" || !err?.response
-          ? "Our store server is waking up. Please tap Try again in a few seconds."
-          : err.response?.data?.message ||
-              err.message ||
-              "Could not load storefront catalog."
+        getStorefrontErrorMessage(err, "Could not load storefront catalog.")
       );
     } finally {
       setLoading(false);
@@ -145,11 +141,7 @@ export default function Home() {
       .catch((err) => {
         if (!ignore) {
           setError(
-            err?.message === "Network Error" || !err?.response
-              ? "Our store server is waking up. Please tap Try again in a few seconds."
-              : err.response?.data?.message ||
-                  err.message ||
-                  "Could not load storefront catalog."
+            getStorefrontErrorMessage(err, "Could not load storefront catalog.")
           );
         }
       })
