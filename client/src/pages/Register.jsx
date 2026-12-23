@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
-import { registerSchema } from "../utils/validators";
+import { normalizeIndianPhone, registerSchema } from "../utils/validators";
 import { useAuth } from "../hooks/useAuth";
 import {
   formatAuthErrorMessage,
@@ -37,6 +37,7 @@ export default function Register() {
   }, []);
 
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
@@ -139,19 +140,27 @@ export default function Register() {
             {...register("email")}
           />
 
-          <Input
-            label="Mobile number (10 digits)"
-            type="tel"
-            inputMode="numeric"
-            maxLength={10}
-            autoComplete="tel"
-            placeholder="9820145101"
-            error={errors.phone?.message}
-            {...register("phone", {
-              onChange: (event) => {
-                event.target.value = event.target.value.replace(/\D/g, "").slice(0, 10);
-              },
-            })}
+          <Controller
+            name="phone"
+            control={control}
+            render={({ field }) => (
+              <Input
+                label="Mobile number (10 digits)"
+                type="tel"
+                inputMode="numeric"
+                maxLength={20}
+                autoComplete="tel-national"
+                placeholder="9820145101"
+                error={errors.phone?.message}
+                name={field.name}
+                ref={field.ref}
+                value={field.value}
+                onBlur={field.onBlur}
+                onChange={(event) => {
+                  field.onChange(normalizeIndianPhone(event.target.value));
+                }}
+              />
+            )}
           />
 
           <Input

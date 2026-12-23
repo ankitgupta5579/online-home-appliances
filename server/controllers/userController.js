@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const User = require("../models/User");
+const { INDIAN_PHONE_REGEX, normalizeIndianPhone } = require("../utils/phone");
 const Order = require("../models/Order");
 const { ensureCsrfCookie } = require("../middleware/csrfMiddleware");
 
@@ -33,13 +34,14 @@ const updateUserProfile = async (req, res) => {
 
     let normalizedPhone = req.user.phone || "";
     if (phone !== undefined) {
-      const trimmedPhone = String(phone || "").trim();
-      if (trimmedPhone && !/^[6-9]\d{9}$/.test(trimmedPhone)) {
+      const rawPhone = String(phone || "").trim();
+      const cleanedPhone = rawPhone ? normalizeIndianPhone(rawPhone) : "";
+      if (rawPhone && !INDIAN_PHONE_REGEX.test(cleanedPhone)) {
         return res.status(400).json({
           message: "Enter a valid 10-digit Indian mobile number"
         });
       }
-      normalizedPhone = trimmedPhone;
+      normalizedPhone = cleanedPhone;
     }
 
     const updatedUser = await User.findByIdAndUpdate(

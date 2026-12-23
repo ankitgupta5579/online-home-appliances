@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Address = require("../models/Address");
+const { INDIAN_PHONE_REGEX, normalizeIndianPhone } = require("../utils/phone");
 
 // Helper: Validate address fields
 const validateAddress = (data) => {
@@ -21,8 +22,9 @@ const validateAddress = (data) => {
     }
   }
 
-  if (!/^[0-9]{10}$/.test(data.phone.trim())) {
-    return "Enter a valid 10-digit phone number";
+  const normalizedPhone = normalizeIndianPhone(data.phone);
+  if (!INDIAN_PHONE_REGEX.test(normalizedPhone)) {
+    return "Enter a valid 10-digit Indian mobile number";
   }
 
   if (!/^[0-9]{6}$/.test(data.postalCode.trim())) {
@@ -108,7 +110,7 @@ const addAddress = async (req, res) => {
     const address = await Address.create({
       user: req.user._id,
       fullName,
-      phone,
+      phone: normalizeIndianPhone(phone),
       addressLine,
       landmark,
       city,
@@ -171,7 +173,8 @@ const updateAddress = async (req, res) => {
 
     for (const field of allowedFields) {
       if (body[field] !== undefined) {
-        updatedData[field] = body[field];
+        updatedData[field] =
+          field === "phone" ? normalizeIndianPhone(body[field]) : body[field];
       }
     }
 

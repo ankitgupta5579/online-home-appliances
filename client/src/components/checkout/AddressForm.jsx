@@ -1,6 +1,6 @@
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { addressSchema } from "../../utils/validators";
+import { addressSchema, normalizeIndianPhone } from "../../utils/validators";
 import Input from "../common/Input";
 import Button from "../common/Button";
 
@@ -11,6 +11,7 @@ export default function AddressForm({
   submitLabel = "Save address",
 }) {
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
@@ -50,18 +51,27 @@ export default function AddressForm({
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input
-          label="10-digit mobile number"
-          type="tel"
-          inputMode="numeric"
-          maxLength={10}
-          placeholder="9820145101"
-          error={errors.phone?.message}
-          {...register("phone", {
-            onChange: (event) => {
-              event.target.value = event.target.value.replace(/\D/g, "").slice(0, 10);
-            },
-          })}
+        <Controller
+          name="phone"
+          control={control}
+          render={({ field }) => (
+            <Input
+              label="10-digit mobile number"
+              type="tel"
+              inputMode="numeric"
+              maxLength={20}
+              autoComplete="tel-national"
+              placeholder="9820145101"
+              error={errors.phone?.message}
+              name={field.name}
+              ref={field.ref}
+              value={field.value}
+              onBlur={field.onBlur}
+              onChange={(event) => {
+                field.onChange(normalizeIndianPhone(event.target.value));
+              }}
+            />
+          )}
         />
         <Input
           label="PIN code (6 digits)"

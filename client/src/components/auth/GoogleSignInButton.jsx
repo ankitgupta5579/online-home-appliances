@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import { USE_MOCK } from "../../services/api";
+import { formatAuthErrorMessage } from "../../services/authService";
 import {
   consumeGoogleRedirectResult,
   isFirebaseConfigured,
@@ -39,6 +40,13 @@ export default function GoogleSignInButton({
 }) {
   const { googleLogin } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const onSuccessRef = useRef(onSuccess);
+  const onErrorRef = useRef(onError);
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+    onErrorRef.current = onError;
+  }, [onSuccess, onError]);
 
   const canAttempt = isFirebaseConfigured || USE_MOCK;
 
@@ -56,16 +64,17 @@ export default function GoogleSignInButton({
         setIsLoading(true);
         const user = await googleLogin(idToken);
         if (active) {
-          onSuccess?.(user);
+          onSuccessRef.current?.(user);
         }
       })
       .catch((error) => {
         if (!active) return;
-        const message =
-          error?.response?.data?.message ||
-          error?.message ||
-          "Google Sign-In failed. Please try again.";
-        onError?.(message);
+        onErrorRef.current?.(
+          formatAuthErrorMessage(
+            error,
+            "Google Sign-In failed. Please try again."
+          )
+        );
       })
       .finally(() => {
         if (active) {
@@ -76,17 +85,17 @@ export default function GoogleSignInButton({
     return () => {
       active = false;
     };
-  }, [googleLogin, onError, onSuccess]);
+  }, [googleLogin]);
 
   const handleGoogleClick = async () => {
     if (isLoading) return;
     setIsLoading(true);
-    onError?.("");
+    onErrorRef.current?.("");
 
     try {
       if (USE_MOCK) {
         const user = await googleLogin("mock-firebase-id-token");
-        onSuccess?.(user);
+        onSuccessRef.current?.(user);
         return;
       }
 
@@ -96,13 +105,14 @@ export default function GoogleSignInButton({
       }
 
       const user = await googleLogin(idToken);
-      onSuccess?.(user);
+      onSuccessRef.current?.(user);
     } catch (error) {
-      const message =
-        error?.response?.data?.message ||
-        error?.message ||
-        "Google Sign-In failed. Please try again.";
-      onError?.(message);
+      onErrorRef.current?.(
+        formatAuthErrorMessage(
+          error,
+          "Google Sign-In failed. Please try again."
+        )
+      );
     } finally {
       setIsLoading(false);
     }
@@ -113,8 +123,10 @@ export default function GoogleSignInButton({
       <button
         type="button"
         onClick={handleGoogleClick}
+        onMouseEnter={preloadFirebaseAuth}
+        onFocus={preloadFirebaseAuth}
         disabled={isLoading || !canAttempt}
-        className="flex w-full min-h-[44px] cursor-pointer items-center justify-center gap-2.5 rounded-[8px] border border-bone bg-white px-4 py-2.5 text-sm font-medium text-ink transition hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[10px] border border-border bg-white px-4 py-2.5 text-[15px] font-medium text-ink transition-colors hover:border-accent hover:bg-surface-alt focus:outline-none focus:ring-2 focus:ring-accent/40 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isLoading ? (
           <Loader2 className="h-4 w-4 animate-spin text-muted" />

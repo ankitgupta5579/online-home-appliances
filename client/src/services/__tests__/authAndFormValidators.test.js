@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   addressSchema,
   loginSchema,
+  normalizeIndianPhone,
   profileSchema,
   registerSchema,
   resetPasswordSchema,
@@ -42,6 +43,29 @@ test("registerSchema enforces Indian phone, non-whitespace password, and matchin
     confirmPassword: "Password123",
   });
   assert.equal(badPhone.success, false);
+
+  const prefixedPhone = registerSchema.safeParse({
+    name: "Ankit Gupta",
+    email: "ankit@example.com",
+    phone: "+91 98201 45101",
+    password: "Password123",
+    confirmPassword: "Password123",
+  });
+  assert.equal(prefixedPhone.success, true);
+  assert.equal(prefixedPhone.data.phone, "9820145101");
+
+  const zeroPrefixedPhone = registerSchema.safeParse({
+    name: "Ankit Gupta",
+    email: "ankit@example.com",
+    phone: "09820145101",
+    password: "Password123",
+    confirmPassword: "Password123",
+  });
+  assert.equal(zeroPrefixedPhone.success, true);
+  assert.equal(zeroPrefixedPhone.data.phone, "9820145101");
+
+  assert.equal(normalizeIndianPhone("9123456789"), "9123456789");
+  assert.equal(normalizeIndianPhone("98ab20145101"), "9820145101");
 
   const spacePassword = registerSchema.safeParse({
     name: "Ankit Gupta",

@@ -3,6 +3,22 @@ import { z } from "zod";
 export const indianPhoneRegex = /^[6-9]\d{9}$/;
 export const indianPinRegex = /^[1-9]\d{5}$/;
 
+/**
+ * Normalize pasted/autofilled Indian mobile numbers (e.g., "+91 98201 45101",
+ * "09820145101", or rapid alphanumeric input) into up to 10 digits without
+ * losing trailing digits or stripping valid 10-digit numbers starting with 91.
+ */
+export function normalizeIndianPhone(value) {
+  let digits = String(value ?? "").replace(/\D/g, "");
+  while (
+    digits.length > 10 &&
+    (digits.startsWith("0") || digits.startsWith("91"))
+  ) {
+    digits = digits.startsWith("91") ? digits.slice(2) : digits.slice(1);
+  }
+  return digits.slice(0, 10);
+}
+
 export const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
   password: z
@@ -22,7 +38,11 @@ export const registerSchema = z
     phone: z
       .string()
       .trim()
-      .regex(indianPhoneRegex, "Enter a valid 10-digit Indian mobile number"),
+      .transform((val) => normalizeIndianPhone(val))
+      .refine(
+        (val) => indianPhoneRegex.test(val),
+        "Enter a valid 10-digit Indian mobile number"
+      ),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters")
@@ -67,7 +87,11 @@ export const addressSchema = z.object({
   phone: z
     .string()
     .trim()
-    .regex(indianPhoneRegex, "Enter a valid 10-digit Indian mobile number"),
+    .transform((val) => normalizeIndianPhone(val))
+    .refine(
+      (val) => indianPhoneRegex.test(val),
+      "Enter a valid 10-digit Indian mobile number"
+    ),
   line1: z
     .string()
     .trim()
@@ -114,6 +138,7 @@ export const profileSchema = z.object({
   phone: z
     .string()
     .trim()
+    .transform((val) => (val === "" ? "" : normalizeIndianPhone(val)))
     .refine(
       (value) => value === "" || indianPhoneRegex.test(value),
       "Enter a valid 10-digit Indian mobile number"

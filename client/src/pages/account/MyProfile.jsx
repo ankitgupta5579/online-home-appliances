@@ -1,9 +1,9 @@
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useAuth } from "../../hooks/useAuth";
 import { updateProfile } from "../../services/authService";
-import { profileSchema } from "../../utils/validators";
+import { normalizeIndianPhone, profileSchema } from "../../utils/validators";
 import { usePageTitle } from "../../utils/usePageTitle";
 import Input from "../../components/common/Input";
 import Button from "../../components/common/Button";
@@ -13,6 +13,7 @@ export default function MyProfile() {
   const { user, updateUser } = useAuth();
 
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
@@ -67,18 +68,27 @@ export default function MyProfile() {
           helperText="Email address cannot be changed directly."
         />
 
-        <Input
-          label="Mobile number (10 digits)"
-          type="tel"
-          inputMode="numeric"
-          maxLength={10}
-          helperText="Optional for Google accounts; required for order SMS/delivery updates"
-          error={errors.phone?.message}
-          {...register("phone", {
-            onChange: (event) => {
-              event.target.value = event.target.value.replace(/\D/g, "").slice(0, 10);
-            },
-          })}
+        <Controller
+          name="phone"
+          control={control}
+          render={({ field }) => (
+            <Input
+              label="Mobile number (10 digits)"
+              type="tel"
+              inputMode="numeric"
+              maxLength={20}
+              autoComplete="tel-national"
+              helperText="Optional for Google accounts; required for order SMS/delivery updates"
+              error={errors.phone?.message}
+              name={field.name}
+              ref={field.ref}
+              value={field.value}
+              onBlur={field.onBlur}
+              onChange={(event) => {
+                field.onChange(normalizeIndianPhone(event.target.value));
+              }}
+            />
+          )}
         />
 
         <Button type="submit" variant="primary" isLoading={isSubmitting}>

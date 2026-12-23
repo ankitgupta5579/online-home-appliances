@@ -4,6 +4,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const firebaseAdmin = require("../config/firebaseAdmin");
 const emailService = require("../services/emailService");
+const { INDIAN_PHONE_REGEX, normalizeIndianPhone } = require("../utils/phone");
 const {
     setAuthCookies,
     ensureCsrfCookie,
@@ -96,8 +97,8 @@ const registerUser = async (req, res) => {
 
         let normalizedPhone = "";
         if (phone !== undefined && phone !== null && String(phone).trim() !== "") {
-            normalizedPhone = String(phone).trim();
-            if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
+            normalizedPhone = normalizeIndianPhone(phone);
+            if (!INDIAN_PHONE_REGEX.test(normalizedPhone)) {
                 return res.status(400).json({
                     message: "Enter a valid 10-digit Indian mobile number"
                 });

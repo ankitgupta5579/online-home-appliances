@@ -158,7 +158,11 @@ export async function googleLogin(idToken) {
     };
   }
 
-  const { data } = await api.post("/auth/google", { idToken });
+  const { data } = await api.post(
+    "/auth/google",
+    { idToken },
+    { timeout: 60000 }
+  );
   if (data?.csrfToken) {
     setCsrfToken(data.csrfToken);
   }
